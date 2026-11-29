@@ -273,3 +273,34 @@ function phaseWallet(provider, phase) {
   const inPhase = payments.filter((payment) => payment.phase === phase).length;
   return inPhase ? (wallet * inPhase) / payments.length : 0;
 }
+
+export function formatMultiple(ratio) {
+  if (!Number.isFinite(ratio) || ratio < 0) return null;
+  if (ratio >= 10) return `${Math.round(ratio)}×`;
+  const tenths = Math.round(ratio * 10) / 10;
+  return `${Number.isInteger(tenths) ? String(tenths) : tenths.toFixed(1)}×`;
+}
+
+export function vsTestrilCost(amount, testrilAmount) {
+  if (
+    !Number.isFinite(amount) ||
+    !Number.isFinite(testrilAmount) ||
+    amount < 0 ||
+    testrilAmount <= 0
+  )
+    return "N/A";
+  return `${formatMultiple(amount / testrilAmount)} Testril's cost`;
+}
+
+export function vsTestrilTime(duration, testrilDuration) {
+  if (
+    !Number.isFinite(duration) ||
+    !Number.isFinite(testrilDuration) ||
+    duration < 0 ||
+    testrilDuration <= 0
+  )
+    return "N/A";
+  return duration >= testrilDuration
+    ? `${formatMultiple(duration / testrilDuration)} slower`
+    : `${formatMultiple(testrilDuration / duration)} faster`;
+}

@@ -7,6 +7,8 @@ import {
   decimal,
   evidenceCosts,
   phaseDuration,
+  vsTestrilCost,
+  vsTestrilTime,
 } from "./model.js";
 import { signPayment } from "./payments.js";
 import { runComparison } from "./runner.js";
@@ -179,39 +181,25 @@ for (const panel of document.querySelectorAll(".metrics")) {
   }
 }
 
-function renderMetric(
-  metric,
-  values,
-  amounts,
-  showAdvantage,
-  description,
-  notes = [],
-) {
-  const comparable = amounts?.slice(0, providerNames.length);
-  const showBars = comparable?.every(
-    (amount) => Number.isFinite(amount) && amount >= 0,
-  );
+function renderMetric(metric, values, amounts, relatives) {
+  const comparable = amounts?.slice(0, 2);
+  const showBars =
+    comparable?.length === 2 &&
+    comparable.every((amount) => Number.isFinite(amount) && amount >= 0);
   const maximum = showBars ? Math.max(...comparable) : 0;
   for (const [index, row] of [
     ...metric.querySelectorAll("[data-provider]"),
   ].entries()) {
     row.querySelector("strong").textContent = values[index];
-    const note = row.querySelector(".note");
-    if (note) note.textContent = notes[index] ?? "";
     const track = row.querySelector(".bar-track");
-    if (!track) continue;
-    track.hidden = !showBars;
-    const share = showBars && maximum > 0 ? comparable[index] / maximum : 0;
+    const canBar = showBars && index < 2 && Number.isFinite(comparable[index]);
+    track.classList.toggle("is-unused", !canBar);
+    const share = canBar && maximum > 0 ? comparable[index] / maximum : 0;
     track.firstElementChild.style.width = share
       ? `max(2px, ${share * 100}%)`
       : "0";
+    row.querySelector(".relative").textContent = relatives[index] ?? "";
   }
-  const minimum = showBars ? Math.min(...comparable) : 0;
-  const advantage = minimum > 0 ? (maximum / minimum).toFixed(1) : "";
-  metric.querySelector(".advantage").textContent =
-    showAdvantage && Number(advantage) > 1
-      ? `${providerNames[comparable.indexOf(minimum)]} · ${advantage}× ${description}`
-      : "";
 }
 
 function renderSummary(which) {
@@ -259,21 +247,26 @@ function renderSummary(which) {
   const charges = providers.map((provider) =>
     evidenceCosts(provider?.payments ?? [], "query"),
   );
+  const chargeAmounts =
+    complete && charges.every((charge) => charge.confirmed)
+      ? charges.map((charge) => Number(charge.amount))
+      : null;
   renderMetric(
     panel.querySelector('[data-metric="cost"]'),
     [...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)), "N/A", "N/A"],
-    complete && charges.every((charge) => charge.confirmed)
-      ? charges.map((charge) => Number(charge.amount))
-      : null,
-    matches,
-    "lower cost",
+    chargeAmounts,
     [
       "",
-      "",
-      "Dune's payment endpoint returns an internal error",
-      "x402 not working",
+      chargeAmounts
+        ? vsTestrilCost(chargeAmounts[1], chargeAmounts[0])
+        : "",
+      "N/A",
+      "N/A",
     ],
   );
+  const times = complete
+    ? providers.map((provider) => phaseDuration(provider, "query"))
+    : null;
   renderMetric(
     panel.querySelector('[data-metric="time"]'),
     [
@@ -281,11 +274,13 @@ function renderSummary(which) {
       "N/A",
       "N/A",
     ],
-    complete
-      ? providers.map((provider) => phaseDuration(provider, "query"))
-      : null,
-    matches,
-    "faster",
+    times,
+    [
+      "",
+      times ? vsTestrilTime(times[1], times[0]) : "",
+      "N/A",
+      "N/A",
+    ],
   );
 }
 function renderPlaceholders() {
