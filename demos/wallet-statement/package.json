@@ -19,8 +19,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.1",
-    "viem": "2.57.3",
-    "fflate": "0.8.3"
+    "fflate": "0.8.3",
+    "mppx": "0.22.1",
+    "viem": "2.58.8"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

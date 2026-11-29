@@ -180,8 +180,14 @@
                     <th rowspan="2" scope="col">Stage</th>
                     <th colspan="2" scope="colgroup">Testril</th>
                     <th colspan="2" scope="colgroup">Nansen</th>
+                    <th colspan="2" scope="colgroup">Dune (MPP)</th>
+                    <th colspan="2" scope="colgroup">Allium</th>
                   </tr>
                   <tr>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
                     <th scope="col">Cost</th>
                     <th class="time" scope="col">Time</th>
                     <th scope="col">Cost</th>
@@ -195,6 +201,10 @@
                     <td id="testril-preparation-time" class="time">—</td>
                     <td>Unknown</td>
                     <td class="time">Unknown</td>
+                    <td id="dune-preparation-cost">Not yet run</td>
+                    <td id="dune-preparation-time" class="time">Not yet run</td>
+                    <td id="allium-preparation-cost">N/A</td>
+                    <td id="allium-preparation-time" class="time">N/A</td>
                   </tr>
                   <tr>
                     <th scope="row">Read</th>
@@ -202,6 +212,10 @@
                     <td id="testril-query-time" class="time">—</td>
                     <td id="nansen-query-cost">—</td>
                     <td id="nansen-query-time" class="time">—</td>
+                    <td id="dune-query-cost">Not yet run</td>
+                    <td id="dune-query-time" class="time">Not yet run</td>
+                    <td id="allium-query-cost">N/A</td>
+                    <td id="allium-query-time" class="time">N/A</td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -218,6 +232,10 @@
                     <td id="testril-provenance-time" class="time">—</td>
                     <td>N/A</td>
                     <td class="time">N/A</td>
+                    <td id="dune-provenance-cost">Not yet run</td>
+                    <td id="dune-provenance-time" class="time">Not yet run</td>
+                    <td id="allium-provenance-cost">N/A</td>
+                    <td id="allium-provenance-time" class="time">N/A</td>
                   </tr>
                 </tbody>
               </table>
@@ -241,6 +259,18 @@
         <div data-provider="nansen">
           <div class="metric-value"><span>Nansen</span><strong>—</strong></div>
           <div class="bar-track" aria-hidden="true" hidden><span></span></div>
+        </div>
+        <div data-provider="dune">
+          <div class="metric-value">
+            <span>Dune (MPP)</span><strong>Not yet run</strong>
+          </div>
+          <p class="note"></p>
+        </div>
+        <div data-provider="allium">
+          <div class="metric-value">
+            <span>Allium</span><strong>N/A</strong>
+          </div>
+          <p class="note"></p>
         </div>
         <p class="advantage"></p>
       </div>

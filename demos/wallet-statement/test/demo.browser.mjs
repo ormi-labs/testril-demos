@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { access, readFile } from "node:fs/promises";
+import { access, mkdir, readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { account, separator } from "./peers.mjs";
@@ -83,6 +83,19 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     elapsed(dayRead[0]),
   );
   await expect(reading(page, "nansen", "time")).toHaveText(elapsed(dayRead[1]));
+  await expect(reading(page, "dune", "cost")).toHaveText("Not yet run");
+  await expect(reading(page, "dune", "time")).toHaveText("Not yet run");
+  await expect(reading(page, "allium", "cost")).toHaveText("N/A");
+  await expect(reading(page, "allium", "time")).toHaveText("N/A");
+  await expect(
+    metric(page, "cost").locator('[data-provider="allium"] .note'),
+  ).toHaveText("x402 not working");
+  await expect(
+    metric(page, "time").locator('[data-provider="allium"] .note'),
+  ).toBeHidden();
+  await expect(
+    metric(page, "cost").locator('[data-provider="dune"] .bar-track'),
+  ).toHaveCount(0);
   expect(
     await reading(page, "testril", "cost").evaluate(
       (e) => getComputedStyle(e).fontSize,
@@ -126,6 +139,13 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "nansen", "cost", "totals")).toHaveText(
     "$0.050000",
   );
+  await expect(reading(page, "dune", "cost", "totals")).toHaveText(
+    "Not yet run",
+  );
+  await expect(reading(page, "allium", "cost", "totals")).toHaveText("N/A");
+  await expect(
+    metric(page, "cost", "totals").locator('[data-provider="allium"] .note'),
+  ).toHaveText("x402 not working");
   await expect(reading(page, "testril", "time", "totals")).toHaveText(
     elapsed(totalsRead[0]),
   );
@@ -170,7 +190,17 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(page.locator("#nansen-query-time")).toHaveText(
     elapsed(dayRead[1]),
   );
-  await expect(page.getByRole("columnheader", { name: "Cost" })).toHaveCount(2);
+  await expect(page.getByRole("columnheader", { name: "Cost" })).toHaveCount(4);
+  await expect(
+    page.getByRole("columnheader", { name: "Dune (MPP)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Allium" }),
+  ).toBeVisible();
+  await expect(page.locator("#dune-query-cost")).toHaveText("Not yet run");
+  await expect(page.locator("#dune-query-time")).toHaveText("Not yet run");
+  await expect(page.locator("#allium-query-cost")).toHaveText("N/A");
+  await expect(page.locator("#allium-query-time")).toHaveText("N/A");
   expect(
     await page
       .locator("#testril-query-time")
@@ -190,6 +220,17 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await page.getByText("Payment evidence", { exact: true }).click();
   await expect(page.locator("#payment-evidence")).toContainText("1 payment");
   await expect(page.locator("#payment-evidence")).toContainText("69 payments");
+  await expect(page.locator("#payment-evidence")).toContainText(
+    "Dune (MPP): not yet run.",
+  );
+  await expect(page.locator("#payment-evidence")).toContainText(
+    "Allium: N/A · x402 not working.",
+  );
+  await mkdir("/workspace/pool-flows-cleanup", { recursive: true });
+  await page.screenshot({
+    path: `/workspace/pool-flows-cleanup/dune-payments-${info.project.name}.png`,
+    fullPage: true,
+  });
   await page.getByText("Full costs & times", { exact: true }).click();
   const screenshots = new URL("../../../docs/screenshots/", import.meta.url);
   const screenshotPath = await access(screenshots)
@@ -200,6 +241,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     )
     .catch(() => info.outputPath("historical.png"));
   await page.screenshot({ path: screenshotPath, fullPage: true });
+  await page.screenshot({
+    path: `/workspace/pool-flows-cleanup/dune-historical-${info.project.name}.png`,
+    fullPage: true,
+  });
   await page.getByText("Transfer ledger", { exact: true }).click();
   await expect(page.locator("#transfers tr")).toHaveCount(7139);
   await page.selectOption("#ledger-provider", "nansen");

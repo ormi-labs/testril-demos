@@ -179,27 +179,38 @@ for (const panel of document.querySelectorAll(".metrics")) {
   }
 }
 
-function renderMetric(metric, values, amounts, showAdvantage, description) {
-  const showBars = amounts?.every(
+function renderMetric(
+  metric,
+  values,
+  amounts,
+  showAdvantage,
+  description,
+  notes = [],
+) {
+  const comparable = amounts?.slice(0, providerNames.length);
+  const showBars = comparable?.every(
     (amount) => Number.isFinite(amount) && amount >= 0,
   );
-  const maximum = showBars ? Math.max(...amounts) : 0;
+  const maximum = showBars ? Math.max(...comparable) : 0;
   for (const [index, row] of [
     ...metric.querySelectorAll("[data-provider]"),
   ].entries()) {
     row.querySelector("strong").textContent = values[index];
+    const note = row.querySelector(".note");
+    if (note) note.textContent = notes[index] ?? "";
     const track = row.querySelector(".bar-track");
+    if (!track) continue;
     track.hidden = !showBars;
-    const share = showBars && maximum > 0 ? amounts[index] / maximum : 0;
+    const share = showBars && maximum > 0 ? comparable[index] / maximum : 0;
     track.firstElementChild.style.width = share
       ? `max(2px, ${share * 100}%)`
       : "0";
   }
-  const minimum = showBars ? Math.min(...amounts) : 0;
+  const minimum = showBars ? Math.min(...comparable) : 0;
   const advantage = minimum > 0 ? (maximum / minimum).toFixed(1) : "";
   metric.querySelector(".advantage").textContent =
     showAdvantage && Number(advantage) > 1
-      ? `${providerNames[amounts.indexOf(minimum)]} · ${advantage}× ${description}`
+      ? `${providerNames[comparable.indexOf(minimum)]} · ${advantage}× ${description}`
       : "";
 }
 
@@ -250,16 +261,25 @@ function renderSummary(which) {
   );
   renderMetric(
     panel.querySelector('[data-metric="cost"]'),
-    costs.map((cost) => (cost === "—" ? cost : `$${cost}`)),
+    [
+      ...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)),
+      "Not yet run",
+      "N/A",
+    ],
     complete && charges.every((charge) => charge.confirmed)
       ? charges.map((charge) => Number(charge.amount))
       : null,
     matches,
     "lower cost",
+    ["", "", "", "x402 not working"],
   );
   renderMetric(
     panel.querySelector('[data-metric="time"]'),
-    providers.map((provider) => phaseTime(provider, "query")),
+    [
+      ...providers.map((provider) => phaseTime(provider, "query")),
+      "Not yet run",
+      "N/A",
+    ],
     complete
       ? providers.map((provider) => phaseDuration(provider, "query"))
       : null,
@@ -267,8 +287,20 @@ function renderSummary(which) {
     "faster",
   );
 }
+function renderPlaceholders() {
+  for (const [name, value] of [
+    ["dune", "Not yet run"],
+    ["allium", "N/A"],
+  ]) {
+    for (const phase of ["preparation", "query", "provenance"]) {
+      $(`#${name}-${phase}-cost`).textContent = value;
+      $(`#${name}-${phase}-time`).textContent = value;
+    }
+  }
+}
 function render() {
   current = reportFor(method);
+  renderPlaceholders();
   baseline = recordings[method];
   for (const which of ["transactions", "totals"]) renderSummary(which);
   const counts = ["testril", "nansen"].map((name) => {
@@ -369,6 +401,10 @@ function render() {
         a.rel = "noreferrer";
       }
     }
+  }
+  if (current) {
+    text(evidence, "p", "Dune (MPP): not yet run.");
+    text(evidence, "p", "Allium: N/A · x402 not working.");
   }
   const report =
     current?.scope ??
