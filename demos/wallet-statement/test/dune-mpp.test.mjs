@@ -9,12 +9,14 @@ import { describeFailure } from "../src/errors.mjs";
 import * as dune from "../src/dune-mpp.mjs";
 import {
   approvedPayment,
+  bindTempoRpc,
   depositAtoms,
   duneExecuteUrl,
   poolTransferSql,
   probeDunePayment,
   runDunePoolTransfers,
   spendCapAtoms,
+  tempoFeeAtoms,
 } from "../src/dune-mpp.mjs";
 
 const report = scope("day");
@@ -263,13 +265,14 @@ function world(options = {}) {
     if (method === "eth_chainId") return "0x1079";
     if (method === "eth_getTransactionCount") return "0x0";
     if (method === "eth_estimateGas") return "0x186a0";
-    if (method === "eth_gasPrice" || method === "eth_maxPriorityFeePerGas")
-      return "0x1";
+    if (method === "eth_gasPrice") return options.gasPrice ?? "0x1";
+    if (method === "eth_maxPriorityFeePerGas")
+      return options.priorityFee ?? "0x1";
     if (method === "eth_getBalance") return "0x0";
     if (method === "eth_blockNumber") return "0x1";
     if (method === "eth_getBlockByNumber")
       return {
-        baseFeePerGas: "0x1",
+        baseFeePerGas: options.baseFee ?? "0x1",
         gasLimit: "0x1c9c380",
         number: "0x1",
         timestamp: "0x1",
@@ -600,4 +603,91 @@ test("requires the execution id, a completed total, and contiguous pages", async
   assert.equal(result.rows.length, 2);
   assert.equal(result.cost.deposit, "10000000");
   assert.equal(result.cost.amount, "6000000");
+});
+
+test("Tempo fees convert attodollars to TIP-20 atoms inside the ceiling", async () => {
+  assert.equal(tempoFeeAtoms(50_000n, 20_000_000_000n), 1_000n);
+  assert.equal(tempoFeeAtoms(1n, 1n), 1n);
+  assert.equal(tempoFeeAtoms(0n, 20_000_000_000n), 0n);
+  assert.equal(tempoFeeAtoms(null, 1n), null);
+  const unscaled = 105_000n * 24_000_000_000n;
+  assert.ok(unscaled > spendCapAtoms);
+
+  const built = run({
+    baseFee: "0x4a817c800",
+    priorityFee: "0x0",
+  });
+  const result = await built.result;
+  const fee = BigInt(result.cost.fee);
+  assert.ok(fee > 0n);
+  assert.ok(fee < 1_000_000n);
+  assert.ok(BigInt(result.cost.deposit) + fee <= spendCapAtoms);
+});
+
+test("only an explicit authorized rpc can broadcast a raw transaction", async () => {
+  const raw = `0x${"ab".repeat(32)}`;
+  let calls = 0;
+  const blocked = bindTempoRpc(async () => {
+    calls += 1;
+    return `0x${"11".repeat(32)}`;
+  });
+  await assert.rejects(
+    () => blocked({ method: "eth_sendRawTransaction", params: [raw] }),
+    /refusing to broadcast/,
+  );
+  await assert.rejects(
+    () => blocked({ method: "eth_sendTransaction", params: [{}] }),
+    /refusing to broadcast/,
+  );
+  assert.equal(calls, 0);
+
+  const seen = [];
+  const explicit = bindTempoRpc(
+    async ({ method, params }) => {
+      seen.push({ method, params });
+      return params[0];
+    },
+    { broadcast: true },
+  );
+  assert.equal(
+    await explicit({ method: "eth_sendRawTransaction", params: [raw] }),
+    raw,
+  );
+  assert.deepEqual(seen, [{ method: "eth_sendRawTransaction", params: [raw] }]);
+  await assert.rejects(
+    () => explicit({ method: "eth_sendTransaction", params: [{}] }),
+    /refusing to broadcast/,
+  );
+  assert.equal(seen.length, 1);
+
+  let paidSends = 0;
+  const built = world();
+  const paidRpc = async (args) => {
+    if (args.method === "eth_sendRawTransaction") {
+      paidSends += 1;
+      return `0x${"11".repeat(32)}`;
+    }
+    if (args.method === "eth_sendTransaction")
+      throw new Error("unsigned send reached the explicit rpc");
+    return built.rpc(args);
+  };
+  const result = await runDunePoolTransfers({
+    account: built.account,
+    paid: true,
+    transport: built.transport,
+    rpc: paidRpc,
+    sleep: async () => {},
+    pollIntervalMs: 0,
+    maxPolls: 4,
+  });
+  assert.equal(result.cost.deposit, "10000000");
+  assert.equal(paidSends, 0);
+  assert.equal(
+    await bindTempoRpc(paidRpc, { broadcast: true })({
+      method: "eth_sendRawTransaction",
+      params: [raw],
+    }),
+    `0x${"11".repeat(32)}`,
+  );
+  assert.equal(paidSends, 1);
 });

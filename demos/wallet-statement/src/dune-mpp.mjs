@@ -262,12 +262,18 @@ export async function probeDunePayment({ transport } = {}) {
   return { status: 402, ...challenge };
 }
 
-function networkFee(tx) {
-  const gas = tx?.gas;
-  const price = tx?.maxFeePerGas ?? tx?.gasPrice;
+// Tempo gas prices are attodollars (10^-18 USD). TIP-20 atoms are microdollars
+// (10^-6 USD). The chain converts with ceil(gas * price / 10^12).
+const attodollarsPerAtom = 1_000_000_000_000n;
+
+export function tempoFeeAtoms(gas, price) {
   if (typeof gas !== "bigint" || typeof price !== "bigint") return null;
   if (gas < 0n || price < 0n) return null;
-  return gas * price;
+  return (gas * price + attodollarsPerAtom - 1n) / attodollarsPerAtom;
+}
+
+function networkFee(tx) {
+  return tempoFeeAtoms(tx?.gas, tx?.maxFeePerGas ?? tx?.gasPrice);
 }
 
 function tryDecode(abi, data) {
@@ -420,12 +426,11 @@ function guardAccount(account, journal, signing, now) {
   });
 }
 
-function guardedRpc(request) {
+export function bindTempoRpc(request, { broadcast = false } = {}) {
   return async (args) => {
-    if (
-      args?.method === "eth_sendRawTransaction" ||
-      args?.method === "eth_sendTransaction"
-    )
+    if (args?.method === "eth_sendTransaction")
+      throw new Error("refusing to broadcast");
+    if (args?.method === "eth_sendRawTransaction" && broadcast !== true)
       throw new Error("refusing to broadcast");
     return request(args);
   };
@@ -753,7 +758,9 @@ export async function runDunePoolTransfers({
       throw duneFailure("execute", "PROVIDER_REFUSED");
     client = createClient({
       chain: tempo,
-      transport: custom({ request: guardedRpc(rpc) }),
+      transport: custom({
+        request: bindTempoRpc(rpc, { broadcast: rpc !== offlineRpc }),
+      }),
     });
     const fetcher = async (url, init) => {
       const headers = new Headers(init?.headers ?? {});
