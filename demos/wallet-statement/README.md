@@ -4,7 +4,7 @@ Hosted at `https://demos.testril.si/pool-flows/`.
 
 Compare the cost and time of retrieving USDC transfers into and out of Uniswap’s USDC/WETH liquidity pool on Ethereum. Choose **All transfers** to compare every transfer and exact amount, including repeated transfers, or **Daily totals** to compare the complete daily summary for each counterparty. Both methods show read price and time.
 
-Both **Historical Run** and **Run with your Wallet** show agreement and compare **Cost** (USDC) and **Time** (seconds) with bars for completed reads. Use the selector in **Run details** to switch the ledger, JSON download and **Full costs & time** breakdown. The breakdown covers preparation, reading and provenance and links to **Why it matters**.
+Both **Historical Run** and **Run with your Wallet** show agreement and compare **Cost** (USDC) and **Time** (seconds) with bars for completed reads. Use the selector in **Run details** to switch the ledger, JSON download and **Full costs & times** breakdown. The breakdown covers preparation, reading and provenance and links to **Why it matters**.
 
 ## Run
 
@@ -46,11 +46,11 @@ PR 386 changes transfer rows from `from`/`to` to `counterparty`/`direction` and 
 
 ## Costs, timing and limits
 
-Summary metrics compare **reading only**. Query time includes quote negotiation and complete retrieval, excluding wallet approval/signing, preparation and provenance. Full costs & time shows the three phases separately. When data was reused, the preparation row shows its earlier cost/time when known, or Unknown; a note states that no new preparation charge was made and gives current setup/coverage-check time. For fresh preparation, the row includes binding, coverage checks and materialization wait. Nansen’s internal preparation is unknown.
+Summary metrics compare **reading only**. Query time includes quote negotiation and complete retrieval, excluding wallet approval/signing, preparation and provenance. Full costs & times shows the three phases separately. When data was reused, the preparation row shows its earlier cost/time when known, or Unknown; a note states that no new preparation charge was made and gives current setup/coverage-check time. For fresh preparation, the row includes binding, coverage checks and materialization wait. Nansen’s internal preparation is unknown.
 
 The full-day sample reused prepared Testril data. Its known earlier preparation charges total **0.860760 USDC**, displayed separately; the complete preparation time was not recorded. The new read required a 0.010000 USDC escrow deposit, not an additional service fee.
 
-The historical recording used automated wallet approvals. Its approval timing does not represent a person’s interaction. The independent day lookup is common to both providers, measured separately, and requests no payment. Total elapsed and wallet time remain available under payment evidence. Provider receipts assert confirmations; a deposit transaction is not a second service fee or proof that every voucher has already been claimed on-chain.
+The historical recording used automated wallet approvals. Its approval timing does not represent a person’s interaction. The independent day lookup is common to both providers, measured separately, and requests no payment. Total elapsed time and payment counts remain available under payment evidence. Provider receipts assert confirmations; a deposit transaction is not a second service fee or proof that every voucher has already been claimed on-chain.
 
 Runs are limited to **2 USDC in service charges**, **1 USDC in new escrow deposits**, 100 Nansen pages (100 transaction records or 1,000 counterparty entries per page), 20,000 normalized rows and one hour. Charges and deposits are checked separately by both browser and gateway. These are per-run limits, not lifetime wallet limits. A limit stops the run without presenting a truncated report as complete. Existing compatible channels are reused. Unspent escrow stays in the channel until withdrawn; this demo has no withdrawal controls. Network fees are additional.
 

@@ -127,7 +127,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(poolLink).toHaveAttribute("target", "_blank");
   await expect(poolLink).toHaveAttribute("rel", "noopener");
   await expect(page.locator(".full-costs")).not.toHaveAttribute("open");
-  await page.getByText("Full costs & time", { exact: true }).click();
+  await page.getByText("Full costs & times", { exact: true }).click();
   const preparation = page.getByRole("row", { name: /^Data prep/ });
   await expect(preparation.locator("td").nth(0)).toHaveText("$0.860760");
   await expect(preparation.locator("td").nth(1)).toHaveText("Unknown");
@@ -149,7 +149,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     page.getByText("Check Testril’s work", { exact: true }),
   ).toHaveCount(0);
   await expect(page.locator("footer a")).toHaveText("Download source (ZIP) ↗");
-  await page.getByText("Full costs & time", { exact: true }).click();
+  await page.getByText("Payment evidence", { exact: true }).click();
+  await expect(page.locator("#payment-evidence")).toContainText("1 payment");
+  await expect(page.locator("#payment-evidence")).toContainText("69 payments");
+  await page.getByText("Full costs & times", { exact: true }).click();
   const screenshots = new URL("../../../docs/screenshots/", import.meta.url);
   const screenshotPath = await access(screenshots)
     .then(() =>

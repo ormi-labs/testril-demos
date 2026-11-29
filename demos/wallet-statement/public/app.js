@@ -341,7 +341,7 @@ function render() {
     text(
       evidence,
       "p",
-      `${name === "testril" ? "Testril" : "Nansen"}: ${elapsed(p.timing.total)} total · ${elapsed(p.timing.wallet)} wallet approval and signing.`,
+      `${name === "testril" ? "Testril" : "Nansen"}: ${elapsed(p.timing.total)} total · ${p.payments.length} ${p.payments.length === 1 ? "payment" : "payments"}.`,
     );
     for (const payment of p.payments) {
       text(
