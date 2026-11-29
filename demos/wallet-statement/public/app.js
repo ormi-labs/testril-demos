@@ -18,11 +18,11 @@ const stageText = {
   coverage: "Checking data",
   read: "Reading transfers",
   materialize: "Preparing data",
-  job: "Waiting for preparation",
-  provenance: "Retrieving provenance",
+  job: "Preparing data",
+  provenance: "Reading provenance",
   transactions: "Reading pages",
   counterparties: "Reading daily totals",
-  "source-provenance": "Retrieving source provenance",
+  "source-provenance": "Reading source provenance",
 };
 let current, baseline, payer, wallet, journal;
 const liveRuns = {};
@@ -95,7 +95,7 @@ async function api(path, body) {
         : {}),
     });
   } catch {
-    throw new Error("The request did not return a response.");
+    throw new Error("No response to the request.");
   }
   const value = await response.json();
   if (!response.ok) {
@@ -123,7 +123,7 @@ function renderLedger() {
   ledgerLength = rows.length;
   const totals = method === "totals";
   $("#ledger-caption").textContent = totals
-    ? `${name === "testril" ? "Testril" : "Nansen"}: ${rows.length} counterparties. Counts cover USDC only; missing token amounts are shown as unavailable.`
+    ? `${name === "testril" ? "Testril" : "Nansen"}: ${rows.length} counterparties. USDC only.`
     : `${name === "testril" ? "Testril" : "Nansen"}: ${rows.length} transfers${p?.status === "done" ? " · complete ledger" : " received so far"}. Repeated transfers are preserved.`;
   const head = document.createElement("tr");
   for (const label of totals
@@ -176,45 +176,37 @@ function renderSummary(which) {
     panel.querySelector(".status").textContent = !p
       ? mode === "recorded"
         ? "Not recorded"
-        : "Ready"
+        : ""
       : ({
-          done: "Complete",
+          done: mode === "live" ? "Complete" : "",
           waiting: "Waiting",
           approval: "Awaiting approval",
           stopped: "Stopped",
           running: stageText[p.stage] ?? "Running",
         }[p.status] ?? p.status);
-    panel.querySelector(".query-cost").textContent = p
-      ? phaseCost(p, "query")
-      : "Not measured";
-    panel.querySelector(".query-time").textContent = p
-      ? phaseTime(p, "query")
-      : "Not measured";
+    panel.querySelector(".query-cost").textContent = phaseCost(p, "query");
+    panel.querySelector(".query-time").textContent = phaseTime(p, "query");
     panel.querySelector(".provider-notes").textContent = !p
-      ? mode === "recorded"
-        ? "No saved measurement for this method yet."
-        : "Choose a day and run this method."
+      ? ""
       : p.status === "done"
-        ? name === "nansen"
-          ? `${transferCount(p.rows, which)} transfers · ${p.pages} complete ${which === "totals" ? "summary " : ""}page${p.pages === 1 ? "" : "s"}`
-          : which === "totals"
-            ? `${transferCount(p.rows, which)} transfers · daily counterparty totals`
-            : `${p.rows.length} transfers · complete ledger`
-        : "Run incomplete · figures shown so far";
+        ? `${transferCount(p.rows, which)} transfers${name === "nansen" ? ` · ${p.pages} page${p.pages === 1 ? "" : "s"}` : ""}`
+        : "Figures so far";
   }
   const t = run?.providers.testril,
     n = run?.providers.nansen;
   const complete = t?.status === "done" && n?.status === "done";
-  const matches =
-    complete &&
-    (which === "totals"
+  const comparison = complete
+    ? which === "totals"
       ? compareCounterparties(t.rows, n.rows)
       : compare(t.rows, n.rows)
-    ).matches;
+    : null;
+  const matches = comparison?.matches;
   $(`#${prefix}summary-agreement`).textContent = complete
     ? matches
-      ? "Answers match"
-      : "The returned answers differ"
+      ? which === "totals" && comparison.amountsMatch === null
+        ? "Counts match · amounts unavailable"
+        : "Answers match"
+      : "Answers differ"
     : "";
   const tc = evidenceCosts(t?.payments ?? [], "query"),
     nc = evidenceCosts(n?.payments ?? [], "query");
@@ -224,13 +216,13 @@ function renderSummary(which) {
     nc.confirmed &&
     BigInt(tc.amount) > 0n &&
     BigInt(nc.amount) > 0n
-      ? `Nansen’s read cost was ${ratio(nc.amount, tc.amount)}× Testril’s.`
+      ? `Nansen cost · ${ratio(nc.amount, tc.amount)}× Testril’s`
       : "";
   $(`#${prefix}time-comparison`).textContent =
     matches && t.timing.query > 0 && n.timing.query > 0
       ? n.timing.query >= t.timing.query
-        ? `Nansen took ${ratio(n.timing.query, t.timing.query)}× as long as Testril.`
-        : `Testril took ${ratio(t.timing.query, n.timing.query)}× as long as Nansen.`
+        ? `Nansen time · ${ratio(n.timing.query, t.timing.query)}× Testril’s`
+        : `Testril time · ${ratio(t.timing.query, n.timing.query)}× Nansen’s`
       : "";
 }
 function render() {
@@ -263,15 +255,15 @@ function render() {
     ? matches
       ? method === "totals"
         ? comparison.amountsMatch === null
-          ? "Every counterparty’s transfer count matches; Nansen did not supply all token amounts"
-          : "Every counterparty count and amount matches"
-        : "Every transfer and amount matches"
+          ? "Counts match for each counterparty. Nansen omitted some USDC amounts."
+          : "Counts and amounts match for each counterparty."
+        : "All transfers and amounts match."
       : method === "totals"
-        ? "The returned daily totals differ"
-        : "The returned transfers differ"
+        ? "Daily totals differ."
+        : "Transfers differ."
     : !current && mode === "recorded"
-      ? "No recording for this method yet. No prices or timings have been measured."
-      : "Waiting for both complete answers";
+      ? "No recording for this method."
+      : "Awaiting both results.";
   const prep = t?.payments.some((p) => p.phase === "preparation");
   if (t && !prep) {
     $("#testril-preparation-cost").textContent =
@@ -287,15 +279,15 @@ function render() {
     !t || t.status !== "done"
       ? ""
       : prep
-        ? "Preparation was purchased during this run; its time includes setup and coverage checks."
-        : `Prepared data was reused, with no new preparation charge. Setup and coverage checks took ${elapsed(t.timing.preparation)}. ${mode === "recorded" && baseline?.priorPreparation?.amount ? "The preparation cost shown was paid earlier; that job’s time was not recorded." : "Earlier preparation costs and time are unknown."}`;
+        ? "Preparation purchased in this run. Time includes setup and coverage checks."
+        : `Reused prepared data at no new charge. Setup and coverage checks: ${elapsed(t.timing.preparation)}. ${mode === "recorded" && baseline?.priorPreparation?.amount ? "The listed preparation cost was paid earlier. Its duration is unknown." : "Earlier preparation costs and time are unknown."}`;
   const evidence = $("#payment-evidence");
   evidence.replaceChildren();
   if (Number.isFinite(current?.scopeResolutionMs))
     text(
       evidence,
       "p",
-      `Shared day lookup: ${elapsed(current.scopeResolutionMs)}, no payment requested. Excluded from provider read times.`,
+      `Shared day lookup: ${elapsed(current.scopeResolutionMs)} · no payment, timed separately.`,
     );
   for (const name of ["testril", "nansen"]) {
     const p = current?.providers[name];
@@ -303,7 +295,7 @@ function render() {
     text(
       evidence,
       "p",
-      `${name === "testril" ? "Testril" : "Nansen"}: ${elapsed(p.timing.total)} total elapsed, including ${elapsed(p.timing.wallet)} wallet approval and signing.`,
+      `${name === "testril" ? "Testril" : "Nansen"}: ${elapsed(p.timing.total)} total · ${elapsed(p.timing.wallet)} wallet approval and signing.`,
     );
     for (const payment of p.payments) {
       text(
@@ -334,9 +326,7 @@ function render() {
     (mode === "recorded" ? recordings.transactions?.scope : null);
   $("#report-window").textContent = report
     ? `${report.from_time.slice(0, 10)} · ${report.from_time.slice(0, 10) === report.to_time.slice(0, 10) ? `${report.from_time.slice(11, 16)}–${report.to_time.slice(11, 16)} UTC` : "full UTC day"}`
-    : mode === "live"
-      ? `${$("#report-date").value || "Choose a day"} · full UTC day`
-      : "";
+    : "";
   $("#download").disabled = !current;
   for (const button of document.querySelectorAll("[data-run-method]")) {
     button.hidden = mode !== "live";
@@ -348,14 +338,11 @@ function render() {
   $("#comparison-method").disabled = busy || Boolean(pendingRun());
   $("#method-description").textContent =
     method === "totals"
-      ? "Both providers return daily totals per counterparty. We compare every USDC transfer count and the exact token amounts when supplied by both."
-      : "Both providers return every transfer; we compare the complete ledgers.";
+      ? "We compare transfer counts per counterparty and exact USDC amounts when both providers supply them."
+      : "We compare both complete ledgers.";
   $("#ledger-title").textContent =
-    method === "totals"
-      ? "View the daily totals"
-      : "View the full transfer ledger";
+    method === "totals" ? "Counterparty totals" : "Transfer ledger";
   $("#report-date").disabled = busy || Boolean(pendingRun());
-  $("#recorded-controls").hidden = mode !== "recorded";
   $("#live-controls").hidden = mode !== "live";
   $("#recovery").hidden = !pendingRun();
   $("#run-panel").setAttribute(
@@ -388,11 +375,9 @@ function selectMode(next) {
   current = reportFor(method);
   clearLedger();
   $("#notice").textContent = storageBlocked
-    ? "Saved browser state could not be read. Live purchases are blocked until the previous state has been reviewed."
+    ? "Saved runs are unreadable. Live purchases are blocked."
     : next === "live"
-      ? (pendingRun()?.error ??
-        current?.error ??
-        "Choose a day and connect your wallet. Run each method separately below.")
+      ? (pendingRun()?.error ?? current?.error ?? "")
       : "";
   render();
 }
@@ -402,8 +387,8 @@ function approve(quote) {
     `${quote.provider === "testril" ? "Testril" : "Nansen"}: ${{ read: method === "totals" ? "retrieve daily totals" : "retrieve transfers", materialize: "prepare this day", provenance: "retrieve source evidence", "source-provenance": "retrieve transfer-source evidence", transactions: "retrieve one transaction page", counterparties: "retrieve one daily-totals page" }[quote.action]} · ${decimal(quote.amount)} USDC service charge.`;
   $("#payment-recipient").textContent = `Recipient: ${quote.payTo}`;
   $("#deposit-note").textContent = BigInt(quote.deposit)
-    ? `A separate ${decimal(quote.deposit)} USDC escrow deposit is needed. The service charge is deducted from the channel; the deposit is not a second fee.`
-    : "No new escrow deposit is requested for this purchase.";
+    ? `New escrow deposit: ${decimal(quote.deposit)} USDC. The service charge comes from the channel balance.`
+    : "No new escrow deposit.";
   dialog.returnValue = "cancel";
   return new Promise((done) => {
     dialog.addEventListener(
@@ -418,19 +403,16 @@ $("#connect").addEventListener("click", async () => {
   try {
     wallet = window.ethereum;
     if (!wallet)
-      throw new Error(
-        "Install an Ethereum wallet extension to run this comparison.",
-      );
+      throw new Error("Install an Ethereum wallet extension to run this demo.");
     [payer] = await wallet.request({ method: "eth_requestAccounts" });
     if (!/^0x[0-9a-f]{40}$/i.test(payer))
       throw new Error("The wallet did not supply an address.");
-    $("#notice").textContent =
-      `Connected ${short(payer)}. This wallet pays; the report address remains fixed.`;
+    $("#notice").textContent = `Paying wallet: ${short(payer)}`;
   } catch {
     payer = null;
     $("#notice").textContent = wallet
-      ? "Wallet connection was declined or unavailable."
-      : "Install an Ethereum wallet extension to run this comparison.";
+      ? "Wallet connection failed or was declined."
+      : "Install an Ethereum wallet extension to run this demo.";
   }
   render();
 });
@@ -440,7 +422,7 @@ for (const button of document.querySelectorAll("[data-run-method]"))
       return;
     method = button.dataset.runMethod;
     busy = true;
-    $("#notice").textContent = "Starting comparison…";
+    $("#notice").textContent = "Starting run…";
     clearLedger();
     render();
     try {
@@ -458,9 +440,7 @@ for (const button of document.querySelectorAll("[data-run-method]"))
           current = run;
           $("#notice").textContent =
             run.error ??
-            (run.status === "done"
-              ? "Run complete."
-              : "Running your selected day. Each purchase requires approval.");
+            (run.status === "done" ? "Run complete." : "Run in progress…");
           render();
         },
       });
@@ -493,9 +473,7 @@ $(".tabs").addEventListener("keydown", (event) => {
 $("#report-date").addEventListener("change", () => {
   current = null;
   clearLedger();
-  $("#notice").textContent = validDate()
-    ? "Ready to retrieve your selected day."
-    : "Choose a completed UTC day.";
+  $("#notice").textContent = validDate() ? "" : "Choose a completed UTC day.";
   render();
 });
 $("#ledger").addEventListener("toggle", renderLedger);
@@ -519,13 +497,13 @@ $("#check-status").addEventListener("click", async () => {
       savedLive.status = "stopped";
       await persist(savedLive);
       $("#notice").textContent =
-        "The server has a completed payment record. The interrupted data request was not repeated. Download the attempt before explicitly starting another comparison.";
+        "Completed payment record found. Download this attempt before starting another run. The data request was not repeated.";
     } else
       $("#notice").textContent =
-        "The outcome remains uncertain. No payment will be repeated automatically; retain the attempt and inspect the wallet/provider evidence.";
+        "Payment outcome unknown. Save this attempt and check wallet or provider evidence. Payments never retry automatically.";
   } catch {
     $("#notice").textContent =
-      "The saved payment status could not be checked. The pending purchase remains protected.";
+      "Could not check payment status. New purchases remain blocked.";
   }
   render();
 });
@@ -575,7 +553,7 @@ async function restoreRuns() {
       if (run.status === "running") {
         run.status = "stopped";
         run.error =
-          "This run was interrupted. Check any pending purchase before another run.";
+          "Run interrupted. Check any pending purchase before starting again.";
       }
       liveRuns[run.method] = run;
     }
@@ -606,5 +584,5 @@ restoreRuns().then(() => {
 });
 loadRecording().catch(() => {
   $("#notice").textContent =
-    "The recorded report could not be loaded. No paid requests were made.";
+    "Could not load the recording. No purchases were made.";
 });

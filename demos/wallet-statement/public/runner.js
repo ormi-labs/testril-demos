@@ -65,7 +65,7 @@ export async function runComparison({
     } catch {
       throw new Stop(
         "STATE_UNAVAILABLE",
-        "This browser could not save the run. No further payment will be submitted.",
+        "Could not save the run. Further payments are blocked.",
       );
     }
     onChange(run);
@@ -96,7 +96,7 @@ export async function runComparison({
       )
         throw new Stop(
           "LIMIT_EXCEEDED",
-          "This purchase exceeds the remaining run allowance.",
+          "Purchase exceeds the remaining run allowance.",
         );
       target.status = "approval";
       onChange(run);
@@ -113,7 +113,7 @@ export async function runComparison({
       )
         throw new Stop(
           "CANCELLED",
-          "Run cancelled. Earlier completed purchases are retained below.",
+          "Run cancelled. Earlier purchases are saved.",
         );
       let payment;
       try {
@@ -121,7 +121,7 @@ export async function runComparison({
       } catch {
         throw new Stop(
           "SIGNING_DECLINED",
-          "Wallet signing was declined or unavailable. This request was not submitted.",
+          "Signing failed or was declined. No payment was sent for this step.",
         );
       }
       wait = performance.now() - walletStart;
@@ -143,7 +143,7 @@ export async function runComparison({
       if (!reply.payment?.confirmed)
         throw new Stop(
           "PAYMENT_UNCERTAIN",
-          "The payment needs checking. No automatic resubmission will occur.",
+          "Payment outcome unknown. Check its status before another run.",
         );
       record.confirmed = true;
       record.receipt = reply.payment.receipt;
@@ -184,7 +184,7 @@ export async function runComparison({
     )
       throw new Stop(
         "INVALID_SCOPE",
-        "The selected day could not be resolved. No purchases were submitted.",
+        "Could not resolve the day. No purchases were submitted.",
       );
     run.scope = created.scope;
     run.scopeResolutionMs = Math.round(performance.now() - scopeStart);
@@ -200,7 +200,7 @@ export async function runComparison({
       if (read.inProgress && !coverage.activeJobs.length)
         throw new Stop(
           "PREPARATION_IN_PROGRESS",
-          "This report is already being prepared. Wait for that work to finish before starting another run.",
+          "Preparation is underway. Wait for it to finish before starting another run.",
         );
       if (!coverage.activeJobs.length) await action("testril", "materialize");
       let done = false;
@@ -222,7 +222,7 @@ export async function runComparison({
       if (!done)
         throw new Stop(
           "PREPARATION_PENDING",
-          "Preparation is still running. This run will not buy it again.",
+          "Preparation is still running. The run stopped without buying it again.",
         );
       read = await action("testril", "read");
     }
@@ -279,8 +279,8 @@ export async function runComparison({
       error instanceof Stop
         ? error.message
         : !run.id
-          ? "The selected day could not be checked. No data purchases were submitted. Try another day or try again later."
-          : "The request could not finish. Any submitted payment must be checked before another run.";
+          ? "Could not check the day. No data purchases were submitted. Try another day or try again later."
+          : "The request could not finish. Check any submitted payment before another run.";
     if (typeof error?.ref === "string" && /^[a-f0-9-]{36}$/.test(error.ref)) {
       run.failureReference = error.ref;
       run.error += ` Reference: ${error.ref}.`;
@@ -309,8 +309,7 @@ export async function runComparison({
   try {
     await save();
   } catch {
-    run.error =
-      "The final run could not be saved. Download it now to retain its evidence.";
+    run.error = "Could not save the run. Download it to keep the evidence.";
     run.status = "stopped";
     onChange(run);
   }

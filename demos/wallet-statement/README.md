@@ -4,11 +4,7 @@ Hosted at `https://demos.testril.si/pool-flows/`.
 
 Compare the cost and time of retrieving USDC transfers into and out of Uniswap’s USDC/WETH liquidity pool on Ethereum. Choose **All transfers** to compare every transfer and exact amount, including repeated transfers, or **Daily totals** to compare the complete daily summary for each counterparty. Both methods show read price and time.
 
-The retrieval selector applies to both **Historical Run** and **Run with your Wallet**. The page has two tabs, **Historical Run** and **Run with your Wallet**, and three sections:
-
-- **Summary:** read cost and read time with equal prominence.
-- **Output:** each provider’s transfer count, complete ledgers or daily counterparty totals, and a JSON download.
-- **Full costs & time:** preparation, reading and provenance. Nansen’s preparation cost/time are unknown; provenance is N/A for its transaction-history endpoint. A small blog reference explains why provenance matters and the original hourly discrepancy.
+Both **Historical Run** and **Run with your Wallet** show read cost, read time and agreement for each method. Use the selector in **Run details** to switch the ledger, JSON download and **Full costs & time** breakdown. The breakdown covers preparation, reading and provenance and links to **Why it matters**.
 
 ## Run
 
@@ -28,7 +24,7 @@ Optional configuration: copy `.env.example` to `.env`. Defaults use production `
 
 **Historical Run** plays the full UTC day of 10 November 2026: **7,139 matching transfers**, including all 69 Nansen transaction-history pages. It was recorded on 17 November using the same local browser client against both production APIs, with automated wallet approval. Read service charges were 0.007193 USDC for Testril and 0.690000 for Nansen; read times were 3.578 and 150.528 seconds respectively. These measure provider retrieval from that client, not Cloudflare gateway latency or a repeated latency study. The saved ledger sample makes no provider requests or payments. The daily-summary benchmark is a separate recording; the ledger’s timings are never presented as an aggregate query. Both original hourly recordings remain in the source archive.
 
-**Daily summary** was recorded on 19 November for the same full UTC day: both providers returned 787 USDC counterparties covering 7,139 transfers. Every counterparty’s count and exact incoming/outgoing token amounts matched, including comparison against each provider’s saved full-day ledger. Read costs were 0.007193 USDC for Testril and 0.050000 for Nansen; read times were 6.330 and 2.034 seconds. Testril was cheaper; Nansen was faster in this run. Testril preparation cost another 0.860760 USDC and took 12.025 seconds including setup; provenance took 3.754 seconds with no charge requested. Total service charges were 0.917953 USDC, with no new deposit. These are single-run observations, recorded separately from the transaction benchmark. The saved JSON contains both complete summaries, payment confirmations, phase timings, aggregate provenance, transfer-source block provenance and the verification record. The verification reuses the previously checked full-day ledgers; it made no new independent Ethereum retrieval.
+The **Daily totals** run was recorded on 19 November for the same full UTC day: both providers returned 787 USDC counterparties covering 7,139 transfers. Every counterparty’s count and exact incoming/outgoing token amounts matched, including comparison against each provider’s saved full-day ledger. Read costs were 0.007193 USDC for Testril and 0.050000 for Nansen; read times were 6.330 and 2.034 seconds. Testril was cheaper; Nansen was faster in this run. Testril preparation cost another 0.860760 USDC and took 12.025 seconds including setup; provenance took 3.754 seconds with no charge requested. Total service charges were 0.917953 USDC, with no new deposit. These are single-run observations, recorded separately from the transaction benchmark. The saved JSON contains both complete summaries, payment confirmations, phase timings, aggregate provenance, transfer-source block provenance and the verification record. The verification reuses the previously checked full-day ledgers; it made no new independent Ethereum retrieval.
 
 **Run with your Wallet** lets visitors select a completed UTC day. The initial selection is yesterday. The report address remains Ethereum pool `0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640`; the token remains Ethereum USDC. The connected wallet pays for data in Base mainnet USDC and does not change the pool address.
 
@@ -81,7 +77,7 @@ The daily recording’s `verification` object links the independently retrieved 
 
 The local gateway stores metadata in ignored `runtime/` files using atomic replacement. Use one server process for that directory. Each run’s operations are serialized. Repeated paid request IDs are refused. Do not delete journals to retry purchases.
 
-The page shows separate cost and time summaries for all transfers and the daily summary. “Details for” selects the output ledger and cost breakdown without hiding either summary. Each live method has its own Run button and spending limits; running one does not purchase the other. Missing historical measurements are labelled “Not recorded”.
+Each live method has its own Run button and spending limits. Running one does not purchase the other. Missing historical measurements are labelled “Not recorded”.
 
 The browser keeps the latest live run for each method in IndexedDB, displaying results for the selected day. The previous single-run local-storage journal is migrated automatically; unresolved purchases remain protected across both methods. **Check saved payment status** can recover a known confirmation without another purchase; it does not repeat the data request. An uncertain outcome keeps new runs disabled. Retain the attempt and inspect wallet/provider evidence. A fresh purchase after a known confirmation is an explicit new run, not automatic recovery. This demo does not implement unattended settlement reconciliation.
 
