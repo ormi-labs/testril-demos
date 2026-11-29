@@ -42,12 +42,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     if (r.method() === "POST") paid.push(r.url());
   });
   await page.goto("/");
-  await expect(page.locator("#summary-agreement")).toHaveText("Answers match");
+  await expect(page.locator("#summary-agreement")).toBeEmpty();
   await page.getByText("Transfer ledger", { exact: true }).click();
-  await expect(page.locator("#agreement")).toBeVisible();
-  await expect(page.locator("#agreement")).toHaveText(
-    "All transfers and amounts match.",
-  );
+  await expect(page.locator("#agreement")).toBeEmpty();
+  await expect(page.locator("#agreement")).toBeHidden();
   await page.getByText("Transfer ledger", { exact: true }).click();
   for (const heading of ["All transfers", "Daily totals", "Run details"])
     await expect(
@@ -92,11 +90,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   expect(testrilShare).toBeGreaterThan(0);
   expect(testrilShare).toBeLessThan(0.02);
   expect(nansenShare).toBe(1);
-  await expect(page.locator("#testril-count")).toHaveText("7139");
-  await expect(page.locator("#nansen-count")).toHaveText("7139");
-  await expect(page.locator("#totals-summary-agreement")).toHaveText(
-    "Answers match",
-  );
+  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#totals-summary-agreement")).toBeEmpty();
   await expect(reading(page, "testril", "cost", "totals")).toHaveText(
     "$0.007193",
   );
@@ -113,10 +108,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   );
   await page.selectOption("#comparison-method", "totals");
   await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
-  await expect(page.locator("#agreement")).toHaveText(
-    "Counts and amounts match for each counterparty.",
-  );
-  await expect(page.locator("#testril-count")).toHaveText("7139");
+  await expect(page.locator("#agreement")).toBeEmpty();
+  await expect(page.locator("#transfer-count")).toHaveText("7139");
   await page.getByText("Counterparty totals", { exact: true }).click();
   await expect(page.locator("#transfers tr")).toHaveCount(787);
   await page.selectOption("#ledger-provider", "nansen");
@@ -124,9 +117,9 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await page.selectOption("#ledger-provider", "testril");
   await page.selectOption("#comparison-method", "transactions");
   await expect(page.locator("#recorded-scope")).toHaveText(
-    "Day: 2026-11-10. Pool: Uniswap V3 USDC/WETH",
+    /Day: 2026-11-10\s+Pool:\s+Uni V3 USDC\/WETH ↗/,
   );
-  const poolLink = page.getByRole("link", { name: "Uniswap V3 USDC/WETH" });
+  const poolLink = page.getByRole("link", { name: "Uni V3 USDC/WETH ↗" });
   await expect(poolLink).toHaveAttribute(
     "href",
     "https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
@@ -136,9 +129,15 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(page.locator(".full-costs")).not.toHaveAttribute("open");
   await page.getByText("Full costs & time", { exact: true }).click();
   const preparation = page.getByRole("row", { name: /^Data prep/ });
-  await expect(preparation.locator("td").nth(0)).toHaveText("0.860760");
+  await expect(preparation.locator("td").nth(0)).toHaveText("$0.860760");
   await expect(preparation.locator("td").nth(1)).toHaveText("Unknown");
   await expect(preparation.locator("td").nth(2)).toHaveText("Unknown");
+  await expect(page.getByRole("columnheader", { name: "Cost" })).toHaveCount(2);
+  expect(
+    await page
+      .locator("#testril-query-time")
+      .evaluate((e) => getComputedStyle(e).textAlign),
+  ).toBe("right");
   const provenance = page.getByRole("row", { name: /^Provenance/ });
   await expect(provenance.locator("td").nth(2)).toHaveText("N/A");
   await expect(provenance.getByRole("link")).toHaveAttribute(
@@ -206,7 +205,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByRole("tab", { name: "Historical Run", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#testril-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7139");
 });
 
 test("choosing another day completes real HTTP peers, paid pages and a dated export", async ({
@@ -241,18 +240,18 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
     await page.getByRole("button", { name: "Approve and sign" }).click();
   }
   await expect(page.locator("#notice")).toContainText("Run complete");
-  await expect(page.locator("#agreement")).toHaveText(
-    "All transfers and amounts match.",
-  );
+  await expect(page.locator("#agreement")).toBeEmpty();
   await expect(page.locator("#report-date")).toHaveValue("2026-11-09");
-  await expect(page.locator("#nansen-count")).toHaveText("292");
+  await expect(page.locator("#transfer-count")).toHaveText("292");
   await expect(metric(page, "cost").locator(".bar-track:visible")).toHaveCount(
     2,
   );
   await expect(metric(page, "time").locator(".bar-track:visible")).toHaveCount(
     2,
   );
-  await expect(page.locator("#testril-provenance-cost")).toHaveText("0.000017");
+  await expect(page.locator("#testril-provenance-cost")).toHaveText(
+    "$0.000017",
+  );
   expect(starts).toHaveLength(1);
   expect(starts[0].window).toBe("2026-11-09");
   const [download] = await Promise.all([
@@ -305,17 +304,13 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
     summaryCost,
   );
   await page.selectOption("#comparison-method", "totals");
-  await expect(page.locator("#agreement")).toHaveText(
-    "Counts and amounts match for each counterparty.",
-  );
+  await expect(page.locator("#agreement")).toBeEmpty();
   await page.selectOption("#comparison-method", "transactions");
-  await expect(page.locator("#agreement")).toHaveText(
-    "All transfers and amounts match.",
-  );
+  await expect(page.locator("#agreement")).toBeEmpty();
   await page.locator("#report-date").fill("2026-11-10");
   await page.locator("#report-date").blur();
   await expect(reading(page, "testril", "time")).toHaveText("—");
-  await expect(page.locator("#testril-count")).toHaveText("—");
+  await expect(page.locator("#transfer-count")).toHaveText("—");
   await expect(reading(page, "testril", "cost", "totals")).toHaveText("—");
 });
 
@@ -361,13 +356,9 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
 }, info) => {
   await installWallet(page);
   await page.goto("/");
-  await expect(page.locator("#testril-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7139");
   await page.selectOption("#comparison-method", "totals");
   await page.getByText("Counterparty totals", { exact: true }).click();
-  await expect(page.locator("#method-description")).toBeVisible();
-  await expect(page.locator("#method-description")).toHaveText(
-    "We compare transfer counts per counterparty and exact USDC amounts when both providers supply them.",
-  );
   await page.getByRole("tab", { name: "Run with your Wallet" }).click();
   await expect(reading(page, "testril", "cost")).toHaveText("—");
   await page.locator("#report-date").fill("2026-11-09");
@@ -392,11 +383,8 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
     await page.getByRole("button", { name: "Approve and sign" }).click();
   }
   await expect(page.locator("#notice")).toContainText("Run complete");
-  await expect(page.locator("#agreement")).toHaveText(
-    "Counts and amounts match for each counterparty.",
-  );
-  await expect(page.locator("#testril-count")).toHaveText("292");
-  await expect(page.locator("#nansen-count")).toHaveText("292");
+  await expect(page.locator("#agreement")).toBeEmpty();
+  await expect(page.locator("#transfer-count")).toHaveText("292");
   await page.getByText("Counterparty totals", { exact: true }).click();
   await expect(page.locator("#transfers tr")).toHaveCount(93);
   await expect(page.locator("#ledger-head")).toContainText("USDC received");
@@ -416,10 +404,8 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
   );
   await page.getByRole("tab", { name: "Historical Run", exact: true }).click();
   await page.selectOption("#comparison-method", "transactions");
-  await expect(page.locator("#testril-count")).toHaveText("7139");
-  await expect(page.locator("#agreement")).toHaveText(
-    "All transfers and amounts match.",
-  );
+  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#agreement")).toBeEmpty();
 });
 test("cancel stops without signing, and missing wallets are explained", async ({
   page,

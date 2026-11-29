@@ -43,6 +43,12 @@ let ledgerRows, ledgerLength;
 const short = (v) => `${v.slice(0, 8)}…${v.slice(-5)}`;
 const elapsed = (v) =>
   Number.isFinite(v) ? `${(v / 1000).toFixed(2)} s` : "Unknown";
+const money = (value) =>
+  !value || value === "—" || value === "Unknown" || value === "N/A"
+    ? value
+    : value.startsWith("$")
+      ? value
+      : `$${value}`;
 const yesterday = new Date(
   Date.parse(new Date().toISOString().slice(0, 10)) - 86400000,
 )
@@ -234,7 +240,7 @@ function renderSummary(which) {
     ? matches
       ? which === "totals" && comparison.amountsMatch === null
         ? "Counts match · amounts unavailable"
-        : "Answers match"
+        : ""
       : "Answers differ"
     : "";
   const costs = providers.map((provider) => phaseCost(provider, "query"));
@@ -262,16 +268,25 @@ function render() {
   current = reportFor(method);
   baseline = recordings[method];
   for (const which of ["transactions", "totals"]) renderSummary(which);
+  const counts = ["testril", "nansen"].map((name) => {
+    const p = current?.providers[name];
+    return p && (p.rows.length || p.status === "done")
+      ? transferCount(p.rows, method)
+      : null;
+  });
+  const [testrilCount, nansenCount] = counts;
+  $("#transfer-count").textContent =
+    testrilCount !== null &&
+    nansenCount !== null &&
+    testrilCount !== nansenCount
+      ? `Testril ${testrilCount} · Nansen ${nansenCount}`
+      : (testrilCount ?? nansenCount ?? "—");
   for (const name of ["testril", "nansen"]) {
     const p = current?.providers[name];
-    $(`#${name}-count`).textContent =
-      p && (p.rows.length || p.status === "done")
-        ? transferCount(p.rows, method)
-        : "—";
     for (const phase of name === "testril"
       ? ["preparation", "query", "provenance"]
       : ["query"]) {
-      $(`#${name}-${phase}-cost`).textContent = phaseCost(p, phase);
+      $(`#${name}-${phase}-cost`).textContent = money(phaseCost(p, phase));
       $(`#${name}-${phase}-time`).textContent = phaseTime(p, phase);
     }
   }
@@ -286,11 +301,9 @@ function render() {
   const matches = comparison?.matches;
   $("#agreement").textContent = complete
     ? matches
-      ? method === "totals"
-        ? comparison.amountsMatch === null
-          ? "Counts match for each counterparty. Nansen omitted some USDC amounts."
-          : "Counts and amounts match for each counterparty."
-        : "All transfers and amounts match."
+      ? method === "totals" && comparison.amountsMatch === null
+        ? "Counts match for each counterparty. Nansen omitted some USDC amounts."
+        : ""
       : method === "totals"
         ? "Daily totals differ."
         : "Transfers differ."
@@ -303,7 +316,7 @@ function render() {
       t.status !== "done"
         ? "—"
         : mode === "recorded" && baseline?.priorPreparation?.amount
-          ? decimal(baseline.priorPreparation.amount)
+          ? money(decimal(baseline.priorPreparation.amount))
           : "Unknown";
     $("#testril-preparation-time").textContent =
       t.status === "done" ? "Unknown" : "—";
@@ -359,7 +372,7 @@ function render() {
     (mode === "recorded" ? recordings.transactions?.scope : null);
   $("#recorded-scope").hidden = mode !== "recorded" || !report;
   $("#report-window").textContent = report
-    ? `Day: ${report.from_time.slice(0, 10)}. `
+    ? `Day: ${report.from_time.slice(0, 10)}`
     : "";
   const archivedHour =
     mode === "live" &&
@@ -378,10 +391,6 @@ function render() {
   $("#connect").disabled = busy;
   $("#comparison-method").value = method;
   $("#comparison-method").disabled = busy || Boolean(pendingRun());
-  $("#method-description").textContent =
-    method === "totals"
-      ? "We compare transfer counts per counterparty and exact USDC amounts when both providers supply them."
-      : "We compare both complete ledgers.";
   $("#ledger-title").textContent =
     method === "totals" ? "Counterparty totals" : "Transfer ledger";
   $("#report-date").disabled = busy || Boolean(pendingRun());

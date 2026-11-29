@@ -41,12 +41,15 @@
       </div>
       <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
         <p id="recorded-scope" class="report-window" hidden>
-          <span id="report-window"></span>Pool:
-          <a
-            href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
-            target="_blank"
-            rel="noopener"
-            >Uniswap V3 USDC/WETH</a
+          <span id="report-window"></span>
+          <span class="pool"
+            >Pool:
+            <a
+              href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+              target="_blank"
+              rel="noopener"
+              >Uni V3 USDC/WETH ↗</a
+            ></span
           >
         </p>
         <section id="live-controls" class="controls" hidden>
@@ -66,7 +69,7 @@
                   href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
                   target="_blank"
                   rel="noopener"
-                  >Uniswap V3 USDC/WETH</a
+                  >Uni V3 USDC/WETH ↗</a
                 ></span
               >
             </div>
@@ -137,14 +140,12 @@
               <option value="totals">Daily totals</option>
             </select>
           </div>
-          <div class="output-counts">
-            <p>Testril <strong id="testril-count">—</strong> transfers</p>
-            <p>Nansen <strong id="nansen-count">—</strong> transfers</p>
-          </div>
+          <p class="output-counts">
+            <strong id="transfer-count">—</strong> transfers
+          </p>
           <details id="ledger">
             <summary id="ledger-title">Transfer ledger</summary>
             <p id="agreement" role="status">Awaiting both results.</p>
-            <p id="method-description" class="caption"></p>
             <label class="ledger-choice" for="ledger-provider"
               >Provider
               <select id="ledger-provider">
@@ -185,26 +186,26 @@
                     <th colspan="2" scope="colgroup">Nansen</th>
                   </tr>
                   <tr>
-                    <th scope="col">Cost · USDC</th>
-                    <th scope="col">Time</th>
-                    <th scope="col">Cost · USDC</th>
-                    <th scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <th scope="row">Data prep</th>
                     <td id="testril-preparation-cost">—</td>
-                    <td id="testril-preparation-time">—</td>
+                    <td id="testril-preparation-time" class="time">—</td>
                     <td>Unknown</td>
-                    <td>Unknown</td>
+                    <td class="time">Unknown</td>
                   </tr>
                   <tr>
                     <th scope="row">Read</th>
                     <td id="testril-query-cost">—</td>
-                    <td id="testril-query-time">—</td>
+                    <td id="testril-query-time" class="time">—</td>
                     <td id="nansen-query-cost">—</td>
-                    <td id="nansen-query-time">—</td>
+                    <td id="nansen-query-time" class="time">—</td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -218,9 +219,9 @@
                       >
                     </th>
                     <td id="testril-provenance-cost">—</td>
-                    <td id="testril-provenance-time">—</td>
+                    <td id="testril-provenance-time" class="time">—</td>
                     <td>N/A</td>
-                    <td>N/A</td>
+                    <td class="time">N/A</td>
                   </tr>
                 </tbody>
               </table>

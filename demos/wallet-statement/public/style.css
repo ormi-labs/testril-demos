@@ -89,6 +89,10 @@ p {
   color: var(--ink);
 }
 .report-window {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin: 14px 0 0;
   font-size: 12px;
   color: var(--muted);
@@ -157,6 +161,9 @@ select {
 }
 #live-controls .date-control {
   flex-wrap: wrap;
+}
+#live-controls .pool {
+  flex-basis: 100%;
 }
 .pool {
   color: var(--muted);
@@ -289,25 +296,22 @@ select {
   font-size: 13px;
 }
 .output-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
   margin-bottom: 10px;
   font-size: 14px;
-}
-.output-counts p {
-  margin: 0;
 }
 .output-counts strong {
   font-size: 22px;
   font-weight: 400;
-  margin-inline: 4px 2px;
+  margin-inline: 0 2px;
   font-variant-numeric: tabular-nums;
 }
 #agreement {
   font-size: 13px;
   color: var(--muted);
   margin: 12px 0 16px;
+}
+#agreement:empty {
+  display: none;
 }
 .output > button {
   font-size: 12px;
@@ -363,6 +367,9 @@ caption {
 }
 .breakdown tbody th {
   color: var(--ink);
+}
+.breakdown .time {
+  text-align: right;
 }
 .why {
   display: block;
@@ -462,7 +469,6 @@ dialog .actions {
   }
   .output-counts {
     font-size: 12px;
-    gap: 12px;
   }
   th,
   td {
