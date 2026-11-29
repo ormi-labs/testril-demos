@@ -307,6 +307,7 @@ function run(options = {}, extra = {}) {
     result: runDunePoolTransfers({
       account: built.account,
       paid: true,
+      allowLive: true,
       transport: built.transport,
       rpc: built.rpc,
       sleep: async () => {},
@@ -387,6 +388,15 @@ test("a paid run requires authorization and an account before any request", asyn
   await assert.rejects(
     () => runDunePoolTransfers({ paid: true, transport }),
     (error) => code(error) === "ACCOUNT_REQUIRED",
+  );
+  await assert.rejects(
+    () =>
+      runDunePoolTransfers({
+        paid: true,
+        account: { address: pool },
+        transport,
+      }),
+    (error) => code(error) === "PAID_RUN_NOT_AUTHORIZED",
   );
   assert.equal(hits, 0);
 });
@@ -674,6 +684,7 @@ test("only an explicit authorized rpc can broadcast a raw transaction", async ()
   const result = await runDunePoolTransfers({
     account: built.account,
     paid: true,
+    allowLive: true,
     transport: built.transport,
     rpc: paidRpc,
     sleep: async () => {},

@@ -7,6 +7,9 @@ import { describeFailure, failure } from "./errors.mjs";
 export const tempoChainId = 4217;
 export const duneOrigin = "https://api.dune.com";
 export const duneExecuteUrl = `${duneOrigin}/api/v1/sql/execute`;
+// Live Dune MPP is switched off: Dune's payment endpoint returns an internal error.
+// The client remains in the tree for tests and for a later trial once Dune is fixed.
+export const duneMppLive = false;
 export const spendCap = "15";
 export const spendCapAtoms = 15_000_000n;
 // Dune's live challenge is a contract-escrow session with no sessionProtocol v2.
@@ -724,6 +727,7 @@ function annotate(error, journal, payment) {
 export async function runDunePoolTransfers({
   account,
   paid = false,
+  allowLive = duneMppLive,
   report = scope("day"),
   sql = poolTransferSql(report),
   sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -736,6 +740,7 @@ export async function runDunePoolTransfers({
   if (paid !== true) throw failure("PAID_RUN_NOT_AUTHORIZED");
   const payer = payerAddress(account);
   if (!payer) throw failure("ACCOUNT_REQUIRED");
+  if (allowLive !== true) throw failure("PAID_RUN_NOT_AUTHORIZED");
   const started = now();
   const signing = { ms: 0 };
   const journal = createJournal(payer);

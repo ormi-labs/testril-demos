@@ -1,7 +1,14 @@
 import { createClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { tempo } from "viem/chains";
-import { runDunePoolTransfers } from "./dune-mpp.mjs";
+import { duneMppLive, runDunePoolTransfers } from "./dune-mpp.mjs";
+
+if (duneMppLive !== true) {
+  console.error(
+    "Dune MPP is switched off: Dune's payment endpoint returns an internal error.",
+  );
+  process.exit(1);
+}
 
 const key = process.env.DUNE_MPP_PAYER_PRIVATE_KEY ?? "";
 const expected = process.env.DUNE_MPP_PAYER_ADDRESS ?? "";

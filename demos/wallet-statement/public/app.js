@@ -261,23 +261,24 @@ function renderSummary(which) {
   );
   renderMetric(
     panel.querySelector('[data-metric="cost"]'),
-    [
-      ...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)),
-      "Not yet run",
-      "N/A",
-    ],
+    [...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)), "N/A", "N/A"],
     complete && charges.every((charge) => charge.confirmed)
       ? charges.map((charge) => Number(charge.amount))
       : null,
     matches,
     "lower cost",
-    ["", "", "", "x402 not working"],
+    [
+      "",
+      "",
+      "Dune's payment endpoint returns an internal error",
+      "x402 not working",
+    ],
   );
   renderMetric(
     panel.querySelector('[data-metric="time"]'),
     [
       ...providers.map((provider) => phaseTime(provider, "query")),
-      "Not yet run",
+      "N/A",
       "N/A",
     ],
     complete
@@ -289,7 +290,7 @@ function renderSummary(which) {
 }
 function renderPlaceholders() {
   for (const [name, value] of [
-    ["dune", "Not yet run"],
+    ["dune", "N/A"],
     ["allium", "N/A"],
   ]) {
     for (const phase of ["preparation", "query", "provenance"]) {
@@ -403,7 +404,11 @@ function render() {
     }
   }
   if (current) {
-    text(evidence, "p", "Dune (MPP): not yet run.");
+    text(
+      evidence,
+      "p",
+      "Dune (MPP): N/A · Dune's payment endpoint returns an internal error.",
+    );
     text(evidence, "p", "Allium: N/A · x402 not working.");
   }
   const report =

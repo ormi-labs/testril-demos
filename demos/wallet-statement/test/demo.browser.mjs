@@ -83,10 +83,16 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     elapsed(dayRead[0]),
   );
   await expect(reading(page, "nansen", "time")).toHaveText(elapsed(dayRead[1]));
-  await expect(reading(page, "dune", "cost")).toHaveText("Not yet run");
-  await expect(reading(page, "dune", "time")).toHaveText("Not yet run");
+  await expect(reading(page, "dune", "cost")).toHaveText("N/A");
+  await expect(reading(page, "dune", "time")).toHaveText("N/A");
   await expect(reading(page, "allium", "cost")).toHaveText("N/A");
   await expect(reading(page, "allium", "time")).toHaveText("N/A");
+  await expect(
+    metric(page, "cost").locator('[data-provider="dune"] .note'),
+  ).toHaveText("Dune's payment endpoint returns an internal error");
+  await expect(
+    metric(page, "time").locator('[data-provider="dune"] .note'),
+  ).toBeHidden();
   await expect(
     metric(page, "cost").locator('[data-provider="allium"] .note'),
   ).toHaveText("x402 not working");
@@ -139,10 +145,11 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "nansen", "cost", "totals")).toHaveText(
     "$0.050000",
   );
-  await expect(reading(page, "dune", "cost", "totals")).toHaveText(
-    "Not yet run",
-  );
+  await expect(reading(page, "dune", "cost", "totals")).toHaveText("N/A");
   await expect(reading(page, "allium", "cost", "totals")).toHaveText("N/A");
+  await expect(
+    metric(page, "cost", "totals").locator('[data-provider="dune"] .note'),
+  ).toHaveText("Dune's payment endpoint returns an internal error");
   await expect(
     metric(page, "cost", "totals").locator('[data-provider="allium"] .note'),
   ).toHaveText("x402 not working");
@@ -197,8 +204,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByRole("columnheader", { name: "Allium" }),
   ).toBeVisible();
-  await expect(page.locator("#dune-query-cost")).toHaveText("Not yet run");
-  await expect(page.locator("#dune-query-time")).toHaveText("Not yet run");
+  await expect(page.locator("#dune-query-cost")).toHaveText("N/A");
+  await expect(page.locator("#dune-query-time")).toHaveText("N/A");
   await expect(page.locator("#allium-query-cost")).toHaveText("N/A");
   await expect(page.locator("#allium-query-time")).toHaveText("N/A");
   expect(
@@ -221,7 +228,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(page.locator("#payment-evidence")).toContainText("1 payment");
   await expect(page.locator("#payment-evidence")).toContainText("69 payments");
   await expect(page.locator("#payment-evidence")).toContainText(
-    "Dune (MPP): not yet run.",
+    "Dune (MPP): N/A · Dune's payment endpoint returns an internal error.",
   );
   await expect(page.locator("#payment-evidence")).toContainText(
     "Allium: N/A · x402 not working.",
