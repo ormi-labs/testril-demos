@@ -17,6 +17,8 @@ export function failure(code, details = {}) {
     STATE_UNAVAILABLE:
       "The run could not be saved. No further payment will be submitted.",
     PAID_RUN_NOT_AUTHORIZED: "This Dune run is not authorized to spend.",
+    ACCOUNT_REQUIRED:
+      "A Tempo payer account is required before a Dune session can open.",
   };
   if (!Object.hasOwn(messages, code)) throw new Error("Unknown demo failure");
   const error = new Error(messages[code]);

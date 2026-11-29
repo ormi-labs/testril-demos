@@ -35,3 +35,36 @@ test("a later Dune ledger is compared with the same transfer identity", () => {
   assert.equal(short.dune.count, "2");
   assert.equal(short.dune.matchesExpected, false);
 });
+
+test("a Dune match requires the same pool, token, day, and agreeing baselines", () => {
+  const swapped = reconcilePoolLedgers({
+    testril,
+    nansen,
+    dune: testril.map((row) => ({
+      ...row,
+      token: "0x0000000000000000000000000000000000000001",
+    })),
+  });
+  assert.equal(swapped.testrilNansenMatch, true);
+  assert.equal(swapped.dune.matchesTestril, false);
+  assert.equal(swapped.dune.matchesExpected, false);
+
+  const otherDay = reconcilePoolLedgers({
+    testril,
+    nansen,
+    dune: testril.map((row, index) =>
+      index === 0 ? { ...row, block: 1 } : row,
+    ),
+  });
+  assert.equal(otherDay.dune.matchesTestril, false);
+  assert.equal(otherDay.dune.matchesExpected, false);
+
+  const disagreed = reconcilePoolLedgers({
+    testril,
+    nansen: nansen.slice(0, -1),
+    dune: testril,
+  });
+  assert.equal(disagreed.countsMatchExpected, false);
+  assert.equal(disagreed.dune.matchesTestril, true);
+  assert.equal(disagreed.dune.matchesExpected, false);
+});
