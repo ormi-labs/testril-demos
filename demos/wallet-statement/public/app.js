@@ -6,6 +6,7 @@ import {
   transferCount,
   decimal,
   evidenceCosts,
+  phaseDuration,
 } from "./model.js";
 import { signPayment } from "./payments.js";
 import { runComparison } from "./runner.js";
@@ -80,7 +81,7 @@ function phaseCost(p, phase) {
 }
 function phaseTime(p, phase) {
   return p && (p.status === "done" || p.events.some((v) => v.phase === phase))
-    ? elapsed(p.timing[phase])
+    ? elapsed(phaseDuration(p, phase))
     : "—";
 }
 async function api(path, body) {
@@ -259,7 +260,9 @@ function renderSummary(which) {
   renderMetric(
     panel.querySelector('[data-metric="time"]'),
     providers.map((provider) => phaseTime(provider, "query")),
-    complete ? providers.map((provider) => provider.timing.query) : null,
+    complete
+      ? providers.map((provider) => phaseDuration(provider, "query"))
+      : null,
     matches,
     "faster",
   );

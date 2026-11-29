@@ -254,3 +254,22 @@ export function evidenceCosts(payments, phase) {
     confirmed: selected.every((p) => p.confirmed),
   };
 }
+
+export function phaseDuration(provider, phase) {
+  if (!provider || !Number.isFinite(provider.timing?.[phase])) return NaN;
+  return provider.timing[phase] + phaseWallet(provider, phase);
+}
+function phaseWallet(provider, phase) {
+  const payments = Array.isArray(provider.payments) ? provider.payments : [];
+  if (
+    payments.length &&
+    payments.every((payment) => Number.isFinite(payment.walletMs))
+  )
+    return payments
+      .filter((payment) => payment.phase === phase)
+      .reduce((sum, payment) => sum + payment.walletMs, 0);
+  const wallet = provider.timing?.wallet;
+  if (!Number.isFinite(wallet) || wallet <= 0) return 0;
+  const inPhase = payments.filter((payment) => payment.phase === phase).length;
+  return inPhase ? (wallet * inPhase) / payments.length : 0;
+}

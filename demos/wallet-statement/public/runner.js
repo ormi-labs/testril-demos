@@ -133,6 +133,7 @@ export async function runComparison({
         action: name,
         amount: reply.accepted.amount,
         depositAmount: reply.plan.depositAmount,
+        walletMs: wait,
         confirmed: false,
         receipt: null,
       };

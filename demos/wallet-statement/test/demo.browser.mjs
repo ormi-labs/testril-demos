@@ -1,7 +1,33 @@
 import { test, expect } from "@playwright/test";
 import { access, readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { account, separator } from "./peers.mjs";
+import { phaseDuration } from "../public/model.js";
+
+const recording = (name) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../public/recordings/${name}`, import.meta.url),
+      "utf8",
+    ),
+  );
+const elapsed = (ms) => `${(ms / 1000).toFixed(2)} s`;
+const faster = (testril, nansen) => {
+  const amounts = [testril, nansen];
+  const minimum = Math.min(...amounts);
+  return `${minimum === testril ? "Testril" : "Nansen"} · ${(Math.max(...amounts) / minimum).toFixed(1)}× faster`;
+};
+const day = recording("day-2026-11-10.json");
+const totals = recording("totals-2026-11-10.json");
+const dayRead = [
+  phaseDuration(day.providers.testril, "query"),
+  phaseDuration(day.providers.nansen, "query"),
+];
+const totalsRead = [
+  phaseDuration(totals.providers.testril, "query"),
+  phaseDuration(totals.providers.nansen, "query"),
+];
 
 const metric = (page, name, method = "transfers") =>
   page.locator(`#${method}-comparison [data-metric="${name}"]`);
@@ -53,8 +79,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     ).toBeVisible();
   await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
   await expect(reading(page, "nansen", "cost")).toHaveText("$0.690000");
-  await expect(reading(page, "testril", "time")).toHaveText(/^\d+\.\d{2} s$/);
-  await expect(reading(page, "nansen", "time")).toHaveText(/^\d+\.\d{2} s$/);
+  await expect(reading(page, "testril", "time")).toHaveText(
+    elapsed(dayRead[0]),
+  );
+  await expect(reading(page, "nansen", "time")).toHaveText(elapsed(dayRead[1]));
   expect(
     await reading(page, "testril", "cost").evaluate(
       (e) => getComputedStyle(e).fontSize,
@@ -70,7 +98,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(metric(page, "cost").getByRole("heading")).toHaveText("Cost");
   await expect(metric(page, "time").getByRole("heading")).toHaveText("Time");
   await expect(metric(page, "time").locator(".advantage")).toHaveText(
-    "Testril · 42.1× faster",
+    faster(...dayRead),
   );
   await expect(metric(page, "cost").locator(".advantage")).toHaveText(
     "Testril · 95.9× lower cost",
@@ -98,10 +126,14 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "nansen", "cost", "totals")).toHaveText(
     "$0.050000",
   );
-  await expect(reading(page, "testril", "time", "totals")).toHaveText("6.33 s");
-  await expect(reading(page, "nansen", "time", "totals")).toHaveText("2.03 s");
+  await expect(reading(page, "testril", "time", "totals")).toHaveText(
+    elapsed(totalsRead[0]),
+  );
+  await expect(reading(page, "nansen", "time", "totals")).toHaveText(
+    elapsed(totalsRead[1]),
+  );
   await expect(metric(page, "time", "totals").locator(".advantage")).toHaveText(
-    "Nansen · 3.1× faster",
+    faster(...totalsRead),
   );
   await expect(metric(page, "cost", "totals").locator(".advantage")).toHaveText(
     "Testril · 7.0× lower cost",
@@ -132,6 +164,12 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(preparation.locator("td").nth(0)).toHaveText("$0.860760");
   await expect(preparation.locator("td").nth(1)).toHaveText("Unknown");
   await expect(preparation.locator("td").nth(2)).toHaveText("Unknown");
+  await expect(page.locator("#testril-query-time")).toHaveText(
+    elapsed(dayRead[0]),
+  );
+  await expect(page.locator("#nansen-query-time")).toHaveText(
+    elapsed(dayRead[1]),
+  );
   await expect(page.getByRole("columnheader", { name: "Cost" })).toHaveCount(2);
   expect(
     await page
