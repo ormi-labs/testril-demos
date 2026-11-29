@@ -4,7 +4,7 @@ Hosted at `https://demos.testril.si/pool-flows/`.
 
 Compare the cost and time of retrieving USDC transfers into and out of Uniswap’s USDC/WETH liquidity pool on Ethereum. Choose **All transfers** to compare every transfer and exact amount, including repeated transfers, or **Daily totals** to compare the complete daily summary for each counterparty. Both methods show read price and time.
 
-Both **Historical Run** and **Run with your Wallet** show read cost, read time and agreement for each method. Use the selector in **Run details** to switch the ledger, JSON download and **Full costs & time** breakdown. The breakdown covers preparation, reading and provenance and links to **Why it matters**.
+Both **Historical Run** and **Run with your Wallet** show agreement and compare **Cost** (USDC) and **Time** (seconds) with bars for completed reads. Use the selector in **Run details** to switch the ledger, JSON download and **Full costs & time** breakdown. The breakdown covers preparation, reading and provenance and links to **Why it matters**.
 
 ## Run
 

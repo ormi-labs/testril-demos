@@ -16,17 +16,10 @@
       <span class="identity">A Testril demo</span>
     </header>
     <main class="wrap">
-      <p class="scope">
-        Ethereum ·
-        <a
-          href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
-          target="_blank"
-          rel="noreferrer"
-          >Uniswap V3 USDC/WETH pool ↗</a
-        >
-      </p>
-      <h1>Pool Flows</h1>
-      <p class="intro">Compare USDC flows with Testril and Nansen</p>
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Pool Flows</h1>
+        <p class="subtitle">Compare USDC flows</p>
+      </section>
       <div class="tabs" role="tablist" aria-label="Run mode">
         <button
           id="recorded"
@@ -47,7 +40,15 @@
         </button>
       </div>
       <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
-        <p id="report-window" class="report-window"></p>
+        <p id="recorded-scope" class="report-window" hidden>
+          <span id="report-window"></span>Pool:
+          <a
+            href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+            target="_blank"
+            rel="noopener"
+            >Uniswap V3 USDC/WETH</a
+          >
+        </p>
         <section id="live-controls" class="controls" hidden>
           <div>
             <div class="date-control">
@@ -59,7 +60,17 @@
                 aria-describedby="wallet-help"
                 required
               />
+              <span class="pool"
+                >Pool:
+                <a
+                  href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+                  target="_blank"
+                  rel="noopener"
+                  >Uniswap V3 USDC/WETH</a
+                ></span
+              >
             </div>
+            <p id="archived-window" class="report-window" hidden></p>
             <p id="wallet-help">Pay in USDC on Base. Approve each purchase.</p>
             <details>
               <summary>Spending limits</summary>
@@ -96,98 +107,25 @@
                 Run all transfers
               </button>
             </div>
-            <div class="comparison">
-              <article class="provider" id="testril">
-                <div class="heading">
-                  <h3>Testril</h3>
-                  <span class="status">—</span>
-                </div>
-                <div class="summary-metrics">
-                  <div>
-                    <span class="label">Read cost · USDC</span
-                    ><strong class="query-cost">—</strong>
-                  </div>
-                  <div>
-                    <span class="label">Read time</span
-                    ><strong class="query-time">—</strong>
-                  </div>
-                </div>
-                <p class="provider-notes"></p>
-              </article>
-              <article class="provider" id="nansen">
-                <div class="heading">
-                  <h3>Nansen</h3>
-                  <span class="status">—</span>
-                </div>
-                <div class="summary-metrics">
-                  <div>
-                    <span class="label">Read cost · USDC</span
-                    ><strong class="query-cost">—</strong>
-                  </div>
-                  <div>
-                    <span class="label">Read time</span
-                    ><strong class="query-time">—</strong>
-                  </div>
-                </div>
-                <p class="provider-notes"></p>
-              </article>
-            </div>
-            <div class="ratios">
+            <div id="transfers-comparison" class="metrics"></div>
+            <div class="method-status">
               <p id="summary-agreement" class="agreement"></p>
-              <p id="price-comparison"></p>
-              <p id="time-comparison"></p>
+              <p class="status" data-provider="testril"></p>
+              <p class="status" data-provider="nansen"></p>
             </div>
           </section>
           <section class="method" aria-labelledby="totals-title">
             <div class="heading method-heading">
-              <div>
-                <h2 id="totals-title">Daily totals</h2>
-                <p class="caption">By counterparty</p>
-              </div>
+              <h2 id="totals-title">Daily totals</h2>
               <button data-run-method="totals" hidden disabled>
                 Run daily totals
               </button>
             </div>
-            <div class="comparison">
-              <article class="provider" id="totals-testril">
-                <div class="heading">
-                  <h3>Testril</h3>
-                  <span class="status">—</span>
-                </div>
-                <div class="summary-metrics">
-                  <div>
-                    <span class="label">Read cost · USDC</span
-                    ><strong class="query-cost">—</strong>
-                  </div>
-                  <div>
-                    <span class="label">Read time</span
-                    ><strong class="query-time">—</strong>
-                  </div>
-                </div>
-                <p class="provider-notes"></p>
-              </article>
-              <article class="provider" id="totals-nansen">
-                <div class="heading">
-                  <h3>Nansen</h3>
-                  <span class="status">—</span>
-                </div>
-                <div class="summary-metrics">
-                  <div>
-                    <span class="label">Read cost · USDC</span
-                    ><strong class="query-cost">—</strong>
-                  </div>
-                  <div>
-                    <span class="label">Read time</span
-                    ><strong class="query-time">—</strong>
-                  </div>
-                </div>
-                <p class="provider-notes"></p>
-              </article>
-            </div>
-            <div class="ratios">
+            <div id="totals-comparison" class="metrics"></div>
+            <div class="method-status">
               <p id="totals-summary-agreement" class="agreement"></p>
-              <p id="totals-price-comparison"></p>
-              <p id="totals-time-comparison"></p>
+              <p class="status" data-provider="testril"></p>
+              <p class="status" data-provider="nansen"></p>
             </div>
           </section>
         </div>
@@ -296,6 +234,20 @@
         </section>
       </div>
     </main>
+    <template id="comparison-metric">
+      <div class="metric">
+        <h3></h3>
+        <div data-provider="testril">
+          <div class="metric-value"><span>Testril</span><strong>—</strong></div>
+          <div class="bar-track" aria-hidden="true" hidden><span></span></div>
+        </div>
+        <div data-provider="nansen">
+          <div class="metric-value"><span>Nansen</span><strong>—</strong></div>
+          <div class="bar-track" aria-hidden="true" hidden><span></span></div>
+        </div>
+        <p class="advantage"></p>
+      </div>
+    </template>
     <footer class="wrap">
       <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
