@@ -257,9 +257,7 @@ function renderSummary(which) {
     chargeAmounts,
     [
       "",
-      chargeAmounts
-        ? vsTestrilCost(chargeAmounts[1], chargeAmounts[0])
-        : "",
+      chargeAmounts ? vsTestrilCost(chargeAmounts[1], chargeAmounts[0]) : "",
       "N/A",
       "N/A",
     ],
@@ -275,12 +273,7 @@ function renderSummary(which) {
       "N/A",
     ],
     times,
-    [
-      "",
-      times ? vsTestrilTime(times[1], times[0]) : "",
-      "N/A",
-      "N/A",
-    ],
+    ["", times ? vsTestrilTime(times[1], times[0]) : "", "N/A", "N/A"],
   );
 }
 function renderPlaceholders() {

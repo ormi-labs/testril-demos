@@ -38,8 +38,12 @@ test("vsTestril compares each vendor to Testril, or N/A", () => {
 test("recorded query figures report Nansen relative to Testril", () => {
   const day = recording("day-2026-11-10.json");
   const totals = recording("totals-2026-11-10.json");
-  const dayTestril = Number(evidenceCosts(day.providers.testril.payments, "query").amount);
-  const dayNansen = Number(evidenceCosts(day.providers.nansen.payments, "query").amount);
+  const dayTestril = Number(
+    evidenceCosts(day.providers.testril.payments, "query").amount,
+  );
+  const dayNansen = Number(
+    evidenceCosts(day.providers.nansen.payments, "query").amount,
+  );
   const totalsTestril = Number(
     evidenceCosts(totals.providers.testril.payments, "query").amount,
   );
