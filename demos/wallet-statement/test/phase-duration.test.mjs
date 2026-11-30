@@ -5,10 +5,7 @@ import { phaseDuration } from "../public/model.js";
 
 const recording = (name) =>
   JSON.parse(
-    readFileSync(
-      new URL(`../public/recordings/${name}`, import.meta.url),
-      "utf8",
-    ),
+    readFileSync(new URL(`../recordings/${name}`, import.meta.url), "utf8"),
   );
 
 test("recorded phase times include approve-and-sign waits from the same run", () => {
