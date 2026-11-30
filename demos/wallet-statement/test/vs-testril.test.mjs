@@ -11,10 +11,7 @@ import {
 
 const recording = (name) =>
   JSON.parse(
-    readFileSync(
-      new URL(`../public/recordings/${name}`, import.meta.url),
-      "utf8",
-    ),
+    readFileSync(new URL(`../recordings/${name}`, import.meta.url), "utf8"),
   );
 
 test("formatMultiple uses integers from 10× and one decimal below", () => {
