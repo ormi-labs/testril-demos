@@ -7,6 +7,8 @@ import {
   decimal,
   evidenceCosts,
   phaseDuration,
+  vsTestrilCost,
+  vsTestrilTime,
 } from "./model.js";
 import { signPayment } from "./payments.js";
 import { runComparison } from "./runner.js";
@@ -179,28 +181,25 @@ for (const panel of document.querySelectorAll(".metrics")) {
   }
 }
 
-function renderMetric(metric, values, amounts, showAdvantage, description) {
-  const showBars = amounts?.every(
-    (amount) => Number.isFinite(amount) && amount >= 0,
-  );
-  const maximum = showBars ? Math.max(...amounts) : 0;
+function renderMetric(metric, values, amounts, relatives) {
+  const comparable = amounts?.slice(0, 2);
+  const showBars =
+    comparable?.length === 2 &&
+    comparable.every((amount) => Number.isFinite(amount) && amount >= 0);
+  const maximum = showBars ? Math.max(...comparable) : 0;
   for (const [index, row] of [
     ...metric.querySelectorAll("[data-provider]"),
   ].entries()) {
     row.querySelector("strong").textContent = values[index];
     const track = row.querySelector(".bar-track");
-    track.hidden = !showBars;
-    const share = showBars && maximum > 0 ? amounts[index] / maximum : 0;
+    const canBar = showBars && index < 2 && Number.isFinite(comparable[index]);
+    track.classList.toggle("is-unused", !canBar);
+    const share = canBar && maximum > 0 ? comparable[index] / maximum : 0;
     track.firstElementChild.style.width = share
       ? `max(2px, ${share * 100}%)`
       : "0";
+    row.querySelector(".relative").textContent = relatives[index] ?? "";
   }
-  const minimum = showBars ? Math.min(...amounts) : 0;
-  const advantage = minimum > 0 ? (maximum / minimum).toFixed(1) : "";
-  metric.querySelector(".advantage").textContent =
-    showAdvantage && Number(advantage) > 1
-      ? `${providerNames[amounts.indexOf(minimum)]} · ${advantage}× ${description}`
-      : "";
 }
 
 function renderSummary(which) {
@@ -248,27 +247,49 @@ function renderSummary(which) {
   const charges = providers.map((provider) =>
     evidenceCosts(provider?.payments ?? [], "query"),
   );
-  renderMetric(
-    panel.querySelector('[data-metric="cost"]'),
-    costs.map((cost) => (cost === "—" ? cost : `$${cost}`)),
+  const chargeAmounts =
     complete && charges.every((charge) => charge.confirmed)
       ? charges.map((charge) => Number(charge.amount))
-      : null,
-    matches,
-    "lower cost",
+      : null;
+  renderMetric(
+    panel.querySelector('[data-metric="cost"]'),
+    [...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)), "N/A", "N/A"],
+    chargeAmounts,
+    [
+      "",
+      chargeAmounts ? vsTestrilCost(chargeAmounts[1], chargeAmounts[0]) : "",
+      "N/A",
+      "N/A",
+    ],
   );
+  const times = complete
+    ? providers.map((provider) => phaseDuration(provider, "query"))
+    : null;
   renderMetric(
     panel.querySelector('[data-metric="time"]'),
-    providers.map((provider) => phaseTime(provider, "query")),
-    complete
-      ? providers.map((provider) => phaseDuration(provider, "query"))
-      : null,
-    matches,
-    "faster",
+    [
+      ...providers.map((provider) => phaseTime(provider, "query")),
+      "N/A",
+      "N/A",
+    ],
+    times,
+    ["", times ? vsTestrilTime(times[1], times[0]) : "", "N/A", "N/A"],
   );
+}
+function renderPlaceholders() {
+  for (const [name, value] of [
+    ["dune", "N/A"],
+    ["allium", "N/A"],
+  ]) {
+    for (const phase of ["preparation", "query", "provenance"]) {
+      $(`#${name}-${phase}-cost`).textContent = value;
+      $(`#${name}-${phase}-time`).textContent = value;
+    }
+  }
 }
 function render() {
   current = reportFor(method);
+  renderPlaceholders();
   baseline = recordings[method];
   for (const which of ["transactions", "totals"]) renderSummary(which);
   const counts = ["testril", "nansen"].map((name) => {
@@ -369,6 +390,14 @@ function render() {
         a.rel = "noreferrer";
       }
     }
+  }
+  if (current) {
+    text(
+      evidence,
+      "p",
+      "Dune (MPP): N/A · Dune's payment endpoint returns an internal error.",
+    );
+    text(evidence, "p", "Allium: N/A · x402 not working.");
   }
   const report =
     current?.scope ??

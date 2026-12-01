@@ -201,7 +201,13 @@ select {
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-rows: auto repeat(4, auto auto auto);
+  column-gap: 16px;
+}
+.metric {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / span 13;
 }
 .metric + .metric {
   border-left: 1px solid var(--line);
@@ -210,6 +216,25 @@ select {
 .metric h3 {
   font-size: 15px;
   margin-bottom: 7px;
+}
+.metric [data-provider] {
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.metric [data-provider="testril"] {
+  grid-row: 2 / span 3;
+}
+.metric [data-provider="nansen"] {
+  grid-row: 5 / span 3;
+  padding-top: 8px;
+}
+.metric [data-provider="dune"] {
+  grid-row: 8 / span 3;
+  padding-top: 8px;
+}
+.metric [data-provider="allium"] {
+  grid-row: 11 / span 3;
+  padding-top: 8px;
 }
 .metric-value {
   display: flex;
@@ -227,14 +252,14 @@ select {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.metric [data-provider] + [data-provider] {
-  margin-top: 8px;
-}
 .bar-track {
   height: 6px;
   margin-top: 4px;
   border-radius: 3px;
   background: var(--wash);
+}
+.bar-track.is-unused {
+  visibility: hidden;
 }
 .bar-track span {
   display: block;
@@ -245,10 +270,11 @@ select {
 [data-provider="nansen"] .bar-track span {
   background: var(--muted);
 }
-.advantage {
-  font-size: 12px;
-  color: var(--accent);
-  margin: 10px 0 0;
+.metric .relative {
+  margin: 2px 0 0;
+  min-height: 1.3em;
+  font-size: 11px;
+  color: var(--muted);
 }
 .caption,
 .status {
@@ -267,8 +293,7 @@ select {
 .method-status p {
   margin: 0;
 }
-.method-status p:empty,
-.advantage:empty {
+.method-status p:empty {
   display: none;
 }
 .agreement {
