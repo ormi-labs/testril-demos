@@ -55,3 +55,16 @@ export async function openRunJournal() {
     close: () => db.close(),
   };
 }
+
+// The visitor has checked their wallet and chooses to start over. The attempt
+// stays in the journal as evidence, but it no longer blocks a new run.
+export function discardPending(run) {
+  return {
+    ...run,
+    status: "stopped",
+    pending: null,
+    discardedPending: run.pending,
+    error:
+      "Attempt discarded after you checked your wallet. You can start a new run.",
+  };
+}

@@ -13,6 +13,9 @@ class Stop extends Error {
     this.code = code;
   }
 }
+// Testril refused a signed payment and settled nothing; the caller re-checks
+// the day before deciding whether to pay again.
+class Refused extends Error {}
 const phaseFor = (action) =>
   ["bind", "coverage", "materialize", "job"].includes(action)
     ? "preparation"
@@ -40,6 +43,7 @@ export async function runComparison({
     payer,
     id: null,
     pending: null,
+    refusals: [],
     providers: Object.fromEntries(
       ["testril", "nansen"].map((name) => [
         name,
@@ -141,6 +145,20 @@ export async function runComparison({
       run.pending = { id, provider, action: name };
       await save(); // A durable browser record precedes the signed HTTP request.
       reply = await request(`api/runs/${run.id}/step`, { ...body, payment });
+      if (reply.outcome === "payment_refused") {
+        target.payments.splice(target.payments.indexOf(record), 1);
+        run.refusals.push({
+          id,
+          provider,
+          action: name,
+          amount: record.amount,
+          depositAmount: record.depositAmount,
+        });
+        run.pending = null;
+        target.status = "running";
+        await save();
+        throw new Refused();
+      }
       if (!reply.payment?.confirmed)
         throw new Stop(
           "PAYMENT_UNCERTAIN",
@@ -161,6 +179,24 @@ export async function runComparison({
     target.events.push({ action: name, phase, elapsedMs: elapsed });
     await save();
     return reply.value;
+  }
+  async function waitForJob() {
+    for (let i = 0; i < 180; i++) {
+      const job = await action("testril", "job");
+      if (job.state === "done") return;
+      if (["failed", "canceled"].includes(job.state))
+        throw new Stop(
+          "PREPARATION_FAILED",
+          "Preparation stopped. Inspect the existing job before buying it again.",
+        );
+      const wait = performance.now();
+      await sleep(1000);
+      run.providers.testril.timing.preparation += performance.now() - wait;
+    }
+    throw new Stop(
+      "PREPARATION_PENDING",
+      "Preparation is still running. The run stopped without buying it again.",
+    );
   }
   try {
     await save();
@@ -194,37 +230,37 @@ export async function runComparison({
       tStart = performance.now();
     const bound = await action("testril", "bind");
     run.scope.bound_function_id = bound.bound_function_id;
-    const coverage = await action("testril", "coverage");
-    t.coverage = coverage;
+    t.coverage = await action("testril", "coverage");
     let read = await action("testril", "read");
-    if (read.kind === "range_unavailable") {
-      if (read.inProgress && !coverage.activeJobs.length)
+    for (let attempt = 0; read.kind === "range_unavailable"; attempt++) {
+      if (attempt === 3)
         throw new Stop(
-          "PREPARATION_IN_PROGRESS",
-          "Preparation is underway. Wait for it to finish before starting another run.",
+          "PREPARATION_CONTENDED",
+          "Other visitors kept changing this day's preparation. Nothing was charged for the refused payments. Start again to continue.",
         );
-      if (!coverage.activeJobs.length) await action("testril", "materialize");
-      let done = false;
-      for (let i = 0; i < 180; i++) {
-        const job = await action("testril", "job");
-        if (job.state === "done") {
-          done = true;
-          break;
+      if (attempt > 0 || read.inProgress) {
+        t.coverage = await action("testril", "coverage");
+        for (let i = 0; read.inProgress && !t.coverage.activeJobs.length; i++) {
+          if (i === 10)
+            throw new Stop(
+              "PREPARATION_IN_PROGRESS",
+              "Preparation is underway but its job could not be found. Wait a moment, then start again.",
+            );
+          await sleep(1000);
+          t.coverage = await action("testril", "coverage");
         }
-        if (["failed", "canceled"].includes(job.state))
-          throw new Stop(
-            "PREPARATION_FAILED",
-            "Preparation stopped. Inspect the existing job before buying it again.",
-          );
-        const wait = performance.now();
-        await sleep(1000);
-        t.timing.preparation += performance.now() - wait;
       }
-      if (!done)
-        throw new Stop(
-          "PREPARATION_PENDING",
-          "Preparation is still running. The run stopped without buying it again.",
-        );
+      if (!t.coverage.activeJobs.length) {
+        try {
+          await action("testril", "materialize");
+        } catch (error) {
+          if (!(error instanceof Refused)) throw error;
+          // Someone else took part of the day first. Look again before paying.
+          read = await action("testril", "read");
+          continue;
+        }
+      }
+      await waitForJob();
       read = await action("testril", "read");
     }
     if (!Array.isArray(read.rows))

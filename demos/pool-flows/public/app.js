@@ -12,7 +12,7 @@ import {
 } from "./model.js";
 import { signPayment } from "./payments.js";
 import { runComparison } from "./runner.js";
-import { openRunJournal } from "./run-journal.js";
+import { openRunJournal, discardPending } from "./run-journal.js";
 
 const $ = (selector) => document.querySelector(selector);
 const journalKey = "testril-wallet-statement:last-run";
@@ -605,6 +605,25 @@ $("#download").addEventListener("click", () => downloadRun(current));
 $("#download-pending").addEventListener("click", () =>
   downloadRun(pendingRun()),
 );
+$("#discard-pending").addEventListener("click", async () => {
+  const run = pendingRun();
+  if (
+    !run ||
+    !confirm(
+      "Check your wallet and a Base block explorer first: if this attempt's payment left your wallet, discarding it does not recover it. Discard this attempt and allow a new run?",
+    )
+  )
+    return;
+  try {
+    await persist(discardPending(run));
+    $("#notice").textContent =
+      "Attempt discarded. Download it first if you want to keep the record. You can start a new run.";
+  } catch {
+    $("#notice").textContent =
+      "Could not discard the attempt. New purchases remain blocked.";
+  }
+  render();
+});
 async function restoreRuns() {
   try {
     journal = await openRunJournal();
