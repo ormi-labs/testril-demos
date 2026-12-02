@@ -76,7 +76,7 @@ Nansen exposes numeric transfer amounts and lacks log indices in the inspected s
 
 Keep the three demos independently runnable and understandable:
 
-- `demos/wallet-statement/`: fixed report inputs, Nansen pagination, Testril scoped transfers, transaction-level statement and comparison.
+- `demos/pool-flows/`: fixed report inputs, Nansen pagination, Testril scoped transfers, transaction-level statement and comparison.
 - `demos/counterparty-flows/`: fixed report inputs, Nansen counterparties, Testril transfer aggregation and address-level flow comparison.
 - `demos/pool-volume/`: retain the existing recording and exact-arithmetic design, replace the unavailable Allium execution path with Dune, use named pools and current RFC 3339 Testril windows. Remove obsolete Allium execution branches from the finished Dune implementation.
 

@@ -24,7 +24,7 @@ import { failure, describeFailure } from "../src/errors.mjs";
 import { account, peers, wallet, listen, close } from "./peers.mjs";
 
 async function fixture(t, options) {
-  const directory = await mkdtemp(join(tmpdir(), "wallet-statement-"));
+  const directory = await mkdtemp(join(tmpdir(), "pool-flows-"));
   const p = await peers(options);
   const store = fileStore(directory);
   const write = store.save;

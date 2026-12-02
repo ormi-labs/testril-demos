@@ -71,7 +71,7 @@ was made for this trial.
 
 ## Reproduction and demo status
 
-The source contains `demos/wallet-statement/test/total-smoke.mjs`, an opt-in
+The source contains `demos/pool-flows/test/total-smoke.mjs`, an opt-in
 operator trial, and `src/transfer-total.mjs`, the summary normalizer. The script
 uses production endpoints, the fixed day above and a locally supplied payer. It
 requires explicit funding authorization, caps new reservations at 0.10 USDC,

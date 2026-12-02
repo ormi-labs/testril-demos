@@ -11,12 +11,12 @@ Both **Historical Run** and **Run with your Wallet** show agreement and compare 
 Requires Node.js 22.13+ and npm on macOS or Linux:
 
 ```bash
-cd demos/wallet-statement
+cd demos/pool-flows
 npm ci
 npm start
 ```
 
-Open `http://127.0.0.1:4178`. Stop with Ctrl+C. After extracting the source ZIP, run from the extracted `wallet-statement` directory, omitting the first `cd`. Paul starts and stops interactive programs himself.
+Open `http://127.0.0.1:4178`. Stop with Ctrl+C. After extracting the source ZIP, run from the extracted `pool-flows` directory, omitting the first `cd`. Paul starts and stops interactive programs himself.
 
 Optional configuration: copy `.env.example` to `.env`. Defaults use production `https://api.testril.si/mcp`, `https://api.nansen.ai` and the public Ethereum node `https://rpc.mevblocker.io`. `TESTRIL_MCP_URL`, `NANSEN_URL` and `ETHEREUM_RPC_URL` override them. No provider account, API key or server signing key is required. Browser wallets must support injected Ethereum providers and typed-data signing; WalletConnect and contract-wallet signatures are not implemented.
 
