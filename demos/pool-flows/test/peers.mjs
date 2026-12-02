@@ -79,6 +79,15 @@ export async function peers({
   duplicateCounterparty = false,
   missingTokenAmounts = false,
   invalidDailySource = false,
+  // Another buyer takes the day first: the first `refusals` paid materialize
+  // requests get a fresh 402 and settle nothing. `rival` says what that buyer
+  // left behind: a running "job", a finished day ("covered"), or nothing.
+  refusals = 0,
+  rival = "none",
+  // A job starts after the visitor's coverage check but before the read.
+  raceJob = false,
+  refuseOn = "materialize",
+  refusalError = "payment_required",
 } = {}) {
   const records = {};
   for (const h of [12, 13])
@@ -141,7 +150,11 @@ export async function peers({
   const totalsId = `sha256:${"cc".repeat(32)}`;
   const calls = [],
     channels = [];
-  let prepared = false;
+  let prepared = false,
+    rivalJob = raceJob,
+    coverageChecks = 0,
+    jobPolls = 0,
+    refused = 0;
   const receipt = (amount) => ({
     success: true,
     network,
@@ -248,6 +261,13 @@ export async function peers({
   }
   async function tool(name, args, payment) {
     calls.push({ provider: "testril", name, args, paid: Boolean(payment) });
+    if (
+      name === "inspect" &&
+      args.subject === "job" &&
+      rivalJob &&
+      jobPolls >= 1
+    )
+      prepared = true; // the rival job lands on its second poll
     if (name === "bind")
       return bindingRefusal
         ? { outcome: "error", kind: "invalid_params" }
@@ -264,14 +284,16 @@ export async function peers({
         : args.subject === "job"
           ? {
               outcome: "success",
-              state: "done",
+              state:
+                rivalJob && !prepared && ++jobPolls < 2 ? "running" : "done",
               blocks_total: 299,
               blocks_done: 299,
             }
           : {
               outcome: "success",
               materialized: prepared ? [[26384371, 26384969]] : [],
-              active_jobs: [],
+              active_jobs:
+                rivalJob && !prepared && coverageChecks++ >= 1 ? ["job:7"] : [],
               dependencies:
                 args.bound_function_id === totalsId
                   ? [
@@ -283,10 +305,20 @@ export async function peers({
                   : [],
             };
     if (name === "read" && !prepared)
-      return { outcome: "error", kind: "range_unavailable", materializing: [] };
+      return {
+        outcome: "error",
+        kind: "range_unavailable",
+        materializing: rivalJob ? ["job:7"] : [],
+      };
     const amount =
       name === "materialize" ? "120" : name === "provenance" ? "17" : "23";
     if (!payment) return challenge("batch-settlement", amount);
+    if (name === refuseOn && refused < refusals) {
+      refused++;
+      if (rival === "job") rivalJob = true;
+      if (rival === "covered") prepared = true;
+      return { ...challenge("batch-settlement", "150"), error: refusalError };
+    }
     await batch(payment, amount);
     if (name === "materialize") prepared = true;
     const record = await reportRecord(args.from_time);

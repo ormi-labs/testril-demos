@@ -663,6 +663,56 @@ test("an old hourly pending purchase survives the daily UI upgrade without anoth
   expect(posts).toEqual([]);
 });
 
+test("discarding a stuck attempt needs a confirmation and lets the visitor start again", async ({
+  page,
+}) => {
+  const old = JSON.parse(
+    await readFile(
+      new URL("../recordings/hour-12.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  Object.assign(old, {
+    kind: "live",
+    status: "stopped",
+    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    pending: {
+      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      provider: "testril",
+      action: "materialize",
+    },
+  });
+  await page.addInitScript(
+    (value) =>
+      localStorage.setItem(
+        "testril-wallet-statement:last-run",
+        JSON.stringify(value),
+      ),
+    old,
+  );
+  const posts = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts.push(r.url());
+  });
+  await page.goto("/");
+  await expect(page.locator("#recovery")).toBeVisible();
+  const messages = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    return messages.length === 1 ? dialog.dismiss() : dialog.accept();
+  });
+  const discard = page.getByRole("button", { name: "Discard this attempt" });
+  await discard.click();
+  await expect(page.locator("#recovery")).toBeVisible();
+  await discard.click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  expect(messages).toHaveLength(2);
+  expect(messages[0]).toMatch(/Check your wallet/);
+  await expect(page.locator("#report-date")).toBeEnabled();
+  await expect(page.locator("#notice")).toContainText("Attempt discarded");
+  expect(posts).toEqual([]);
+});
+
 test("unavailable browser journals block both methods without a purchase", async ({
   page,
 }) => {
