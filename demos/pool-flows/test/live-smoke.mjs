@@ -84,7 +84,7 @@ const rpc = createPublicClient({
     { retryCount: 0 },
   ),
 });
-const directory = await mkdtemp(join(tmpdir(), "wallet-statement-live-"));
+const directory = await mkdtemp(join(tmpdir(), "pool-flows-live-"));
 let app;
 let target = process.env.PAID_SMOKE_URL;
 if (target && target !== "https://demos.testril.si/pool-flows/")

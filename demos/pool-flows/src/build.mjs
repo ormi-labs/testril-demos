@@ -35,7 +35,7 @@ async function collect(directory) {
       continue;
     if (entry.isDirectory()) await collect(full);
     else if (entry.isFile())
-      files[`wallet-statement/${path}`] = new Uint8Array(await readFile(full));
+      files[`pool-flows/${path}`] = new Uint8Array(await readFile(full));
   }
 }
 await collect(root);
@@ -45,7 +45,7 @@ await writeFile(
 );
 const verification = {};
 for (const [path, bytes] of Object.entries(files)) {
-  const part = path.slice("wallet-statement/".length);
+  const part = path.slice("pool-flows/".length);
   if (part.startsWith("verification/"))
     verification[part.slice("verification/".length)] = bytes;
 }

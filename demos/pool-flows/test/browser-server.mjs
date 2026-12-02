@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { peers, close } from "./peers.mjs";
 import { createProviders } from "../src/providers.mjs";
 import { createApp, fileStore } from "../src/server.mjs";
-const directory = await mkdtemp(join(tmpdir(), "wallet-statement-browser-"));
+const directory = await mkdtemp(join(tmpdir(), "pool-flows-browser-"));
 const p = await peers();
 const app = createApp({
   providers: createProviders(p),

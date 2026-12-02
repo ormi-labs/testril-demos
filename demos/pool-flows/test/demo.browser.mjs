@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { access, mkdir, readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { account, separator } from "./peers.mjs";
@@ -253,25 +253,16 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(page.locator("#payment-evidence")).toContainText(
     "Allium: N/A · x402 not working.",
   );
-  await mkdir("/workspace/pool-flows-cleanup", { recursive: true });
-  await page.screenshot({
-    path: `/workspace/pool-flows-cleanup/dune-payments-${info.project.name}.png`,
-    fullPage: true,
-  });
   await page.getByText("Full costs & times", { exact: true }).click();
   const screenshots = new URL("../../../docs/screenshots/", import.meta.url);
   const screenshotPath = await access(screenshots)
     .then(() =>
       fileURLToPath(
-        new URL(`wallet-statement-${info.project.name}.png`, screenshots),
+        new URL(`pool-flows-${info.project.name}.png`, screenshots),
       ),
     )
     .catch(() => info.outputPath("historical.png"));
   await page.screenshot({ path: screenshotPath, fullPage: true });
-  await page.screenshot({
-    path: `/workspace/pool-flows-cleanup/dune-historical-${info.project.name}.png`,
-    fullPage: true,
-  });
   await page.getByText("Transfer ledger", { exact: true }).click();
   await expect(page.locator("#transfers tr")).toHaveCount(7139);
   await page.selectOption("#ledger-provider", "nansen");
@@ -309,10 +300,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   const walletScreenshot = await access(screenshots)
     .then(() =>
       fileURLToPath(
-        new URL(
-          `wallet-statement-wallet-${info.project.name}.png`,
-          screenshots,
-        ),
+        new URL(`pool-flows-wallet-${info.project.name}.png`, screenshots),
       ),
     )
     .catch(() => info.outputPath("wallet.png"));

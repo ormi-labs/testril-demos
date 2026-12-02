@@ -1,6 +1,6 @@
 # Full-day ledger comparison
 
-17 November 2026. [Complete recording, receipts and verification metadata](../../demos/wallet-statement/recordings/day-2026-11-10.json).
+17 November 2026. [Complete recording, receipts and verification metadata](../../demos/pool-flows/recordings/day-2026-11-10.json).
 
 Both providers returned all **7,139 USDC transfers** involving Ethereum's Uniswap
 V3 USDC/WETH pool `0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640` on **10 November
