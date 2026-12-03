@@ -154,29 +154,62 @@ async function measureProviderNameSpacing(page, method = "transfers") {
   return result;
 }
 
-async function installWallet(page) {
+async function installWallet(page, { rejectSend = false } = {}) {
   await page.exposeFunction("signTestData", (value) =>
     account.signTypedData(value),
   );
   await page.addInitScript(
-    ({ address, separator }) => {
+    ({ address, separator, rejectSend }) => {
       window.testSignatures = 0;
+      window.testTypes = [];
+      window.testTransactions = [];
+      window.testBalances = {};
+      const word = (data, i) => data.slice(10 + i * 64, 74 + i * 64);
+      const at = (data, i) => `0x${word(data, i).slice(24)}`;
+      const add = (who, value) => {
+        const key = who.toLowerCase();
+        window.testBalances[key] = (window.testBalances[key] ?? 0n) + value;
+      };
+      window.testRevoked = 0;
       window.ethereum = {
         async request({ method, params }) {
           if (["eth_accounts", "eth_requestAccounts"].includes(method))
             return [address];
           if (method === "eth_chainId") return "0x2105";
-          if (method === "eth_call") return separator;
+          if (method === "eth_call") {
+            const { data } = params[0];
+            return data.startsWith("0x70a08231")
+              ? `0x${(window.testBalances[at(data, 0).toLowerCase()] ?? 0n).toString(16)}`
+              : separator;
+          }
           if (method === "eth_getCode") return "0x6000";
+          if (method === "wallet_revokePermissions") {
+            window.testRevoked++;
+            return null;
+          }
           if (method === "eth_signTypedData_v4") {
             window.testSignatures++;
+            window.testTypes.push(JSON.parse(params[1]).primaryType);
             return window.signTestData(JSON.parse(params[1]));
           }
+          if (method === "eth_sendTransaction") {
+            if (rejectSend) throw new Error("User rejected the request.");
+            const { data } = params[0];
+            window.testTransactions.push(params[0]);
+            if (data.startsWith("0xa9059cbb"))
+              add(at(data, 0), BigInt(`0x${word(data, 1)}`));
+            else if (data.startsWith("0xe3ee160e")) {
+              add(at(data, 0), -BigInt(`0x${word(data, 2)}`));
+              add(at(data, 1), BigInt(`0x${word(data, 2)}`));
+            } else throw new Error("Unexpected transaction");
+            return `0x${"11".repeat(32)}`;
+          }
+          if (method === "eth_getTransactionReceipt") return { status: "0x1" };
           throw new Error("Unexpected wallet request");
         },
       };
     },
-    { address: account.address, separator },
+    { address: account.address, separator, rejectSend },
   );
 }
 
@@ -444,13 +477,9 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await page.getByRole("tab", { name: "Run with your Wallet" }).click();
   await expect(page.locator("#report-date")).toBeVisible();
   await expect(page.locator("#wallet-help")).toHaveText(
-    "Pay in USDC on Base. Approve each purchase.",
+    "Pay in USDC on Base. Approve each Testril purchase; fund Nansen’s pages once.",
   );
-  await page.getByText("Spending limits", { exact: true }).click();
-  await expect(
-    page.getByText(/Up to 2 USDC in service charges and 1 USDC in new escrow/),
-  ).toBeVisible();
-  await page.getByText("Spending limits", { exact: true }).click();
+  await expect(page.getByText("Spending limits")).toHaveCount(0);
   await expect(reading(page, "testril", "cost")).toHaveText("—");
   await expect(relative(page, "testril", "cost")).toBeEmpty();
   await expect(relative(page, "nansen", "cost")).toBeEmpty();
@@ -513,7 +542,7 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
       .toBe(true);
     if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
       break;
-    await page.getByRole("button", { name: "Approve and sign" }).click();
+    await page.locator('#payment-dialog [value="approve"]').click();
   }
   await expect(page.locator("#notice")).toContainText("Run complete");
   await expect(page.locator("#agreement")).toBeEmpty();
@@ -557,7 +586,7 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
       .toBe(true);
     if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
       break;
-    await page.getByRole("button", { name: "Approve and sign" }).click();
+    await page.locator('#payment-dialog [value="approve"]').click();
   }
   await expect(
     page
@@ -588,6 +617,129 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
   await expect(reading(page, "testril", "time")).toHaveText("—");
   await expect(page.locator("#transfer-count")).toHaveText("—");
   await expect(reading(page, "testril", "cost", "totals")).toHaveText("—");
+});
+
+async function completeRun(page, onDialog) {
+  for (let step = 0; step < 15; step++) {
+    await expect
+      .poll(
+        async () =>
+          (await page.locator("#notice").innerText()).startsWith(
+            "Run complete",
+          ) || (await page.getByRole("dialog").isVisible()),
+      )
+      .toBe(true);
+    if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
+      return;
+    await onDialog(await page.locator("#payment-summary").innerText());
+    await page.locator('#payment-dialog [value="approve"]').click();
+  }
+}
+
+test("the wallet button toggles between Connect and Disconnect and disconnecting resets the connection", async ({
+  page,
+}) => {
+  await installWallet(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  const button = page.locator("#connect");
+  await expect(button).toHaveText("Connect wallet");
+  await expect(page.locator('[data-run-method="transactions"]')).toBeDisabled();
+  await button.click();
+  await expect(button).toHaveText("Disconnect wallet");
+  await expect(page.locator("#notice")).toContainText("Paying wallet");
+  await expect(page.locator('[data-run-method="transactions"]')).toBeEnabled();
+  await button.click();
+  await expect(button).toHaveText("Connect wallet");
+  await expect(page.locator("#notice")).toHaveText("Wallet disconnected.");
+  await expect(page.locator('[data-run-method="transactions"]')).toBeDisabled();
+  expect(await page.evaluate(() => window.testRevoked)).toBe(1);
+  await button.click();
+  await expect(button).toHaveText("Disconnect wallet");
+  await expect(page.locator('[data-run-method="transactions"]')).toBeEnabled();
+});
+
+test("Nansen pages need one funding approval, then the unspent USDC is returned", async ({
+  page,
+}) => {
+  await installWallet(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page.locator("#report-date").fill("2026-11-09");
+  await page.locator("#connect").click();
+  await page.getByRole("button", { name: "Run all transfers" }).click();
+  const summaries = [];
+  await completeRun(page, async (summary) => {
+    summaries.push(summary);
+    if (summary.startsWith("Nansen"))
+      await expect(page.locator("#payment-warning")).toBeHidden();
+    await expect(page.locator('#payment-dialog [value="approve"]')).toHaveText(
+      summary.startsWith("Nansen") ? "Fund and continue" : "Approve and sign",
+    );
+  });
+  const nansen = summaries.filter((v) => v.startsWith("Nansen"));
+  expect(nansen).toEqual([
+    "Nansen: retrieve up to 4 pages · up to 0.040000 USDC in service charges.",
+  ]);
+  expect(summaries.length).toBeGreaterThan(1);
+  // The wallet signed only Testril's purchases; Nansen's three pages used the key.
+  const types = await page.evaluate(() => window.testTypes);
+  expect(types.length).toBeGreaterThan(0);
+  expect(types).not.toContain("TransferWithAuthorization");
+  expect(await page.evaluate(() => window.testTransactions.length)).toBe(1);
+  await expect(page.locator("#payment-evidence")).toContainText(
+    "paid from the temporary key",
+  );
+  await expect(page.locator("#session-return")).toBeVisible();
+  // The fake chain does not settle Nansen's pages; do what Base would: the
+  // three pages cost 0.03 of the 0.04 funded. Reconnecting rechecks the key.
+  await expect(page.locator("#session-note")).toContainText("0.040000 USDC");
+  await page.evaluate(() => {
+    for (const key in window.testBalances)
+      if (window.testBalances[key] === 40000n)
+        window.testBalances[key] = 10000n;
+  });
+  await page.locator("#connect").click();
+  await page.locator("#connect").click();
+  await expect(page.locator("#session-note")).toContainText("0.010000 USDC");
+  await page.locator("#return-session").click();
+  await expect(page.locator("#session-return")).toBeHidden();
+  await expect(page.locator("#notice")).toHaveText(
+    "Unspent USDC returned to your wallet.",
+  );
+  expect(await page.evaluate(() => window.testTransactions.length)).toBe(2);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download this run" }).click(),
+  ]);
+  expect(await readFile(await download.path(), "utf8")).not.toMatch(
+    /privateKey|signature/,
+  );
+});
+
+test("if funding the temporary key fails, each Nansen page is approved in the wallet with a plain-language note", async ({
+  page,
+}) => {
+  await installWallet(page, { rejectSend: true });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page.locator("#report-date").fill("2026-11-09");
+  await page.locator("#connect").click();
+  await page.getByRole("button", { name: "Run all transfers" }).click();
+  let pages = 0;
+  await completeRun(page, async (summary) => {
+    const nansenPage = summary.startsWith("Nansen: retrieve one");
+    pages += nansenPage ? 1 : 0;
+    const warning = page.locator("#payment-warning");
+    if (nansenPage) {
+      await expect(warning).toBeVisible();
+      await expect(warning).toContainText(
+        "Your wallet may warn about a “high-risk approval”. This is a one-time payment of an exact USDC amount to Nansen, not an allowance. Check the recipient, amount and expiry.",
+      );
+    } else if (summary.startsWith("Testril"))
+      await expect(warning).toBeHidden();
+  });
+  expect(pages).toBe(3);
 });
 
 test("invalid days and a failed day lookup cannot reach wallet signing", async ({
@@ -656,7 +808,7 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
     if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
       break;
     await expect(page.locator("#comparison-method")).toBeDisabled();
-    await page.getByRole("button", { name: "Approve and sign" }).click();
+    await page.locator('#payment-dialog [value="approve"]').click();
   }
   await expect(page.locator("#notice")).toContainText("Run complete");
   await expect(page.locator("#agreement")).toBeEmpty();
@@ -726,7 +878,7 @@ test("a lost paid browser response stops and preserves the known confirmation", 
   await page
     .getByRole("button", { name: "Run all transfers", exact: true })
     .click();
-  await page.getByRole("button", { name: "Approve and sign" }).click();
+  await page.locator('#payment-dialog [value="approve"]').click();
   await expect(page.locator("#notice")).toContainText("could not finish");
   const saved = await page.evaluate(async () => {
     return new Promise((resolve, reject) => {

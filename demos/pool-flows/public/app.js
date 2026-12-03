@@ -10,7 +10,16 @@ import {
   vsTestrilCost,
   vsTestrilTime,
 } from "./model.js";
-import { signPayment } from "./payments.js";
+import { ensureBase, signPayment } from "./payments.js";
+import {
+  batchedPayments,
+  forgetSession,
+  loadSession,
+  newSession,
+  saveSession,
+  sweep,
+  usdcBalance,
+} from "./session.js";
 import { runComparison } from "./runner.js";
 import { openRunJournal, discardPending } from "./run-journal.js";
 
@@ -455,7 +464,7 @@ function render() {
       text(
         evidence,
         "p",
-        `${payment.action}: ${decimal(payment.amount)} USDC · ${payment.confirmed ? "provider-confirmed" : "unconfirmed"}`,
+        `${payment.action}: ${decimal(payment.amount)} USDC · ${payment.confirmed ? "provider-confirmed" : "unconfirmed"}${payment.via ? " · paid from the temporary key" : ""}`,
       );
       if (BigInt(payment.depositAmount))
         text(
@@ -497,6 +506,7 @@ function render() {
       busy || storageBlocked || !payer || !validDate() || Boolean(pendingRun());
   }
   $("#connect").disabled = busy;
+  $("#connect").textContent = payer ? "Disconnect wallet" : "Connect wallet";
   $("#comparison-method").value = method;
   $("#comparison-method").disabled = busy || Boolean(pendingRun());
   $("#ledger-title").textContent =
@@ -541,13 +551,19 @@ function selectMode(next) {
   render();
 }
 function approve(quote) {
-  const dialog = $("#payment-dialog");
   $("#payment-summary").textContent =
     `${quote.provider === "testril" ? "Testril" : "Nansen"}: ${{ read: method === "totals" ? "retrieve daily totals" : "retrieve transfers", materialize: "prepare this day", provenance: "retrieve source evidence", "source-provenance": "retrieve transfer-source evidence", transactions: "retrieve one transaction page", counterparties: "retrieve one daily-totals page" }[quote.action]} · ${decimal(quote.amount)} USDC service charge.`;
   $("#payment-recipient").textContent = `Recipient: ${quote.payTo}`;
   $("#deposit-note").textContent = BigInt(quote.deposit)
     ? `New escrow deposit: ${decimal(quote.deposit)} USDC. The service charge comes from the channel balance.`
     : "No new escrow deposit.";
+  return confirmDialog(quote.provider === "nansen");
+}
+function confirmDialog(warn, labels = ["Cancel run", "Approve and sign"]) {
+  const dialog = $("#payment-dialog");
+  $("#payment-warning").hidden = !warn;
+  $('#payment-dialog [value="cancel"]').textContent = labels[0];
+  $('#payment-dialog [value="approve"]').textContent = labels[1];
   dialog.returnValue = "cancel";
   return new Promise((done) => {
     dialog.addEventListener(
@@ -558,7 +574,96 @@ function approve(quote) {
     dialog.showModal();
   });
 }
+// The temporary key that pays Nansen's pages after one funding approval.
+let stored = null;
+function runSession() {
+  stored = loadSession();
+  if (stored && stored.owner.toLowerCase() !== payer.toLowerCase())
+    throw new Error(
+      `Reconnect ${short(stored.owner)} to return unspent USDC from an earlier run first.`,
+    );
+  stored ??= newSession(payer);
+  return batchedPayments({
+    wallet,
+    saved: stored,
+    remember: saveSession,
+    confirmFunding: ({ budget, top, calls }) => {
+      $("#payment-summary").textContent =
+        `Nansen: retrieve up to ${calls} pages · up to ${decimal(budget.toString())} USDC in service charges.`;
+      $("#payment-recipient").textContent =
+        `One wallet approval moves ${decimal(top.toString())} USDC to a temporary key kept in this browser. It signs each page, so your wallet is not asked again. Unspent USDC can be returned afterwards. Network fee applies.`;
+      $("#deposit-note").textContent =
+        "Approve pages separately to sign each one in your wallet instead.";
+      return confirmDialog(false, [
+        "Approve pages separately",
+        "Fund and continue",
+      ]);
+    },
+  });
+}
+async function showUnspent() {
+  const box = $("#session-return");
+  box.hidden = true;
+  const saved = loadSession();
+  if (!saved || !payer || saved.owner.toLowerCase() !== payer.toLowerCase())
+    return;
+  try {
+    await ensureBase(wallet);
+    const left = await usdcBalance(wallet, saved.address);
+    if (left === 0n) return forgetSession();
+    $("#session-note").textContent =
+      `${decimal(left.toString())} USDC is left in this browser's temporary payment key.`;
+    box.hidden = false;
+  } catch {
+    /* Ignore: the next run or connection checks again. */
+  }
+}
+$("#return-session").addEventListener("click", async () => {
+  const saved = loadSession();
+  if (!saved || busy) return;
+  busy = true;
+  render();
+  try {
+    await sweep(wallet, saved);
+    $("#notice").textContent = "Unspent USDC returned to your wallet.";
+  } catch {
+    $("#notice").textContent =
+      "Could not return the USDC. Try again; the temporary key is still saved in this browser.";
+  } finally {
+    busy = false;
+    render();
+    await showUnspent();
+  }
+});
+function onAccounts(accounts) {
+  if (!busy && payer && accounts[0]?.toLowerCase() !== payer.toLowerCase())
+    disconnect("Wallet account changed. Connect again.");
+}
+function disconnect(message) {
+  wallet?.removeListener?.("accountsChanged", onAccounts);
+  payer = null;
+  wallet = null;
+  $("#session-return").hidden = true;
+  current = reportFor(method);
+  clearLedger();
+  $("#notice").textContent = message;
+  render();
+}
 $("#connect").addEventListener("click", async () => {
+  if (payer) {
+    if (busy) return;
+    // Best effort: MetaMask can forget this site's account permission.
+    try {
+      await wallet.request({
+        method: "wallet_revokePermissions",
+        params: [{ eth_accounts: {} }],
+      });
+    } catch {
+      /* Other wallets have no such method. */
+    }
+    disconnect("Wallet disconnected.");
+    return;
+  }
   try {
     wallet = window.ethereum;
     if (!wallet)
@@ -567,6 +672,10 @@ $("#connect").addEventListener("click", async () => {
     if (!/^0x[0-9a-f]{40}$/i.test(payer))
       throw new Error("The wallet did not supply an address.");
     $("#notice").textContent = `Paying wallet: ${short(payer)}`;
+    wallet.removeListener?.("accountsChanged", onAccounts);
+    wallet.on?.("accountsChanged", onAccounts);
+    render();
+    await showUnspent();
   } catch {
     payer = null;
     $("#notice").textContent = wallet
@@ -579,6 +688,13 @@ for (const button of document.querySelectorAll("[data-run-method]"))
   button.addEventListener("click", async () => {
     if (busy || storageBlocked || !payer || !validDate() || pendingRun())
       return;
+    let session;
+    try {
+      session = runSession();
+    } catch (error) {
+      $("#notice").textContent = error.message;
+      return;
+    }
     method = button.dataset.runMethod;
     busy = true;
     $("#notice").textContent = "Starting run…";
@@ -589,6 +705,7 @@ for (const button of document.querySelectorAll("[data-run-method]"))
         window: $("#report-date").value,
         method,
         payer,
+        session,
         request: api,
         approve,
         sign: (q) =>
@@ -606,6 +723,7 @@ for (const button of document.querySelectorAll("[data-run-method]"))
     } finally {
       busy = false;
       render();
+      await showUnspent();
     }
   });
 $("#recorded").addEventListener("click", () => selectMode("recorded"));

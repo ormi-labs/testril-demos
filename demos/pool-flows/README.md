@@ -66,6 +66,14 @@ Runs are limited to **2 USDC in service charges**, **1 USDC in new escrow deposi
 
 The gateway has no spending keys. Signatures are forwarded only for the approved operation and never persisted or exported. Both browser and gateway durably record intent before a signature is forwarded. The gateway also reserves the run allowance. Known confirmations survive later response failures. Interrupted or unreadable state cannot establish that nothing was spent.
 
+## Fewer wallet prompts for Nansen
+
+Nansen sells one page of results per request and accepts only a one-off USDC authorization per request. It offers no batch, “upto”, prepaid or session scheme. A 69-page day would therefore need 69 wallet signatures, and the same wallet would be asked to approve each of them.
+
+To make this usable, **Run with your Wallet** asks once, before the first Nansen page, to move the run’s Nansen budget (expected pages plus one spare, never above the 2 USDC service limit) from your wallet to a temporary key kept in your browser. That is one ordinary USDC transfer on Base, so it needs a little ETH for gas. The temporary key then signs each Nansen page; your wallet is not asked again. The gateway only learns the key’s address. Declining, or a failed transfer, makes the run approve each Nansen page in your wallet instead, as before. The same fallback pays any page beyond the funded budget.
+
+After the run, **Return it to my wallet** sends back whatever the key did not spend. The key cannot pay gas, so it signs a USDC transfer authorization and your wallet submits it, a second approval. The key stays in the browser’s local storage until it is empty. Reconnecting the same wallet shows any leftover, so a closed tab does not lose it. The balance never exceeds the budget you approved. Testril’s purchases are unchanged and still use your wallet.
+
 ## Provenance and source download
 
 The interface shows provenance’s cost/time and links to [Why Provenance Matters](https://testril.si/blog/why-provenance-matters/). The interactive verification walkthrough has been removed. Testril’s provenance remains in live run exports; the source includes the independent checker and archived Ethereum evidence used to verify the historical recordings.
@@ -87,7 +95,7 @@ The daily recording’s `verification` object links the independently retrieved 
 
 The local gateway stores metadata in ignored `runtime/` files using atomic replacement. Use one server process for that directory. Each run’s operations are serialized. Repeated paid request IDs are refused. Do not delete journals to retry purchases.
 
-Each live method has its own Run button and spending limits. Running one does not purchase the other. Missing historical measurements are labelled “Not recorded”.
+Each live method has its own Run button and the same per-run limits. Running one does not purchase the other. Missing historical measurements are labelled “Not recorded”.
 
 The browser keeps the latest live run for each method in IndexedDB, displaying results for the selected day. The previous single-run local-storage journal is migrated automatically; unresolved purchases remain protected across both methods. **Check saved payment status** can recover a known confirmation without another purchase; it does not repeat the data request. An uncertain outcome keeps new runs disabled. Retain the attempt and inspect wallet/provider evidence. A fresh purchase after a known confirmation is an explicit new run, not automatic recovery. This demo does not implement unattended settlement reconciliation.
 
@@ -109,7 +117,7 @@ Tests use HTTP/MCP/RPC peers and a public unfunded test identity, with no real s
 
 Preflight defaults to yesterday, checks Ethereum boundaries and obtains unsigned provider offers. It does not sign, pay, create a materialization job or submit a transfer. It does not prove paid delivery.
 
-For manual verification, compare both summary metrics, inspect all 7,139 historical transfers in each provider’s ledger, and check the phase table. On the wallet tab, select another day and confirm that historical figures disappear. A funded live run requires explicit spending authorization; approve each quote and inspect the dated export. Reload with a pending attempt to confirm that date changes and new runs remain blocked.
+For manual verification, compare both summary metrics, inspect all 7,139 historical transfers in each provider’s ledger, and check the phase table. On the wallet tab, select another day and confirm that historical figures disappear. A funded live run requires explicit spending authorization; approve each Testril quote, approve the one Nansen funding transfer, return the unspent USDC and inspect the dated export. The wallet button should read Disconnect wallet once connected and disconnect when pressed. Reload with a pending attempt to confirm that date changes and new runs remain blocked.
 
 The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests. It requires `ALLOW_PAID_SMOKE=1` and a locally supplied `TESTRIL_PAYER_PRIVATE_KEY`, and signs in the Node process. By default it stops at 0.10 USDC in service quotes, 0.01 in new deposits or 0.11 combined. `PAID_SMOKE_METHOD=totals` selects the new summary comparison (default `transactions`); `PAID_SMOKE_DATE` selects a completed UTC day; `PAID_SMOKE_URL=https://demos.testril.si/pool-flows/` targets production instead of its temporary local server. `PAID_SMOKE_EXPECTED_PAYER` checks the signing address. The three allowance variables `PAID_SMOKE_SERVICE_CAP_ATOMS`, `PAID_SMOKE_DEPOSIT_CAP_ATOMS` and `PAID_SMOKE_COMBINED_CAP_ATOMS` must only be raised with explicit funding authorization; they cannot exceed the demo caps. `PAID_SMOKE_BASE_RPC_URL` optionally selects the Base node. The script saves reserved quotes before approval, retains a safe attempt on failure, closes its temporary server and must not be automatically repeated. Local operator runs also save `provider-http.jsonl` with page, paid/unpaid, HTTP status and quote/receipt-presence flags. It contains no headers, signatures or response bodies; diagnostic write failures cannot discard a provider response. Never fund the deterministic test identity.
 

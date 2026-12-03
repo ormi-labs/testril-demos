@@ -464,7 +464,8 @@ caption {
 .address {
   overflow-wrap: anywhere;
 }
-#recovery {
+#recovery,
+#session-return {
   padding: 14px;
   border: 1px solid #cba970;
   background: #fff8ec;
@@ -495,6 +496,10 @@ dialog::backdrop {
 }
 dialog .actions {
   margin-top: 24px;
+}
+#payment-warning {
+  font-size: 13px;
+  color: var(--muted);
 }
 .eyebrow {
   font-size: 11px;

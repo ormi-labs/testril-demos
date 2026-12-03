@@ -9,6 +9,16 @@ import { createProviders, nansenRows } from "../src/providers.mjs";
 import { runComparison } from "../public/runner.js";
 import { signPayment } from "../public/payments.js";
 import {
+  batchedPayments,
+  fund,
+  loadSession,
+  newSession,
+  saveSession,
+  sessionWallet,
+  sweep,
+} from "../public/session.js";
+import { privateKeyToAccount } from "viem/accounts";
+import {
   scope,
   decimalAtoms,
   compare,
@@ -731,4 +741,171 @@ test("unavailable or wrong-network Ethereum nodes stop before signing or data pu
     assert.equal(response.status, 503);
     assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
   }
+});
+
+const memory = () => {
+  const values = new Map();
+  return {
+    getItem: (k) => values.get(k) ?? null,
+    setItem: (k, v) => values.set(k, v),
+    removeItem: (k) => values.delete(k),
+  };
+};
+const funded = () =>
+  wallet({ balances: { [account.address.toLowerCase()]: 1000000n } });
+
+test("Nansen pages are paid from one funded temporary key and the rest is returned", async (t) => {
+  const f = await fixture(t, { dailyTransactions: 6101 });
+  const w = funded(),
+    storage = memory(),
+    saved = newSession(account.address);
+  const fundingAsks = [];
+  const approved = [];
+  const run = await runComparison({
+    window: "day",
+    payer: account.address,
+    request: f.request,
+    session: batchedPayments({
+      wallet: w,
+      saved,
+      sleep: async () => {},
+      remember: (value) => saveSession(value, storage),
+      confirmFunding: async (ask) => {
+        fundingAsks.push(ask);
+        return true;
+      },
+    }),
+    approve: async (q) => {
+      approved.push(q.provider);
+      return true;
+    },
+    sign: (q) =>
+      signPayment(w, account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done", run.error);
+  assert.equal(run.providers.nansen.pages, 62);
+  // One funding approval covers 62 pages plus one spare; Nansen never reaches the wallet again.
+  assert.deepEqual(fundingAsks, [{ budget: 630000n, top: 630000n, calls: 63 }]);
+  assert.ok(!approved.includes("nansen"));
+  assert.equal(w.sent.length, 1);
+  assert.equal(f.nansenPayers.length, 62);
+  assert.ok(f.nansenPayers.every((p) => p === saved.address));
+  assert.ok(run.providers.nansen.payments.every((p) => p.via === "session"));
+  assert.equal(run.sessionPayer, saved.address);
+  assert.equal(
+    run.providers.nansen.payments.reduce((n, p) => n + BigInt(p.amount), 0n),
+    620000n,
+  );
+  w.balances[saved.address.toLowerCase()] -= 620000n; // what Nansen settled
+  assert.equal(w.balances[saved.address.toLowerCase()], 10000n);
+  assert.equal(await sweep(w, loadSession(storage), async () => {}), "10000");
+  assert.equal(w.balances[saved.address.toLowerCase()], 0n);
+  assert.equal(w.balances[account.address.toLowerCase()], 380000n);
+  assert.doesNotMatch(
+    JSON.stringify(run),
+    /signature|PAYMENT-SIGNATURE|channelConfig|privateKey/,
+  );
+});
+
+test("declining or failing the funding approval falls back to one wallet approval per Nansen page", async (t) => {
+  for (const mode of ["declined", "rejected"]) {
+    const f = await fixture(t);
+    const w = funded();
+    const failing = wallet({
+      balances: { [account.address.toLowerCase()]: 1000000n },
+      rejectSend: mode === "rejected",
+    });
+    const saved = newSession(account.address);
+    const approved = [];
+    const run = await runComparison({
+      window: 12,
+      payer: account.address,
+      request: f.request,
+      session: batchedPayments({
+        wallet: failing,
+        saved,
+        sleep: async () => {},
+        remember: () => {},
+        confirmFunding: async () => mode === "rejected",
+      }),
+      approve: async (q) => {
+        approved.push(q.provider);
+        return true;
+      },
+      sign: (q) =>
+        signPayment(w, account.address, q.challenge, q.accepted, q.plan),
+      persist: () => {},
+      sleep: async () => {},
+    });
+    assert.equal(run.status, "done", run.error);
+    assert.equal(approved.filter((p) => p === "nansen").length, 3, mode);
+    assert.ok(f.nansenPayers.every((p) => p === account.address));
+    assert.equal(failing.sent.length, 0);
+    assert.ok(run.providers.nansen.payments.every((p) => !p.via));
+  }
+});
+
+test("a temporary key signs only USDC authorizations and funding checks the on-chain result", async () => {
+  const saved = newSession(account.address);
+  const key = sessionWallet(wallet(), saved);
+  assert.deepEqual(await key.request({ method: "eth_accounts" }), [
+    saved.address,
+  ]);
+  await assert.rejects(async () =>
+    key.request({ method: "eth_sendTransaction", params: [{}] }),
+  );
+  await assert.rejects(async () =>
+    key.request({
+      method: "eth_signTypedData_v4",
+      params: [account.address, "{}"],
+    }),
+  );
+  const w = funded();
+  await fund(w, saved, "250000", async () => {});
+  assert.equal(w.balances[saved.address.toLowerCase()], 250000n);
+  assert.match(w.sent[0].data, /^0xa9059cbb/);
+  const lost = wallet({ rejectSend: true });
+  await assert.rejects(() => fund(lost, saved, "1", async () => {}));
+  assert.equal(await sweep(lost, newSession(account.address)), "0");
+});
+
+test("a payment from an address the run did not name is not forwarded to Nansen", async (t) => {
+  const f = await fixture(t);
+  const session = privateKeyToAccount(`0x${"0".repeat(62)}22`),
+    other = privateKeyToAccount(`0x${"0".repeat(62)}33`);
+  await assert.rejects(
+    f.request("api/runs", {
+      payer: account.address,
+      window: 12,
+      sessionPayer: "not an address",
+    }),
+  );
+  const { id } = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+    sessionPayer: session.address,
+  });
+  const body = { action: "transactions", id: crypto.randomUUID(), page: 1 };
+  const quote = await f.request(`api/runs/${id}/step`, body);
+  const sign = (who) =>
+    signPayment(
+      sessionWallet(wallet(), {
+        privateKey: `0x${"0".repeat(62)}${who === session ? "22" : "33"}`,
+      }),
+      who.address,
+      quote.challenge,
+      quote.accepted,
+      quote.plan,
+    );
+  await assert.rejects(
+    f.request(`api/runs/${id}/step`, { ...body, payment: await sign(other) }),
+  );
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+  const paid = await f.request(`api/runs/${id}/step`, {
+    ...body,
+    payment: await sign(session),
+  });
+  assert.equal(paid.payment.confirmed, true);
 });

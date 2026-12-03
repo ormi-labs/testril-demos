@@ -74,17 +74,10 @@
               >
             </div>
             <p id="archived-window" class="report-window" hidden></p>
-            <p id="wallet-help">Pay in USDC on Base. Approve each purchase.</p>
-            <details>
-              <summary>Spending limits</summary>
-              <p>
-                Up to 2 USDC in service charges and 1 USDC in new escrow
-                deposits per run. Reports stop at 100 pages or 20,000 transfers.
-                Deposits are separate from fees; unspent escrow stays in your
-                channel until withdrawn. This demo has no withdrawal controls.
-                Network fees are additional.
-              </p>
-            </details>
+            <p id="wallet-help">
+              Pay in USDC on Base. Approve each Testril purchase; fund Nansen’s
+              pages once.
+            </p>
           </div>
           <div class="actions">
             <button id="connect">Connect wallet</button>
@@ -103,6 +96,12 @@
           </button>
           <button id="discard-pending" class="quiet">
             Discard this attempt
+          </button>
+        </div>
+        <div id="session-return" hidden>
+          <p id="session-note"></p>
+          <button id="return-session" class="quiet">
+            Return it to my wallet
           </button>
         </div>
         <div class="methods">
@@ -316,6 +315,11 @@
         <p id="payment-summary"></p>
         <p id="payment-recipient" class="address"></p>
         <p id="deposit-note"></p>
+        <p id="payment-warning" hidden>
+          Your wallet may warn about a “high-risk approval”. This is a one-time
+          payment of an exact USDC amount to Nansen, not an allowance. Check the
+          recipient, amount and expiry.
+        </p>
         <div class="actions">
           <button value="cancel" class="quiet">Cancel run</button
           ><button value="approve">Approve and sign</button>

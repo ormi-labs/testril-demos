@@ -265,6 +265,16 @@ try {
       )
       .toBe(true);
     if (!(await page.getByRole("dialog").isVisible())) break;
+    // The smoke test reserves and checks every purchase itself, so it declines
+    // the temporary-key funding offer and approves each page in turn.
+    const cancel = page.locator('#payment-dialog [value="cancel"]');
+    if ((await cancel.innerText()) === "Approve pages separately") {
+      await cancel.click();
+      await page.waitForFunction(
+        () => !document.querySelector("#payment-dialog").open,
+      );
+      continue;
+    }
     if (
       !currentQuote ||
       currentQuote.accepted.network !== "eip155:8453" ||
@@ -306,7 +316,7 @@ try {
         depositAtomsReserved: deposits.toString(),
       }),
     );
-    await page.getByRole("button", { name: "Approve and sign" }).click();
+    await page.locator('#payment-dialog [value="approve"]').click();
     await page.waitForFunction(
       () => !document.querySelector("#payment-dialog").open,
     );

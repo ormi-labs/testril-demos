@@ -29,6 +29,7 @@ export async function runComparison({
   request,
   approve,
   sign,
+  session = null,
   persist,
   onChange = () => {},
   sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -41,6 +42,7 @@ export async function runComparison({
     scope: scope(window, method),
     method,
     payer,
+    sessionPayer: session?.address ?? null,
     id: null,
     pending: null,
     refusals: [],
@@ -76,6 +78,7 @@ export async function runComparison({
   };
   const started = performance.now();
   let active;
+  let nansenCalls = 0;
   async function action(provider, name, page) {
     const target = run.providers[provider],
       phase = phaseFor(name),
@@ -105,7 +108,13 @@ export async function runComparison({
       target.status = "approval";
       onChange(run);
       const walletStart = performance.now();
+      // One approval funds the temporary key that pays all of Nansen's pages.
+      const viaSession =
+        provider === "nansen" &&
+        Boolean(session) &&
+        (await session.cover(reply.accepted.amount, nansenCalls - (page - 1)));
       if (
+        !viaSession &&
         !(await approve({
           provider,
           action: name,
@@ -121,7 +130,7 @@ export async function runComparison({
         );
       let payment;
       try {
-        payment = await sign(reply);
+        payment = await (viaSession ? session.sign(reply) : sign(reply));
       } catch {
         throw new Stop(
           "SIGNING_DECLINED",
@@ -138,6 +147,7 @@ export async function runComparison({
         amount: reply.accepted.amount,
         depositAmount: reply.plan.depositAmount,
         walletMs: wait,
+        ...(viaSession ? { via: "session" } : {}),
         confirmed: false,
         receipt: null,
       };
@@ -201,7 +211,12 @@ export async function runComparison({
   try {
     await save();
     const scopeStart = performance.now();
-    const created = await request("api/runs", { payer, window, method });
+    const created = await request("api/runs", {
+      payer,
+      window,
+      method,
+      ...(session ? { sessionPayer: session.address } : {}),
+    });
     run.id = created.id;
     if (
       !created.scope ||
@@ -274,6 +289,14 @@ export async function runComparison({
     await save();
     const n = run.providers.nansen,
       nStart = performance.now();
+    // Nansen charges per page of 100 transactions or 1,000 counterparties. One
+    // spare page absorbs small differences; anything beyond is approved one by one.
+    const pageSize = method === "totals" ? 1000 : 100;
+    const units =
+      method === "totals"
+        ? t.rows.length
+        : new Set(t.rows.map((r) => r.tx)).size;
+    nansenCalls = Math.min(maxPages, Math.ceil(units / pageSize) + 1);
     for (let page = 1; page <= maxPages; page++) {
       const value = await action(
         "nansen",
