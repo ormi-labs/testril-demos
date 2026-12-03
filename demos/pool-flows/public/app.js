@@ -44,10 +44,81 @@ let busy = false,
   mode = "recorded";
 let ledgerRows, ledgerLength;
 const short = (v) => `${v.slice(0, 8)}…${v.slice(-5)}`;
+const DUNE_CHANGELOG_URL =
+  "https://docs.dune.com/docs/changelog#machine-payments-protocol-mpp";
+const DUNE_PRICING_URL = "https://docs.dune.com/learning/how-tos/credit-system";
+const ALLIUM_DOCS_URL = "https://docs.allium.so/api/developer/machine-payments";
+const staticStatus = {
+  dune: {
+    value: "N/A",
+    mark: "†",
+    label: [{ sup: "†" }, " ", { bold: "Dune" }, ":"],
+    note: [
+      "pay-per-query for agents (MPP, launched Mar 2026) was removed from the Dune API in Dec 2026 (",
+      { text: "changelog", href: DUNE_CHANGELOG_URL },
+      "). Agent access now needs a Dune account or API key on a paid plan, from $75/month (",
+      { text: "pricing", href: DUNE_PRICING_URL },
+      "). Status as of 2 Dec 2026.",
+    ],
+  },
+  allium: {
+    value: "N/A",
+    mark: "††",
+    label: [{ sup: "††" }, " ", { bold: "Allium" }, ":"],
+    note: [
+      "its ",
+      { text: "docs", href: ALLIUM_DOCS_URL },
+      " still describe agent pay-per-call over x402 and MPP, but on 2 Dec 2026 every request to its agent host (agents.allium.so) redirected instead of returning a payment request, so the demo couldn't complete a paid call; we'll re-test.",
+    ],
+  },
+};
+function appendLinkedText(parent, tag, parts, className) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  for (const part of parts) {
+    if (typeof part === "string") element.append(part);
+    else if (part.sup) {
+      const mark = document.createElement("sup");
+      mark.textContent = part.sup;
+      element.append(mark);
+    } else if (part.bold) {
+      const strong = document.createElement("strong");
+      strong.textContent = part.bold;
+      element.append(strong);
+    } else {
+      const a = document.createElement("a");
+      a.href = part.href;
+      a.textContent = part.text;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      element.append(a);
+    }
+  }
+  parent.append(element);
+  return element;
+}
+function fillStaticStatusNotes(parent) {
+  parent.replaceChildren();
+  for (const status of Object.values(staticStatus)) {
+    appendLinkedText(parent, "span", status.label, "note-label");
+    appendLinkedText(parent, "span", status.note, "note-text");
+  }
+}
+function fillMarkedStatus(element, status) {
+  element.replaceChildren();
+  element.append("N/A");
+  const mark = document.createElement("sup");
+  mark.textContent = status.mark;
+  element.append(mark);
+}
 const elapsed = (v) =>
   Number.isFinite(v) ? `${(v / 1000).toFixed(2)} s` : "Unknown";
 const money = (value) =>
-  !value || value === "—" || value === "Unknown" || value === "N/A"
+  !value ||
+  value === "—" ||
+  value === "Unknown" ||
+  value === "N/A" ||
+  value.startsWith("N/A")
     ? value
     : value.startsWith("$")
       ? value
@@ -190,7 +261,19 @@ function renderMetric(metric, values, amounts, relatives) {
   for (const [index, row] of [
     ...metric.querySelectorAll("[data-provider]"),
   ].entries()) {
-    row.querySelector("strong").textContent = values[index];
+    const status = staticStatus[row.dataset.provider];
+    const strong = row.querySelector("strong");
+    const relative = row.querySelector(".relative");
+    const unavailable = row.querySelector(".unavailable");
+    if (status) {
+      strong.replaceChildren();
+      fillMarkedStatus(unavailable, status);
+      relative.replaceChildren();
+    } else {
+      strong.textContent = values[index];
+      unavailable.replaceChildren();
+      relative.textContent = relatives[index] ?? "";
+    }
     const track = row.querySelector(".bar-track");
     const canBar = showBars && index < 2 && Number.isFinite(comparable[index]);
     track.classList.toggle("is-unused", !canBar);
@@ -198,7 +281,6 @@ function renderMetric(metric, values, amounts, relatives) {
     track.firstElementChild.style.width = share
       ? `max(2px, ${share * 100}%)`
       : "0";
-    row.querySelector(".relative").textContent = relatives[index] ?? "";
   }
 }
 
@@ -253,13 +335,17 @@ function renderSummary(which) {
       : null;
   renderMetric(
     panel.querySelector('[data-metric="cost"]'),
-    [...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)), "N/A", "N/A"],
+    [
+      ...costs.map((cost) => (cost === "—" ? cost : `$${cost}`)),
+      staticStatus.dune.value,
+      staticStatus.allium.value,
+    ],
     chargeAmounts,
     [
       "",
       chargeAmounts ? vsTestrilCost(chargeAmounts[1], chargeAmounts[0]) : "",
-      "N/A",
-      "N/A",
+      "",
+      "",
     ],
   );
   const times = complete
@@ -269,27 +355,25 @@ function renderSummary(which) {
     panel.querySelector('[data-metric="time"]'),
     [
       ...providers.map((provider) => phaseTime(provider, "query")),
-      "N/A",
-      "N/A",
+      staticStatus.dune.value,
+      staticStatus.allium.value,
     ],
     times,
-    ["", times ? vsTestrilTime(times[1], times[0]) : "", "N/A", "N/A"],
+    ["", times ? vsTestrilTime(times[1], times[0]) : "", "", ""],
   );
 }
 function renderPlaceholders() {
-  for (const [name, value] of [
-    ["dune", "N/A"],
-    ["allium", "N/A"],
-  ]) {
+  for (const [name, status] of Object.entries(staticStatus)) {
     for (const phase of ["preparation", "query", "provenance"]) {
-      $(`#${name}-${phase}-cost`).textContent = value;
-      $(`#${name}-${phase}-time`).textContent = value;
+      fillMarkedStatus($(`#${name}-${phase}-cost`), status);
+      fillMarkedStatus($(`#${name}-${phase}-time`), status);
     }
   }
 }
 function render() {
   current = reportFor(method);
   renderPlaceholders();
+  fillStaticStatusNotes($("#provider-footnotes"));
   baseline = recordings[method];
   for (const which of ["transactions", "totals"]) renderSummary(which);
   const counts = ["testril", "nansen"].map((name) => {
@@ -390,14 +474,6 @@ function render() {
         a.rel = "noreferrer";
       }
     }
-  }
-  if (current) {
-    text(
-      evidence,
-      "p",
-      "Dune (MPP): N/A · Dune's payment endpoint returns an internal error.",
-    );
-    text(evidence, "p", "Allium: N/A · x402 not working.");
   }
   const report =
     current?.scope ??

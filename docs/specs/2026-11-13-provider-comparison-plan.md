@@ -1,5 +1,7 @@
 # Three provider comparisons: trial and build plan
 
+**Status, 2 December 2026:** Pool Flows still shows Dune (MPP) and Allium columns, but both are marked N/A with a single footnote below the comparison rather than live results. Dune pay-per-call was removed from the Dune API in Dec 2026. Allium's agent host redirected instead of returning a payment request as of 2 Dec 2026. The live comparison remains Testril and Nansen. The November trial notes below are kept as a historical record.
+
 ## Current decision: 17 November
 
 Pool Flows will compare complete USDC transfer ledgers for the same full UTC day:

@@ -1,5 +1,7 @@
 # Accountless comparisons with Nansen and Dune
 
+**Status, 2 December 2026:** Pool Flows still shows a Dune (MPP) column, marked N/A with a footnote (pay-per-call was removed from the Dune API in Dec 2026 per Dune's changelog). The live Dune MPP client is no longer in this demo. The November investigation below is unchanged.
+
 Checked 12 November 2026. Recommendation and unpaid endpoint investigation; no paid data delivery or benchmark completed.
 
 **13 November update:** a [paid wallet-statement trial](2026-11-13-wallet-statement-paid-trial.md) returned 292 matching transfers from Nansen and Testril with payment evidence. The counterparties trial found an unresolved time-window mismatch. Dune remains untested with payment. The unpaid observations below retain their original date.

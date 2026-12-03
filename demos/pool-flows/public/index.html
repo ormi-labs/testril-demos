@@ -135,6 +135,11 @@
             </div>
           </section>
         </div>
+        <div
+          id="provider-footnotes"
+          class="provider-status-notes"
+          aria-label="Provider status notes"
+        ></div>
         <section class="output" aria-labelledby="output-title">
           <div class="heading output-heading">
             <h2 id="output-title">Run details</h2>
@@ -204,10 +209,14 @@
                     <td id="testril-preparation-time" class="time">—</td>
                     <td>Unknown</td>
                     <td class="time">Unknown</td>
-                    <td id="dune-preparation-cost">N/A</td>
-                    <td id="dune-preparation-time" class="time">N/A</td>
-                    <td id="allium-preparation-cost">N/A</td>
-                    <td id="allium-preparation-time" class="time">N/A</td>
+                    <td id="dune-preparation-cost">N/A<sup>†</sup></td>
+                    <td id="dune-preparation-time" class="time">
+                      N/A<sup>†</sup>
+                    </td>
+                    <td id="allium-preparation-cost">N/A<sup>††</sup></td>
+                    <td id="allium-preparation-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
                   </tr>
                   <tr>
                     <th scope="row">Read</th>
@@ -215,10 +224,12 @@
                     <td id="testril-query-time" class="time">—</td>
                     <td id="nansen-query-cost">—</td>
                     <td id="nansen-query-time" class="time">—</td>
-                    <td id="dune-query-cost">N/A</td>
-                    <td id="dune-query-time" class="time">N/A</td>
-                    <td id="allium-query-cost">N/A</td>
-                    <td id="allium-query-time" class="time">N/A</td>
+                    <td id="dune-query-cost">N/A<sup>†</sup></td>
+                    <td id="dune-query-time" class="time">N/A<sup>†</sup></td>
+                    <td id="allium-query-cost">N/A<sup>††</sup></td>
+                    <td id="allium-query-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
                   </tr>
                   <tr>
                     <th scope="row">
@@ -235,10 +246,14 @@
                     <td id="testril-provenance-time" class="time">—</td>
                     <td>N/A</td>
                     <td class="time">N/A</td>
-                    <td id="dune-provenance-cost">N/A</td>
-                    <td id="dune-provenance-time" class="time">N/A</td>
-                    <td id="allium-provenance-cost">N/A</td>
-                    <td id="allium-provenance-time" class="time">N/A</td>
+                    <td id="dune-provenance-cost">N/A<sup>†</sup></td>
+                    <td id="dune-provenance-time" class="time">
+                      N/A<sup>†</sup>
+                    </td>
+                    <td id="allium-provenance-cost">N/A<sup>††</sup></td>
+                    <td id="allium-provenance-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -257,27 +272,37 @@
         <h3></h3>
         <div data-provider="testril">
           <div class="metric-value"><span>Testril</span><strong>—</strong></div>
-          <div class="bar-track" aria-hidden="true"><span></span></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable"></p>
+          </div>
           <p class="relative"></p>
         </div>
         <div data-provider="nansen">
           <div class="metric-value"><span>Nansen</span><strong>—</strong></div>
-          <div class="bar-track" aria-hidden="true"><span></span></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable"></p>
+          </div>
           <p class="relative"></p>
         </div>
         <div data-provider="dune">
           <div class="metric-value">
-            <span>Dune (MPP)</span><strong>N/A</strong>
+            <span>Dune (MPP)</span><strong></strong>
           </div>
-          <div class="bar-track" aria-hidden="true"><span></span></div>
-          <p class="relative">N/A</p>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable">N/A<sup>†</sup></p>
+          </div>
+          <p class="relative"></p>
         </div>
         <div data-provider="allium">
-          <div class="metric-value">
-            <span>Allium</span><strong>N/A</strong>
+          <div class="metric-value"><span>Allium</span><strong></strong></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable">N/A<sup>††</sup></p>
           </div>
-          <div class="bar-track" aria-hidden="true"><span></span></div>
-          <p class="relative">N/A</p>
+          <p class="relative"></p>
         </div>
       </div>
     </template>

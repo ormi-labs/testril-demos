@@ -30,10 +30,14 @@ const reading = (page, provider, name, method) =>
   metric(page, name, method).locator(`[data-provider="${provider}"] strong`);
 const relative = (page, provider, name, method) =>
   metric(page, name, method).locator(`[data-provider="${provider}"] .relative`);
+const unavailable = (page, provider, name, method) =>
+  metric(page, name, method).locator(
+    `[data-provider="${provider}"] .unavailable`,
+  );
 
 async function assertMetricRowsAlign(page, method = "transfers") {
   for (const provider of ["testril", "nansen", "dune", "allium"]) {
-    for (const sel of ["strong", ".bar-track", ".relative"]) {
+    for (const sel of [".metric-value", ".bar-slot", ".relative"]) {
       const box = (name) =>
         metric(page, name, method)
           .locator(`[data-provider="${provider}"] ${sel}`)
@@ -53,6 +57,101 @@ async function assertMetricRowsAlign(page, method = "transfers") {
       ).toBeLessThan(1);
     }
   }
+}
+
+async function assertUnavailableAtBarLevel(page, method = "transfers") {
+  for (const name of ["cost", "time"]) {
+    const barGap = await metric(page, name, method)
+      .locator('[data-provider="testril"]')
+      .evaluate((row) => {
+        const value = row
+          .querySelector(".metric-value")
+          .getBoundingClientRect();
+        const bar = row.querySelector(".bar-slot").getBoundingClientRect();
+        return bar.top - value.bottom;
+      });
+    for (const provider of ["dune", "allium"]) {
+      const statusGap = await metric(page, name, method)
+        .locator(`[data-provider="${provider}"]`)
+        .evaluate((row) => {
+          const value = row
+            .querySelector(".metric-value")
+            .getBoundingClientRect();
+          const status = row
+            .querySelector(".unavailable")
+            .getBoundingClientRect();
+          return status.top - value.bottom;
+        });
+      expect(
+        Math.abs(statusGap - barGap),
+        `${method} ${name} ${provider} N/A vs bar gap`,
+      ).toBeLessThan(2);
+    }
+  }
+}
+
+async function assertProviderNamesBold(page, method = "transfers") {
+  for (const provider of ["testril", "nansen", "dune", "allium"]) {
+    const weight = await metric(page, "cost", method)
+      .locator(`[data-provider="${provider}"] .metric-value > span`)
+      .evaluate((e) => getComputedStyle(e).fontWeight);
+    expect(weight, `${method} ${provider} name weight`).toBe("700");
+  }
+}
+
+async function measureProviderNameSpacing(page, method = "transfers") {
+  const result = {};
+  for (const name of ["cost", "time"]) {
+    const gaps = await metric(page, name, method).evaluate((root) => {
+      const lastVisibleBottom = (row) => {
+        const note = row.querySelector(".relative");
+        const unavailable = row.querySelector(".unavailable");
+        const bar = row.querySelector(".bar-track");
+        const noteShown =
+          note &&
+          note.childNodes.length &&
+          getComputedStyle(note).display !== "none";
+        const unavailableShown =
+          unavailable &&
+          unavailable.childNodes.length &&
+          getComputedStyle(unavailable).display !== "none";
+        const barShown =
+          bar &&
+          !bar.classList.contains("is-unused") &&
+          getComputedStyle(bar).display !== "none" &&
+          getComputedStyle(bar).visibility !== "hidden";
+        const el = noteShown
+          ? note
+          : unavailableShown
+            ? unavailable
+            : barShown
+              ? bar
+              : row;
+        return el.getBoundingClientRect().bottom;
+      };
+      const nameTop = (row) =>
+        row.querySelector(".metric-value").getBoundingClientRect().top;
+      const rows = [...root.querySelectorAll("[data-provider]")];
+      const labels = ["testril→nansen", "nansen→dune", "dune→allium"];
+      const out = {};
+      for (let i = 0; i < 3; i++) {
+        out[labels[i]] =
+          Math.round(
+            (nameTop(rows[i + 1]) - lastVisibleBottom(rows[i])) * 100,
+          ) / 100;
+      }
+      return out;
+    });
+    const guide = gaps["testril→nansen"];
+    for (const [label, gap] of Object.entries(gaps)) {
+      expect(
+        Math.abs(gap - guide),
+        `${method} ${name} ${label} ${gap} vs guide ${guide}`,
+      ).toBeLessThanOrEqual(1);
+    }
+    result[name] = gaps;
+  }
+  return result;
 }
 
 async function installWallet(page) {
@@ -84,6 +183,7 @@ async function installWallet(page) {
 test("historical layout gives cost and time equal prominence and exposes both full ledgers", async ({
   page,
 }, info) => {
+  test.setTimeout(60_000);
   const paid = [];
   page.on("request", (r) => {
     if (r.method() === "POST") paid.push(r.url());
@@ -104,10 +204,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     elapsed(dayRead[0]),
   );
   await expect(reading(page, "nansen", "time")).toHaveText(elapsed(dayRead[1]));
-  await expect(reading(page, "dune", "cost")).toHaveText("N/A");
-  await expect(reading(page, "dune", "time")).toHaveText("N/A");
-  await expect(reading(page, "allium", "cost")).toHaveText("N/A");
-  await expect(reading(page, "allium", "time")).toHaveText("N/A");
+  await expect(reading(page, "dune", "cost")).toBeEmpty();
+  await expect(reading(page, "dune", "time")).toBeEmpty();
+  await expect(reading(page, "allium", "cost")).toBeEmpty();
+  await expect(reading(page, "allium", "time")).toBeEmpty();
   await expect(relative(page, "testril", "cost")).toBeEmpty();
   await expect(relative(page, "testril", "time")).toBeEmpty();
   await expect(relative(page, "nansen", "cost")).toHaveText(
@@ -116,16 +216,35 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(relative(page, "nansen", "time")).toHaveText(
     vsTestrilTime(dayRead[1], dayRead[0]),
   );
-  await expect(relative(page, "dune", "cost")).toHaveText("N/A");
-  await expect(relative(page, "dune", "time")).toHaveText("N/A");
-  await expect(relative(page, "allium", "cost")).toHaveText("N/A");
-  await expect(relative(page, "allium", "time")).toHaveText("N/A");
+  await expect(relative(page, "dune", "cost")).toBeEmpty();
+  await expect(relative(page, "dune", "time")).toBeEmpty();
+  await expect(relative(page, "allium", "cost")).toBeEmpty();
+  await expect(relative(page, "allium", "time")).toBeEmpty();
+  await expect(unavailable(page, "dune", "cost")).toHaveText("N/A†");
+  await expect(unavailable(page, "dune", "time")).toHaveText("N/A†");
+  await expect(unavailable(page, "allium", "cost")).toHaveText("N/A††");
+  await expect(unavailable(page, "allium", "time")).toHaveText("N/A††");
+  await expect(unavailable(page, "dune", "cost").locator("sup")).toHaveText(
+    "†",
+  );
+  await expect(unavailable(page, "allium", "cost").locator("sup")).toHaveText(
+    "††",
+  );
+  await assertUnavailableAtBarLevel(page);
+  await assertProviderNamesBold(page);
+  await measureProviderNameSpacing(page);
   await expect(page.locator(".advantage")).toHaveCount(0);
   await expect(
     metric(page, "cost").locator('[data-provider="dune"] .bar-track'),
   ).toHaveCount(1);
   await expect(
     metric(page, "cost").locator('[data-provider="dune"] .bar-track'),
+  ).not.toBeVisible();
+  await expect(
+    metric(page, "cost").locator('[data-provider="allium"] .bar-track'),
+  ).toHaveCount(1);
+  await expect(
+    metric(page, "cost").locator('[data-provider="allium"] .bar-track'),
   ).not.toBeVisible();
   expect(
     await reading(page, "testril", "cost").evaluate(
@@ -166,8 +285,10 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "nansen", "cost", "totals")).toHaveText(
     "$0.050000",
   );
-  await expect(reading(page, "dune", "cost", "totals")).toHaveText("N/A");
-  await expect(reading(page, "allium", "cost", "totals")).toHaveText("N/A");
+  await expect(reading(page, "dune", "cost", "totals")).toBeEmpty();
+  await expect(reading(page, "dune", "time", "totals")).toBeEmpty();
+  await expect(reading(page, "allium", "cost", "totals")).toBeEmpty();
+  await expect(reading(page, "allium", "time", "totals")).toBeEmpty();
   await expect(relative(page, "testril", "cost", "totals")).toBeEmpty();
   await expect(relative(page, "nansen", "cost", "totals")).toHaveText(
     "7× Testril's cost",
@@ -175,8 +296,18 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(relative(page, "nansen", "time", "totals")).toHaveText(
     vsTestrilTime(totalsRead[1], totalsRead[0]),
   );
-  await expect(relative(page, "dune", "cost", "totals")).toHaveText("N/A");
-  await expect(relative(page, "allium", "cost", "totals")).toHaveText("N/A");
+  await expect(relative(page, "dune", "cost", "totals")).toBeEmpty();
+  await expect(relative(page, "allium", "cost", "totals")).toBeEmpty();
+  await expect(unavailable(page, "dune", "cost", "totals")).toHaveText("N/A†");
+  await expect(unavailable(page, "allium", "cost", "totals")).toHaveText(
+    "N/A††",
+  );
+  await expect(
+    unavailable(page, "dune", "cost", "totals").locator("sup"),
+  ).toHaveText("†");
+  await expect(
+    unavailable(page, "allium", "cost", "totals").locator("sup"),
+  ).toHaveText("††");
   await expect(reading(page, "testril", "time", "totals")).toHaveText(
     elapsed(totalsRead[0]),
   );
@@ -185,6 +316,9 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   );
   await assertMetricRowsAlign(page);
   await assertMetricRowsAlign(page, "totals");
+  await assertUnavailableAtBarLevel(page, "totals");
+  await assertProviderNamesBold(page, "totals");
+  await measureProviderNameSpacing(page, "totals");
   await page.selectOption("#comparison-method", "totals");
   await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
   await expect(page.locator("#agreement")).toBeEmpty();
@@ -224,10 +358,14 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByRole("columnheader", { name: "Allium" }),
   ).toBeVisible();
-  await expect(page.locator("#dune-query-cost")).toHaveText("N/A");
-  await expect(page.locator("#dune-query-time")).toHaveText("N/A");
-  await expect(page.locator("#allium-query-cost")).toHaveText("N/A");
-  await expect(page.locator("#allium-query-time")).toHaveText("N/A");
+  await expect(page.locator("#dune-query-cost")).toHaveText("N/A†");
+  await expect(page.locator("#dune-query-time")).toHaveText("N/A†");
+  await expect(page.locator("#allium-query-cost")).toHaveText("N/A††");
+  await expect(page.locator("#allium-query-time")).toHaveText("N/A††");
+  await expect(page.locator("#dune-query-cost").locator("sup")).toHaveText("†");
+  await expect(page.locator("#allium-query-cost").locator("sup")).toHaveText(
+    "††",
+  );
   expect(
     await page
       .locator("#testril-query-time")
@@ -247,11 +385,38 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await page.getByText("Payment evidence", { exact: true }).click();
   await expect(page.locator("#payment-evidence")).toContainText("1 payment");
   await expect(page.locator("#payment-evidence")).toContainText("69 payments");
-  await expect(page.locator("#payment-evidence")).toContainText(
-    "Dune (MPP): N/A · Dune's payment endpoint returns an internal error.",
+  const footnotes = page.locator("#provider-footnotes");
+  await expect(footnotes).toHaveCount(1);
+  await expect(page.locator(".method .provider-status-notes")).toHaveCount(0);
+  await expect(footnotes).toContainText(
+    "was removed from the Dune API in Dec 2026",
   );
-  await expect(page.locator("#payment-evidence")).toContainText(
-    "Allium: N/A · x402 not working.",
+  await expect(footnotes).toContainText(
+    "every request to its agent host (agents.allium.so) redirected",
+  );
+  await expect(footnotes.locator("strong")).toHaveText(["Dune", "Allium"]);
+  await expect(footnotes.locator("sup")).toHaveText(["†", "††"]);
+  await expect(
+    footnotes.getByRole("link", { name: "changelog" }),
+  ).toHaveAttribute(
+    "href",
+    "https://docs.dune.com/docs/changelog#machine-payments-protocol-mpp",
+  );
+  await expect(
+    footnotes.getByRole("link", { name: "pricing" }),
+  ).toHaveAttribute(
+    "href",
+    "https://docs.dune.com/learning/how-tos/credit-system",
+  );
+  await expect(footnotes.getByRole("link", { name: "docs" })).toHaveAttribute(
+    "href",
+    "https://docs.allium.so/api/developer/machine-payments",
+  );
+  await expect(page.locator("#payment-evidence")).not.toContainText(
+    "was removed from the Dune API in Dec 2026",
+  );
+  await expect(page.locator("#payment-evidence")).not.toContainText(
+    "agents.allium.so",
   );
   await page.getByText("Full costs & times", { exact: true }).click();
   const screenshots = new URL("../../../docs/screenshots/", import.meta.url);
@@ -289,11 +454,16 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "testril", "cost")).toHaveText("—");
   await expect(relative(page, "testril", "cost")).toBeEmpty();
   await expect(relative(page, "nansen", "cost")).toBeEmpty();
-  await expect(relative(page, "dune", "cost")).toHaveText("N/A");
-  await expect(relative(page, "allium", "cost")).toHaveText("N/A");
+  await expect(relative(page, "dune", "cost")).toBeEmpty();
+  await expect(relative(page, "allium", "cost")).toBeEmpty();
+  await expect(unavailable(page, "dune", "cost")).toHaveText("N/A†");
+  await expect(unavailable(page, "allium", "cost")).toHaveText("N/A††");
   await expect(page.locator(".bar-track:visible")).toHaveCount(0);
   await expect(page.locator(".advantage")).toHaveCount(0);
   await assertMetricRowsAlign(page);
+  await assertUnavailableAtBarLevel(page);
+  await assertProviderNamesBold(page);
+  await measureProviderNameSpacing(page);
   await expect(poolLink).toBeVisible();
   await expect(page.locator("#recorded-scope")).toBeHidden();
   await expect(page.locator("#transfers")).toBeEmpty();

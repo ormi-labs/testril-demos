@@ -30,7 +30,7 @@ Four capabilities determine the work:
 | Data engineer or analyst | Answer a question requiring new computation | Reusable function, precise definition, reproducible result |
 | Data supplier or sponsor | Fund useful data for other readers | Preparation cost, paid reuse, earnings, payout records |
 
-Replacing Dune, Allium, and Nansen remains the long-term objective. These demos cover a few tasks. Broader replacement requires more data and functions, reliable service, and established definitions. Wallet intelligence also requires credible entity labels and attribution; the initial demos use addresses and labels supplied by the customer.
+Replacing competing data vendors such as Dune, Allium, and Nansen remains the long-term objective. These demos cover a few tasks. Broader replacement requires more data and functions, reliable service, and established definitions. Wallet intelligence also requires credible entity labels and attribution; the initial demos use addresses and labels supplied by the customer.
 
 ## 2. Small payments and competitor pricing
 
@@ -44,7 +44,7 @@ Published prices checked on 3 October:
 | --- | --- | --- |
 | [Nansen](https://nansen.ai/post/how-nansen-enabled-pay-per-call-onchain-data-access-with-x402-and-payai) | Basic / premium calls | $0.01 / $0.05 |
 | [Allium](https://docs.allium.so/ai/machine-payments/endpoints-pricing) | SQL submission / price endpoints / wallet endpoints | $0.01 / $0.02 / $0.03; SQL results priced separately |
-| [Dune](https://docs.dune.com/docs/agents/mpp) | Per-request access through MPP | Minimum query price not established by the reviewed page |
+| [Dune](https://docs.dune.com/docs/agents/mpp) | Per-request access through MPP (prices checked 3 October 2026). Dune's [changelog](https://docs.dune.com/docs/changelog) later said MPP support was removed from the Dune API in December 2026; Pool Flows keeps the Dune column as a static status and no longer makes a live Dune call. | Minimum query price not established by the reviewed page |
 
 At Testril's observed rates, one cached 100-block read costs **$0.00012 (0.012¢)**. Fifty cost **$0.006 (0.6¢)**. Section 8 includes preparation costs and a comparison with one-cent and five-cent request prices.
 
