@@ -1,5 +1,5 @@
 import { formatTransferTiming } from "./timing.js";
-import { decimalAmount, feeAmount } from "./amounts.js";
+import { canonicalUsdc, decimalAmount, feeAmount } from "./amounts.js";
 import { replayBalances } from "./replay.js";
 import { transferDiagram } from "./transfer-diagram.js";
 import { progressSteps, stepState } from "./progress-steps.js";
@@ -606,12 +606,15 @@ async function action(kind) {
   );
   try {
     const input = { revision: state.revision };
-    if (kind === "transfer")
+    if (kind === "transfer") {
+      const amount = canonicalUsdc($("amount").value);
+      $("amount").value = amount;
       Object.assign(input, {
         from: selectedWallet("from"),
         to: selectedWallet("to"),
-        amount: $("amount").value,
+        amount,
       });
+    }
     if (timedSend)
       session = progressSession = showTransferProgress(input, started);
     const request = api(endpoint(kind), input);
