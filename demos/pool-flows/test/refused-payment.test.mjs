@@ -128,10 +128,29 @@ test("any other x402 error after a signature stays uncertain", async (t) => {
 });
 
 test("a payment_required answer to a read stays uncertain", async (t) => {
-  const f = await visit(t, { refusals: 1, refuseOn: "read" });
+  const f = await visit(t, {
+    refusals: 1,
+    refuseOn: "read",
+    refusalError: "payment_required",
+  });
   assert.equal(f.run.status, "stopped");
   assert.ok(f.run.pending);
   assert.equal(f.stored.stopped, true);
+});
+
+test("a payment_required materialize refusal still re-quotes until production ships the new code", async (t) => {
+  const f = await visit(t, {
+    refusals: 1,
+    rival: "none",
+    refusalError: "payment_required",
+  });
+  assert.equal(f.run.status, "done", f.run.error);
+  assert.deepEqual(
+    f.approvals.filter((a) => a.startsWith("materialize")),
+    ["materialize:120", "materialize:120"],
+  );
+  assert.equal(paid(f, "materialize").length, 2);
+  assert.equal(f.run.refusals.length, 1);
 });
 
 test("a job that starts between the coverage check and the read is waited for", async (t) => {
