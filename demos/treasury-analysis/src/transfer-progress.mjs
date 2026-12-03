@@ -21,6 +21,10 @@ function category(name) {
     return "pay";
 }
 
+// Wall-clock time with sub-millisecond precision, comparable across processes
+// and with the performance.now() durations in transfer-timing.mjs.
+const wallClock = () => performance.timeOrigin + performance.now();
+
 // Local activity only: no amounts, signatures, RPC responses, or paid reads.
 // Times are wall-clock so a Send resumed in a later process keeps its
 // original start.
@@ -44,7 +48,7 @@ export function createTransferProgress(revision) {
       const step = steps[key];
       if (!step || outcome !== "running") return operation();
       const rpc = rpcSteps.includes(key);
-      if (rpc) phases.rpc.start ??= Date.now();
+      if (rpc) phases.rpc.start ??= wallClock();
       step.started = true;
       step.active++;
       try {
@@ -71,17 +75,17 @@ export function createTransferProgress(revision) {
         steps[key].complete = [...resources.values()].every((r) => r[key]);
     },
     transferred() {
-      phases.rpc.start ??= Date.now();
-      phases.rpc.end = Date.now();
+      phases.rpc.start ??= wallClock();
+      phases.rpc.end = wallClock();
       phases.rpc.complete = true;
     },
     refreshing() {
-      phases.testril.start = Date.now();
+      phases.testril.start = wallClock();
     },
     finish(result) {
       outcome = result;
       for (const phase of Object.values(phases)) {
-        if (phase.start !== undefined) phase.end ??= Date.now();
+        if (phase.start !== undefined) phase.end ??= wallClock();
       }
       phases.testril.complete = result === "success";
     },
@@ -98,7 +102,7 @@ export function createTransferProgress(revision) {
               elapsedMs:
                 phase.start === undefined
                   ? 0
-                  : (phase.end ?? Date.now()) - phase.start,
+                  : (phase.end ?? wallClock()) - phase.start,
             },
           ]),
         ),
