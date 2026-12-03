@@ -201,40 +201,36 @@ select {
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto repeat(4, auto auto auto);
   column-gap: 16px;
 }
 .metric {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: 1 / span 13;
+  display: flex;
+  flex-direction: column;
 }
 .metric + .metric {
-  border-left: 1px solid var(--line);
-  padding-left: 16px;
+  position: relative;
+}
+.metric + .metric::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 1px;
+  background: var(--line);
 }
 .metric h3 {
   font-size: 15px;
   margin-bottom: 7px;
 }
 .metric [data-provider] {
-  display: grid;
-  grid-template-rows: subgrid;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
 }
-.metric [data-provider="testril"] {
-  grid-row: 2 / span 3;
-}
-.metric [data-provider="nansen"] {
-  grid-row: 5 / span 3;
-  padding-top: 8px;
-}
-.metric [data-provider="dune"] {
-  grid-row: 8 / span 3;
-  padding-top: 8px;
-}
-.metric [data-provider="allium"] {
-  grid-row: 11 / span 3;
-  padding-top: 8px;
+.metric [data-provider]:last-child {
+  margin-bottom: 0;
 }
 .metric-value {
   display: flex;
@@ -242,19 +238,42 @@ select {
   justify-content: space-between;
   flex-wrap: wrap;
   column-gap: 8px;
+  min-height: 24px;
   font-size: 12px;
   color: var(--muted);
 }
+.metric-value > span {
+  font-weight: 700;
+  line-height: 24px;
+}
 .metric-value strong {
   font-size: 16px;
+  line-height: 24px;
   color: var(--ink);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.metric-value strong:empty {
+  display: none;
+}
+.bar-slot {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.bar-slot .unavailable {
+  margin: 0;
+  line-height: 1;
+  color: var(--muted);
+}
+.bar-slot .unavailable:empty {
+  display: none;
+}
+.bar-slot:has(.unavailable:not(:empty)) .bar-track {
+  display: none;
+}
 .bar-track {
   height: 6px;
-  margin-top: 4px;
   border-radius: 3px;
   background: var(--wash);
 }
@@ -271,15 +290,46 @@ select {
   background: var(--muted);
 }
 .metric .relative {
-  margin: 2px 0 0;
-  min-height: 1.3em;
+  margin: 0;
   font-size: 11px;
+  line-height: 1.3;
   color: var(--muted);
+}
+.metric .relative:empty {
+  display: none;
 }
 .caption,
 .status {
   font-size: 12px;
   color: var(--muted);
+}
+.provider-status-notes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.35em;
+  row-gap: 8px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+  align-items: start;
+}
+.provider-status-notes .note-label {
+  white-space: nowrap;
+}
+sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+#comparison-method {
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  padding: 6px 24px;
+  background-color: white;
+  background-image: url("assets/select-chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px 12px;
 }
 .method-status {
   display: flex;

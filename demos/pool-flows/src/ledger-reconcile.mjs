@@ -26,7 +26,7 @@ function inScope(rows, block) {
   });
 }
 
-export function reconcilePoolLedgers({ testril, nansen, dune } = {}) {
+export function reconcilePoolLedgers({ testril, nansen } = {}) {
   if (!Array.isArray(testril) || !Array.isArray(nansen))
     throw new Error("Testril and Nansen ledgers are required.");
   const pair = compare(testril, nansen);
@@ -36,7 +36,7 @@ export function reconcilePoolLedgers({ testril, nansen, dune } = {}) {
     inScope(nansen, "if-present") &&
     String(testril.length) === expectedTransferCount &&
     String(nansen.length) === expectedTransferCount;
-  const result = {
+  return {
     expectedCount: expectedTransferCount,
     day: report.from_time.slice(0, 10),
     pool: report.wallet,
@@ -48,20 +48,5 @@ export function reconcilePoolLedgers({ testril, nansen, dune } = {}) {
       inScope(testril, "required") &&
       inScope(nansen, "if-present"),
     countsMatchExpected: baselinesAgree,
-    dune: null,
   };
-  if (dune === undefined || dune === null) return result;
-  if (!Array.isArray(dune))
-    throw new Error("Dune ledger must be a transfer list.");
-  const against = compare(testril, dune);
-  const matchesTestril = inScope(dune, "required") && against.matches;
-  result.dune = {
-    count: String(dune.length),
-    matchesTestril,
-    matchesExpected:
-      result.countsMatchExpected &&
-      matchesTestril &&
-      String(dune.length) === expectedTransferCount,
-  };
-  return result;
 }
