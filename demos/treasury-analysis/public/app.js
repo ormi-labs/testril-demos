@@ -2,6 +2,7 @@ import { formatTransferTiming } from "./timing.js";
 import { decimalAmount, feeAmount } from "./amounts.js";
 import { replayBalances } from "./replay.js";
 import { transferDiagram } from "./transfer-diagram.js";
+import { progressSteps, stepState } from "./progress-steps.js";
 
 const $ = (id) => document.getElementById(id);
 const storageKey = "testril-wallet-demo-v3";
@@ -414,6 +415,9 @@ async function inspect(kind, item) {
     lock(false);
   }
 }
+// After the Send job reports a terminal outcome, wait this long for its
+// result before reading the session state directly.
+const terminalResultGraceMs = 10000;
 const rpcStageNames = [
   "RPC transaction preparation and signing",
   "RPC broadcast",
@@ -450,7 +454,8 @@ function showTransferProgress(input, started) {
     pay: "Paying",
     read: "Reading Data",
   };
-  const render = (steps, phases = {}) => {
+  const render = (reported, phases = {}, outcome = "running") => {
+    const steps = progressSteps(reported, outcome);
     for (const key of ["rpc", "testril"]) {
       const phase = phases[key];
       $(`${key}-progress-elapsed`).textContent = phase?.started
@@ -463,15 +468,7 @@ function showTransferProgress(input, started) {
       const step = steps[key] ?? {};
       row.classList.toggle("active", step.active > 0);
       row.classList.toggle("complete", !!step.complete);
-      row.querySelector(".progress-state").textContent = step.complete
-        ? step.started
-          ? "Complete"
-          : "Not needed"
-        : step.active > 0
-          ? "In progress"
-          : step.started
-            ? "Waiting"
-            : "Pending";
+      row.querySelector(".progress-state").textContent = stepState(step);
       if (step.active > 0) active.push(labels[key]);
     }
     const announcement = active.length
@@ -507,6 +504,10 @@ function showTransferProgress(input, started) {
   dialog.showModal();
   $("progress-heading").focus({ preventScroll: true });
   const clock = setInterval(elapsed, 100);
+  let reportTerminal;
+  const terminal = new Promise((resolve) => {
+    reportTerminal = resolve;
+  });
   // Poll only this local server; progress never triggers a Testril request.
   const poll = async () => {
     while (!controller.signal.aborted) {
@@ -519,10 +520,14 @@ function showTransferProgress(input, started) {
           if (
             !controller.signal.aborted &&
             !finished &&
-            progress?.revision === input.revision &&
-            progress.outcome === "running"
-          )
+            progress?.revision === input.revision
+          ) {
+            if (progress.outcome !== "running") {
+              reportTerminal(progress.outcome);
+              return;
+            }
             render(progress.steps, progress.phases);
+          }
         }
       } catch {
         // The transfer response remains authoritative if progress is unavailable.
@@ -534,6 +539,7 @@ function showTransferProgress(input, started) {
   poll();
   return {
     dismiss,
+    terminal,
     running: () => !finished && dialog.open,
     async finish(error, timing) {
       controller.abort();
@@ -549,7 +555,9 @@ function showTransferProgress(input, started) {
         snapshot?.revision === input.revision &&
         (snapshot.outcome === "success" || snapshot.outcome === "failed");
       const phases = done ? snapshot.phases : undefined;
-      if (done) render(snapshot.steps, phases);
+      // The Send result is authoritative: success means every RPC step ran.
+      if (done) render(snapshot.steps, phases, snapshot.outcome);
+      else if (!error) render({}, {}, "success");
       $("chain-duration").textContent = measuredDuration(
         phases?.rpc,
         stageDuration(timing, rpcStageNames),
@@ -606,7 +614,10 @@ async function action(kind) {
       });
     if (timedSend)
       session = progressSession = showTransferProgress(input, started);
-    state = sessionState(await api(endpoint(kind), input));
+    const request = api(endpoint(kind), input);
+    state = sessionState(
+      session ? await sendResult(request, session.terminal) : await request,
+    );
     timing = state.timing;
     selected = undefined;
     step = state.transferCount;
@@ -630,6 +641,27 @@ async function action(kind) {
       }).catch(() => {});
     }
   }
+}
+// A Send is a job. Its progress can report the terminal outcome before the
+// result response arrives; never leave the form locked on a lost response.
+async function sendResult(request, terminal) {
+  request.catch(() => {});
+  const late = terminal.then(
+    (outcome) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve({ outcome }), terminalResultGraceMs),
+      ),
+  );
+  const first = await Promise.race([
+    request.then((result) => ({ result })),
+    late,
+  ]);
+  if ("result" in first) return first.result;
+  if (first.outcome !== "success")
+    throw new Error(
+      "The Send did not finish. Use Refresh live reads to see the latest state.",
+    );
+  return api(endpoint());
 }
 function activateTab(id) {
   hideCostBreakdown();
