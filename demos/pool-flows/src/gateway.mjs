@@ -337,12 +337,23 @@ export async function execute(run, input, { providers, persist }) {
             run.bound = value.bound_function_id;
             value = { bound_function_id: run.bound };
           }
-          if (input.action === "read")
+          if (input.action === "read") {
+            // A read answers one page and names the next with `next_cursor`.
+            // Pool Flows reports a whole day, so a page that is not the last
+            // one is never presented as the day: it stops the run instead.
+            if (
+              provider === "testril" &&
+              value.next_cursor !== undefined &&
+              value.next_cursor !== null &&
+              value.next_cursor !== ""
+            )
+              throw new Error("Incomplete read page");
             value = {
               rows: totals
                 ? validateCounterparties(value.values, report)
                 : validateRows(value.values, report, provider),
             };
+          }
           if (input.action === "materialize") {
             if (!/^job:\d+$/.test(value.job?.job_id))
               throw new Error("Invalid job");

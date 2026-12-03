@@ -68,6 +68,8 @@ export async function close(server) {
 
 export async function peers({
   bindingRefusal = false,
+  // Testril answers a read with a first page and the cursor of the next one.
+  readNextCursor = null,
   rpcFailure = false,
   rpcChain = "0x1",
   dailyTransactions,
@@ -353,6 +355,7 @@ export async function peers({
             }
           : {
               outcome: "success",
+              ...(readNextCursor && { next_cursor: readNextCursor }),
               values: summary(record.providers.testril.rows).counterparties.map(
                 (r) => ({
                   day: args.from_time.slice(0, 10),
@@ -370,6 +373,7 @@ export async function peers({
           ? record.providers.testril.provenance
           : {
               outcome: "success",
+              ...(readNextCursor && { next_cursor: readNextCursor }),
               values: record.providers.testril.rows.map(
                 ({ from, to, ...row }) => ({
                   ...row,
