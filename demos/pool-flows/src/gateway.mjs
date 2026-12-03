@@ -70,16 +70,17 @@ export function publicRun(run) {
     operations: run.operations,
   };
 }
-// Only a materialize whose signed payment gets Testril's ordinary
-// `payment_required` answer is a refusal (another buyer took part of its
-// holes since the quote). Any other error code, receipt or transport failure
-// keeps the payment uncertain.
+// A signed materialize whose 402 is `materialize_holes_taken` (or, until
+// production ships that code, a plain `payment_required`) and has no receipt
+// is a refusal: another buyer took part of its holes since the quote. Any
+// other error code, receipt or transport failure keeps the payment uncertain.
 function refusedWithFreshQuote(provider, action, result) {
   return (
     provider === "testril" &&
     action === "materialize" &&
     result.challenge?.x402Version === 2 &&
-    result.challenge.error === "payment_required" &&
+    (result.challenge.error === "materialize_holes_taken" ||
+      result.challenge.error === "payment_required") &&
     !result.receipt
   );
 }
@@ -230,9 +231,9 @@ export async function execute(run, input, { providers, persist }) {
     }
     if (input.payment) {
       if (refusedWithFreshQuote(provider, input.action, result)) {
-        // Testril answered the signed payment with a plain payment_required
-        // quote and no receipt: nothing settled. Release the reservation so the
-        // visitor can look at the day again instead of being locked out.
+        // Testril answered the signed payment with a fresh quote and no
+        // receipt: nothing settled. Release the reservation so the visitor
+        // can look at the day again instead of being locked out.
         paymentRecord.refused = true;
         run.charges = (
           atoms(run.charges) - atoms(paymentRecord.amount)

@@ -87,7 +87,7 @@ export async function peers({
   // A job starts after the visitor's coverage check but before the read.
   raceJob = false,
   refuseOn = "materialize",
-  refusalError = "payment_required",
+  refusalError = "materialize_holes_taken",
 } = {}) {
   const records = {};
   for (const h of [12, 13])
