@@ -141,10 +141,7 @@ export function paymentPlan(accepted, channels, payer) {
   };
 }
 
-export async function signPayment(wallet, payer, challenge, accepted, plan) {
-  const accounts = await wallet.request({ method: "eth_accounts" });
-  if (!same(accounts[0], payer))
-    throw new Error("The wallet account changed. Start a new run.");
+export async function ensureBase(wallet) {
   if ((await wallet.request({ method: "eth_chainId" })) !== "0x2105")
     await wallet.request({
       method: "wallet_switchEthereumChain",
@@ -152,6 +149,13 @@ export async function signPayment(wallet, payer, challenge, accepted, plan) {
     });
   if ((await wallet.request({ method: "eth_chainId" })) !== "0x2105")
     throw new Error("Switch the wallet to Base mainnet.");
+}
+
+export async function signPayment(wallet, payer, challenge, accepted, plan) {
+  const accounts = await wallet.request({ method: "eth_accounts" });
+  if (!same(accounts[0], payer))
+    throw new Error("The wallet account changed. Start a new run.");
+  await ensureBase(wallet);
   const tokenDomain = {
     name: accepted.extra.name,
     version: accepted.extra.version,

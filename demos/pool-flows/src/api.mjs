@@ -74,7 +74,7 @@ export function createApi({
           !value ||
           !Object.hasOwn(value, "window") ||
           Object.keys(value).some(
-            (k) => !["payer", "window", "method"].includes(k),
+            (k) => !["payer", "window", "method", "sessionPayer"].includes(k),
           )
         )
           throw failure("INVALID_REQUEST");
@@ -83,6 +83,7 @@ export function createApi({
           value.window,
           createId?.(request),
           value.method,
+          value.sessionPayer ?? null,
         );
         const report = scope(run.window, run.method);
         run.report = Number.isSafeInteger(report.from_block)

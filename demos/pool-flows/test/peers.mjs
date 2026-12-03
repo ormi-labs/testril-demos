@@ -43,16 +43,46 @@ export const separator = hashDomain({
   domain: tokenDomain,
   types: { EIP712Domain: domainTypes },
 });
-export function wallet() {
+// A wallet on a tiny fake Base: it tracks USDC balances and applies the two
+// transfer calls the demo sends, so funding and returning can be checked.
+export function wallet({ balances = {}, rejectSend = false } = {}) {
+  const sent = [];
+  const credit = (address, value) => {
+    const key = address.toLowerCase();
+    balances[key] = (balances[key] ?? 0n) + value;
+  };
+  const word = (data, i) => data.slice(10 + i * 64, 74 + i * 64);
+  const address = (data, i) => `0x${word(data, i).slice(24)}`;
   return {
+    sent,
+    balances,
     async request({ method, params }) {
       if (["eth_accounts", "eth_requestAccounts"].includes(method))
         return [account.address];
       if (method === "eth_chainId") return "0x2105";
       if (method === "eth_getCode") return "0x6000";
-      if (method === "eth_call") return separator;
+      if (method === "eth_call") {
+        const { data } = params[0];
+        return data.startsWith("0x70a08231")
+          ? `0x${(balances[address(data, 0).toLowerCase()] ?? 0n).toString(16)}`
+          : separator;
+      }
       if (method === "eth_signTypedData_v4")
         return account.signTypedData(JSON.parse(params[1]));
+      if (method === "eth_sendTransaction") {
+        if (rejectSend) throw new Error("User rejected the request.");
+        const { data } = params[0];
+        sent.push(params[0]);
+        if (data.startsWith("0xa9059cbb"))
+          (credit(address(data, 0), BigInt(`0x${word(data, 1)}`)),
+            credit(params[0].from, -BigInt(`0x${word(data, 1)}`)));
+        else if (data.startsWith("0xe3ee160e")) {
+          credit(address(data, 0), -BigInt(`0x${word(data, 2)}`));
+          credit(address(data, 1), BigInt(`0x${word(data, 2)}`));
+        } else throw new Error("Unexpected transaction");
+        return `0x${String(sent.length).padStart(64, "0")}`;
+      }
+      if (method === "eth_getTransactionReceipt") return { status: "0x1" };
       throw new Error("Unexpected wallet method");
     },
   };
@@ -149,16 +179,17 @@ export async function peers({
   const id = records[12].scope.bound_function_id;
   const totalsId = `sha256:${"cc".repeat(32)}`;
   const calls = [],
+    nansenPayers = [],
     channels = [];
   let prepared = false,
     rivalJob = raceJob,
     coverageChecks = 0,
     jobPolls = 0,
     refused = 0;
-  const receipt = (amount) => ({
+  const receipt = (amount, payer = account.address) => ({
     success: true,
     network,
-    payer: account.address,
+    payer,
     transaction: `0x${"ab".repeat(32)}`,
     extra: { chargedAmount: amount },
   });
@@ -189,10 +220,10 @@ export async function peers({
       },
     ],
   });
-  async function signer(data, signature) {
+  async function signer(data, signature, expected = account.address) {
     if (
       (await recoverTypedDataAddress({ ...data, signature })).toLowerCase() !==
-      account.address.toLowerCase()
+      expected.toLowerCase()
     )
       throw new Error("Bad test signature");
   }
@@ -477,7 +508,8 @@ export async function peers({
         return;
       }
       const payment = JSON.parse(Buffer.from(encoded, "base64").toString()),
-        auth = payment.payload.authorization;
+        auth = payment.payload.authorization,
+        payer = auth.from;
       if (
         auth.value !== "10000" ||
         Number(auth.validBefore) - Date.now() / 1000 < 150
@@ -491,7 +523,9 @@ export async function peers({
           message: auth,
         },
         payment.payload.signature,
+        auth.from,
       );
+      nansenPayers.push(auth.from);
       const record = await reportRecord(body.date.from),
         byTx = new Map();
       if (totals) {
@@ -505,7 +539,9 @@ export async function peers({
         if (!omitReceipt)
           res.setHeader(
             "payment-response",
-            Buffer.from(JSON.stringify(receipt("10000"))).toString("base64"),
+            Buffer.from(JSON.stringify(receipt("10000", payer))).toString(
+              "base64",
+            ),
           );
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
@@ -563,7 +599,9 @@ export async function peers({
       if (!omitReceipt)
         res.setHeader(
           "payment-response",
-          Buffer.from(JSON.stringify(receipt("10000"))).toString("base64"),
+          Buffer.from(JSON.stringify(receipt("10000", payer))).toString(
+            "base64",
+          ),
         );
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -616,6 +654,7 @@ export async function peers({
     rpcCalls,
     nansenUrl: await listen(nansen),
     calls,
+    nansenPayers,
     close: async () => {
       await close(mcp);
       await close(nansen);

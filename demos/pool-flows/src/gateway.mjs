@@ -29,10 +29,12 @@ export function newRun(
   window = "day",
   id = crypto.randomUUID(),
   method = "transactions",
+  sessionPayer = null,
 ) {
   if (
     typeof payer !== "string" ||
     !/^0x[0-9a-f]{40}$/i.test(payer) ||
+    (sessionPayer !== null && !/^0x[0-9a-f]{40}$/i.test(sessionPayer)) ||
     !uuid.test(id)
   )
     throw failure("INVALID_REQUEST");
@@ -44,6 +46,7 @@ export function newRun(
   return {
     id,
     payer,
+    sessionPayer,
     window,
     method,
     created: Date.now(),
@@ -61,6 +64,7 @@ export function publicRun(run) {
   return {
     id: run.id,
     payer: run.payer,
+    sessionPayer: run.sessionPayer ?? null,
     window: run.window,
     method: run.method ?? "transactions",
     charges: run.charges,
@@ -132,7 +136,7 @@ export async function execute(run, input, { providers, persist }) {
     to_time: report.to_time,
   };
   const saved = run.challenge;
-  let paymentRecord;
+  let paymentRecord, paidBy;
   const save = async () => {
     try {
       await persist(run);
@@ -150,6 +154,16 @@ export async function execute(run, input, { providers, persist }) {
       JSON.stringify(saved.accepted) !== JSON.stringify(input.payment.accepted)
     )
       throw failure("INVALID_REQUEST");
+    // Nansen's one-off authorizations may come from the run's temporary key.
+    const from = input.payment.payload?.authorization?.from;
+    if (
+      provider === "nansen" &&
+      ![run.payer, run.sessionPayer].some(
+        (a) => a && a.toLowerCase() === from?.toLowerCase(),
+      )
+    )
+      throw failure("INVALID_REQUEST");
+    paidBy = provider === "nansen" ? from : run.payer;
     const deposit = input.payment.payload?.deposit?.amount ?? "0";
     if (deposit !== saved.plan.depositAmount) throw failure("INVALID_REQUEST");
     if (
@@ -254,7 +268,7 @@ export async function execute(run, input, { providers, persist }) {
       paymentRecord.confirmed = confirmedReceipt(
         result.receipt,
         paymentRecord.amount,
-        run.payer,
+        paidBy,
       );
       run.pending = paymentRecord.confirmed ? null : input.id;
       run.stopped = !paymentRecord.confirmed;
