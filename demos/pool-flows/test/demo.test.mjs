@@ -909,3 +909,181 @@ test("a payment from an address the run did not name is not forwarded to Nansen"
   });
   assert.equal(paid.payment.confirmed, true);
 });
+
+test("signed payments that fail quote checks are rejected with a distinct reason and are not forwarded", async (t) => {
+  const f = await fixture(t);
+  const session = privateKeyToAccount(`0x${"0".repeat(62)}22`);
+  const logs = [];
+  const previous = console.error;
+  console.error = (value) => logs.push(value);
+  t.after(() => {
+    console.error = previous;
+  });
+  async function quotedRun() {
+    const { id } = await f.request("api/runs", {
+      payer: account.address,
+      window: 12,
+      sessionPayer: session.address,
+    });
+    const body = { action: "transactions", id: crypto.randomUUID(), page: 1 };
+    const quote = await f.request(`api/runs/${id}/step`, body);
+    return { id, body, quote };
+  }
+  const sign = (quote, accepted = quote.accepted) =>
+    signPayment(
+      sessionWallet(wallet(), {
+        privateKey: `0x${"0".repeat(62)}22`,
+      }),
+      session.address,
+      quote.challenge,
+      accepted,
+      quote.plan,
+    );
+  async function step(id, body) {
+    const response = await fetch(`${f.base}/api/runs/${id}/step`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  function logged(reason) {
+    return logs
+      .map((value) => {
+        try {
+          return JSON.parse(String(value));
+        } catch {
+          return null;
+        }
+      })
+      .find((row) => row?.reason === reason);
+  }
+
+  const missing = await quotedRun();
+  const unpaid = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+    sessionPayer: session.address,
+  });
+  const noQuote = await step(unpaid.id, {
+    action: "transactions",
+    id: crypto.randomUUID(),
+    page: 1,
+    payment: await sign(missing.quote),
+  });
+  assert.equal(noQuote.status, 400);
+  assert.equal(noQuote.body.code, "PAYMENT_QUOTE_MISSING");
+  assert.equal(
+    noQuote.body.error,
+    "This payment does not match a stored quote.",
+  );
+  assert.equal(logged("PAYMENT_QUOTE_MISSING").run, unpaid.id);
+
+  const wrongPage = await quotedRun();
+  const page = await step(wrongPage.id, {
+    ...wrongPage.body,
+    id: crypto.randomUUID(),
+    page: 2,
+    payment: await sign(wrongPage.quote),
+  });
+  assert.equal(page.status, 400);
+  assert.equal(page.body.code, "PAYMENT_QUOTE_ACTION_OR_PAGE");
+  assert.equal(
+    page.body.error,
+    "This payment is for a different action or page than the stored quote.",
+  );
+  assert.equal(logged("PAYMENT_QUOTE_ACTION_OR_PAGE").run, wrongPage.id);
+
+  const expired = await quotedRun();
+  const stored = await f.store.load(expired.id);
+  stored.challenge.at = Date.now() - 90001;
+  await f.store.save(stored);
+  const late = await step(expired.id, {
+    ...expired.body,
+    payment: await sign(expired.quote),
+  });
+  assert.equal(late.status, 400);
+  assert.equal(late.body.code, "PAYMENT_QUOTE_EXPIRED");
+  assert.equal(late.body.error, "The payment quote expired.");
+  assert.equal(logged("PAYMENT_QUOTE_EXPIRED").run, expired.id);
+
+  const mismatched = await quotedRun();
+  const details = await step(mismatched.id, {
+    ...mismatched.body,
+    payment: await sign(mismatched.quote, {
+      ...mismatched.quote.accepted,
+      amount: "99999",
+    }),
+  });
+  assert.equal(details.status, 400);
+  assert.equal(details.body.code, "PAYMENT_QUOTE_DETAILS");
+  assert.equal(
+    details.body.error,
+    "The payment details do not match the stored quote.",
+  );
+  const detailLog = logged("PAYMENT_QUOTE_DETAILS");
+  assert.equal(detailLog.run, mismatched.id);
+  assert.deepEqual(detailLog.differed, ["amount"]);
+  assert.doesNotMatch(JSON.stringify(logs), /signature|privateKey|payload/);
+
+  const signed = await quotedRun();
+  const other = privateKeyToAccount(`0x${"0".repeat(62)}33`);
+  const foreign = await step(signed.id, {
+    ...signed.body,
+    payment: await signPayment(
+      sessionWallet(wallet(), { privateKey: `0x${"0".repeat(62)}33` }),
+      other.address,
+      signed.quote.challenge,
+      signed.quote.accepted,
+      signed.quote.plan,
+    ),
+  });
+  assert.equal(foreign.status, 400);
+  assert.equal(foreign.body.code, "PAYMENT_SIGNER");
+  assert.equal(
+    foreign.body.error,
+    "The payment was not signed by this run's wallet or temporary key.",
+  );
+  assert.equal(logged("PAYMENT_SIGNER").run, signed.id);
+
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+
+  const { id, body, quote } = await quotedRun();
+  const paid = await f.request(`api/runs/${id}/step`, {
+    ...body,
+    payment: await sign(quote),
+  });
+  assert.equal(paid.payment.confirmed, true);
+  assert.equal(f.calls.filter((c) => c.paid).length, 1);
+});
+
+test("runComparison surfaces a known payment-rejection reason and keeps payment-check guidance", async (t) => {
+  const f = await fixture(t);
+  const ref = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const request = async (path, body) => {
+    if (body?.payment) {
+      const error = new Error("secret provider payload");
+      error.code = "PAYMENT_QUOTE_EXPIRED";
+      error.ref = ref;
+      throw error;
+    }
+    return f.request(path, body);
+  };
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(
+    run.error,
+    "The payment quote expired. Check any submitted payment before another run. Reference: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.",
+  );
+  assert.doesNotMatch(run.error, /secret provider payload/);
+  assert.doesNotMatch(run.error, /could not finish/);
+});

@@ -12,6 +12,24 @@ import { confirmedReceipt, nansenRows } from "./providers.mjs";
 import { failure, describeFailure } from "./errors.mjs";
 import { nansenCounterparties } from "./transfer-total.mjs";
 
+function rejectPayment(run, reason, differed) {
+  console.error(
+    JSON.stringify({
+      demo: "pool-flows",
+      run: run.id,
+      reason,
+      ...(differed?.length ? { differed } : {}),
+    }),
+  );
+  throw failure(reason);
+}
+function differedKeys(expected, actual) {
+  return [
+    ...new Set([...Object.keys(expected ?? {}), ...Object.keys(actual ?? {})]),
+  ].filter(
+    (key) => JSON.stringify(expected?.[key]) !== JSON.stringify(actual?.[key]),
+  );
+}
 const actions = [
   "bind",
   "coverage",
@@ -146,14 +164,19 @@ export async function execute(run, input, { providers, persist }) {
   };
   const started = performance.now();
   if (input.payment) {
+    if (!saved) rejectPayment(run, "PAYMENT_QUOTE_MISSING");
+    if (saved.action !== input.action || saved.page !== input.page)
+      rejectPayment(run, "PAYMENT_QUOTE_ACTION_OR_PAGE");
+    if (Date.now() - saved.at > 90000)
+      rejectPayment(run, "PAYMENT_QUOTE_EXPIRED");
     if (
-      !saved ||
-      saved.action !== input.action ||
-      saved.page !== input.page ||
-      Date.now() - saved.at > 90000 ||
       JSON.stringify(saved.accepted) !== JSON.stringify(input.payment.accepted)
     )
-      throw failure("INVALID_REQUEST");
+      rejectPayment(
+        run,
+        "PAYMENT_QUOTE_DETAILS",
+        differedKeys(saved.accepted, input.payment.accepted),
+      );
     // Nansen's one-off authorizations may come from the run's temporary key.
     const from = input.payment.payload?.authorization?.from;
     if (
@@ -162,18 +185,28 @@ export async function execute(run, input, { providers, persist }) {
         (a) => a && a.toLowerCase() === from?.toLowerCase(),
       )
     )
-      throw failure("INVALID_REQUEST");
+      rejectPayment(run, "PAYMENT_SIGNER");
     paidBy = provider === "nansen" ? from : run.payer;
     const deposit = input.payment.payload?.deposit?.amount ?? "0";
-    if (deposit !== saved.plan.depositAmount) throw failure("INVALID_REQUEST");
-    if (
-      saved.accepted.scheme === "batch-settlement" &&
-      (JSON.stringify(input.payment.payload?.channelConfig) !==
-        JSON.stringify(saved.plan.config) ||
-        input.payment.payload?.voucher?.channelId !== saved.plan.channelId ||
-        input.payment.payload.voucher.maxClaimableAmount !== saved.plan.maximum)
-    )
-      throw failure("INVALID_REQUEST");
+    if (deposit !== saved.plan.depositAmount)
+      rejectPayment(run, "PAYMENT_QUOTE_DETAILS", ["deposit"]);
+    if (saved.accepted.scheme === "batch-settlement") {
+      const differed = [
+        ...(JSON.stringify(input.payment.payload?.channelConfig) !==
+        JSON.stringify(saved.plan.config)
+          ? ["channelConfig"]
+          : []),
+        ...(input.payment.payload?.voucher?.channelId !== saved.plan.channelId
+          ? ["channelId"]
+          : []),
+        ...(input.payment.payload.voucher.maxClaimableAmount !==
+        saved.plan.maximum
+          ? ["maxClaimableAmount"]
+          : []),
+      ];
+      if (differed.length)
+        rejectPayment(run, "PAYMENT_QUOTE_DETAILS", differed);
+    }
     const charges = atoms(run.charges) + atoms(saved.accepted.amount),
       deposits = atoms(run.deposits) + atoms(deposit);
     if (charges > atoms(chargeCap) || deposits > atoms(depositCap))

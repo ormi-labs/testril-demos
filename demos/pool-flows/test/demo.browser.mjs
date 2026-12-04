@@ -938,6 +938,48 @@ test("hosted failures retain a safe request reference without exposing arbitrary
   );
 });
 
+test("a rejected signed payment shows its reason and keeps payment-check guidance", async ({
+  page,
+}) => {
+  await installWallet(page);
+  const ref = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  await page.route("**/api/runs/**/step", async (route) => {
+    if (route.request().postDataJSON()?.payment) {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "secret provider payload",
+          code: "PAYMENT_QUOTE_EXPIRED",
+          ref,
+        }),
+      });
+    } else await route.continue();
+  });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  await page.locator('#payment-dialog [value="approve"]').click();
+  await expect(page.locator("#notice")).toContainText(
+    "The payment quote expired.",
+  );
+  await expect(page.locator("#notice")).toContainText(
+    "Check any submitted payment before another run.",
+  );
+  await expect(page.locator("#notice")).toContainText(ref);
+  await expect(page.locator("#notice")).not.toContainText(
+    "secret provider payload",
+  );
+  await expect(page.locator("#notice")).not.toContainText(
+    "The request could not finish.",
+  );
+});
+
 test("an old hourly pending purchase survives the daily UI upgrade without another signature", async ({
   page,
 }) => {
