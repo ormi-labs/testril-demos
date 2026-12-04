@@ -13,6 +13,16 @@ class Stop extends Error {
     this.code = code;
   }
 }
+const paymentRejectionMessages = {
+  PAYMENT_QUOTE_MISSING: "This payment does not match a stored quote.",
+  PAYMENT_QUOTE_ACTION_OR_PAGE:
+    "This payment is for a different action or page than the stored quote.",
+  PAYMENT_QUOTE_EXPIRED: "The payment quote expired.",
+  PAYMENT_QUOTE_DETAILS: "The payment details do not match the stored quote.",
+  PAYMENT_SIGNER:
+    "The payment was not signed by this run's wallet or temporary key.",
+};
+const paymentGuidance = "Check any submitted payment before another run.";
 // Testril refused a signed payment and settled nothing; the caller re-checks
 // the day before deciding whether to pay again.
 class Refused extends Error {}
@@ -340,7 +350,11 @@ export async function runComparison({
         ? error.message
         : !run.id
           ? "Could not check the day. No data purchases were submitted. Try another day or try again later."
-          : "The request could not finish. Check any submitted payment before another run.";
+          : `${
+              Object.hasOwn(paymentRejectionMessages, error?.code)
+                ? paymentRejectionMessages[error.code]
+                : "The request could not finish."
+            } ${paymentGuidance}`;
     if (typeof error?.ref === "string" && /^[a-f0-9-]{36}$/.test(error.ref)) {
       run.failureReference = error.ref;
       run.error += ` Reference: ${error.ref}.`;

@@ -1,7 +1,17 @@
 const failures = new WeakMap();
+export const paymentRejections = {
+  PAYMENT_QUOTE_MISSING: "This payment does not match a stored quote.",
+  PAYMENT_QUOTE_ACTION_OR_PAGE:
+    "This payment is for a different action or page than the stored quote.",
+  PAYMENT_QUOTE_EXPIRED: "The payment quote expired.",
+  PAYMENT_QUOTE_DETAILS: "The payment details do not match the stored quote.",
+  PAYMENT_SIGNER:
+    "The payment was not signed by this run's wallet or temporary key.",
+};
 export function failure(code, details = {}) {
   const messages = {
-    INVALID_REQUEST: "Choose a completed UTC day.",
+    INVALID_REQUEST: "This request is not valid.",
+    ...paymentRejections,
     PROVIDER_UNAVAILABLE: "The data provider could not complete this request.",
     PROVIDER_REFUSED: "The data provider refused this operation.",
     TESTRIL_BINDING_REJECTED: "Testril refused the report binding.",
