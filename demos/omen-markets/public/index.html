@@ -6,48 +6,50 @@
     <title>Omen Markets · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / Omen markets</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">GNOSIS · OMEN PREDICTION MARKETS</div>
-      <h1>What people bet on,<br />and how it was settled.</h1>
-      <p class="intro">
-        Omen markets traded in a 30-day window, the buys and sells on it, and
-        the Reality.eth answers that settle questions.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">UTC DAYS · GNOSIS</span
-          ><strong id="window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">MARKETS AND TRADES</span
-          ><strong>omen.market_list · omen.trade</strong>
-        </div>
-        <div>
-          <span class="label">FUNDING</span><strong>omen.liquidity</strong>
-        </div>
-        <div>
-          <span class="label">ANSWERS</span><strong>realitio.answer</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Omen Markets</h1>
+        <p class="subtitle">
+          Omen prediction markets, their trades and Reality.eth answers
+        </p>
       </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            omen.market_list · omen.trade · omen.liquidity · omen.market_state ·
+            realitio.answer
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -58,34 +60,27 @@
         <section class="results">
           <div class="section-heading">
             <h2>Trade volume per market</h2>
-            <span>the ten busiest markets, buys plus sells</span>
           </div>
           <div id="volume" class="flow"></div>
+          <details class="in-card">
+            <summary id="markets-summary"></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Market</th>
+                    <th>Creator</th>
+                    <th>Trades</th>
+                    <th>Volume</th>
+                  </tr>
+                </thead>
+                <tbody id="markets"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Markets</h2>
-            <span>ranked by trade volume</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Market</th>
-                  <th>Creator</th>
-                  <th>Trades</th>
-                  <th>Volume</th>
-                </tr>
-              </thead>
-              <tbody id="markets"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Settling answers</h2>
-            <span>the latest Reality.eth answer to each question</span>
-          </div>
+        <details class="method">
+          <summary id="answers-summary"></summary>
           <div class="table-wrap">
             <table>
               <thead>
@@ -99,15 +94,18 @@
               <tbody id="answers"></tbody>
             </table>
           </div>
-        </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="omen-markets-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
