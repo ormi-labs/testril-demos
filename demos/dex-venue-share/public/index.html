@@ -6,51 +6,50 @@
     <title>DEX Venue Share · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / DEX venue share</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">ETHEREUM · UNISWAP V2 / V3 / V4 · CURVE · FLUID</div>
-      <h1>Same pair,<br />five venues.</h1>
-      <p class="intro">
-        Each day's share of ETH volume across selected ETH/USDC pools of five
-        venues (four Uniswap v3 fee tiers, one pool each for the others), how
-        Uniswap v3 splits across fee tiers, and a two-pool comparison of Fluid
-        and Uniswap v3 in wstETH/ETH.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">UTC DAYS</span
-          ><strong id="window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTIONS</span
-          ><strong
-            >uniswap_v2 · uniswap_v3 · uniswap_v4 · curve · fluid_dex
-            .pool_volume</strong
-          >
-        </div>
-        <div>
-          <span class="label">MEASURE</span
-          ><strong>ETH side of each pool, paid in plus paid out</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">DEX Venue Share</h1>
+        <p class="subtitle">
+          ETH/USDC volume by venue: Uniswap v2, v3, v4, Curve and Fluid
+        </p>
       </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            uniswap_v2 · uniswap_v3 · uniswap_v4 · curve · fluid_dex
+            .pool_volume
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -61,63 +60,60 @@
         <section class="results">
           <div class="section-heading">
             <h2>ETH / USDC share by venue</h2>
-            <span>each bar is one UTC day, 100% of the selected pools</span>
           </div>
           <div id="chart-eth-usdc" class="chart"></div>
           <ul id="legend-eth-usdc" class="legend"></ul>
-        </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Uniswap v3 fee tiers</h2>
-            <span id="tier-note"></span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Fee tier</th>
-                  <th>Pool</th>
-                  <th>ETH volume</th>
-                  <th>Share of v3</th>
-                </tr>
-              </thead>
-              <tbody id="tiers"></tbody>
-            </table>
-          </div>
+          <details class="in-card">
+            <summary>Uniswap v3 fee tiers</summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fee tier</th>
+                    <th>Pool</th>
+                    <th>ETH volume</th>
+                    <th>Share of v3</th>
+                  </tr>
+                </thead>
+                <tbody id="tiers"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
         <section class="results">
           <div class="section-heading">
             <h2>wstETH / ETH share by venue</h2>
-            <span>Fluid against Uniswap v3's 0.01% pool</span>
           </div>
           <div id="chart-wsteth-eth" class="chart"></div>
           <ul id="legend-wsteth-eth" class="legend"></ul>
         </section>
-        <section class="method">
-          <h2>Reading notes</h2>
+        <details class="method">
+          <summary>Reading notes</summary>
           <ul>
             <li>
               Shares are of the selected pools, not of every pool a venue runs.
             </li>
             <li>
               The Curve series is all WETH volume of the TricryptoUSDC pool,
-              including WETH/WBTC exchanges, so its share is not ETH/USDC pair
-              volume.
+              including WETH/WBTC exchanges, so it is not ETH/USDC pair volume.
             </li>
             <li>
-              wstETH/ETH has two pools. Curve stETH/ETH is not deployed by the
-              Curve factory, so it cannot be bound here.
+              wstETH/ETH compares Fluid with Uniswap v3's 0.01% pool; Curve
+              stETH/ETH is not bound.
             </li>
           </ul>
-        </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="dex-venue-share-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
