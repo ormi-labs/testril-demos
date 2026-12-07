@@ -12,19 +12,21 @@ total; and each resolved condition lists both outcomes once and pays a
 denominator equal to the sum of its numerators.
 
 Every number on the page comes live from Testril when you press **Fetch from
-Testril**. The first fetch has Testril index the data; later fetches only read
+Testril**, paid from your own wallet. The first fetch has Testril index the data; later fetches only read
 what Testril already indexed.
 
 ## Prerequisites
 
 - Node.js 22.13 or later
-- A private key whose address holds Testril usage credits. The demo pays with
-  vouchers against those credits, so the wallet needs no USDC.
+- A browser wallet (EIP-1193, for example MetaMask) holding USDC on the network
+  Testril quotes (Base mainnet for `https://api.testril.si/mcp`)
 
-| Variable            | Purpose                                                    |
-| ------------------- | ---------------------------------------------------------- |
-| `TESTRIL_PAYER_KEY` | Hex private key that signs vouchers; required to fetch     |
-| `TESTRIL_MCP_URL`   | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| Variable          | Purpose                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `TESTRIL_MCP_URL` | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| `PORT`            | Local port; default `4180`                                 |
+
+Copy `.env.example` to `.env` to set them. The server holds no keys.
 
 ## Run
 
@@ -32,20 +34,48 @@ Working directory: `demos/polymarket-builders`
 
 ```sh
 npm ci
-export TESTRIL_PAYER_KEY=<hex private key>
 npm start
 ```
 
-Open http://127.0.0.1:4180 (set `PORT` to change it) and press **Fetch from
-Testril**. For each bind the server calls `bind`, asks `materialize` for the
-whole window (Testril charges only for what it has not indexed yet), follows the
-job, then `read`s the window. The page shows a bar per bind and overall from
-Testril's own job progress and the usage credits spent. Then it draws four
-headline numbers, a builder leaderboard (the top 8 and the rest summed), how
-the resolved conditions paid out, and four cross-checks. Nothing is saved: a restart starts empty and the next fetch reads
-again.
+Open http://127.0.0.1:4180, press **Connect wallet**, choose a deposit and
+press **Fetch from Testril**. The fetch runs in the page:
 
-Without `TESTRIL_PAYER_KEY` the button is disabled and the page says what to set.
+1. The page keeps a run key in `localStorage` for your wallet address. Your
+   wallet signs one USDC deposit into the x402 escrow channel whose
+   `payerAuthorizer` is that run key; the run key signs every voucher. A fetch
+   asks your wallet once. What is left stays in the channel for
+   the next fetch.
+2. For each bind the page calls `bind`, asks `materialize` for the whole window
+   (Testril charges only for blocks it has not indexed), follows the job, then
+   `read`s the window. Calls go through the server's `/mcp` relay, since
+   Testril answers no cross-origin requests.
+3. The page shows a bar per bind and overall from Testril's job progress
+   (`blocks_done` of `blocks_total`, `days_done` of `days_total`) and what was
+   paid. Then it draws four headline numbers, a builder leaderboard (the top 8 and the rest summed), how the resolved conditions paid out, and four cross-checks. **Download this run** saves the run as JSON.
+
+The windows follow the moment you press the button, so each new UTC day adds
+one day to index. A deposit smaller than a call's price is raised to that
+price, and your wallet asks again.
+
+## Failures
+
+`src/errors.mjs` exports `describeFailure(error)`, which answers `{code,
+details}` for this demo's failures and `undefined` for anything else. Wording is
+not an integration API.
+
+| Code                        | Meaning                                                           | Details                       |
+| --------------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| `TESTRIL_BINDING_REJECTED`  | Testril refused a bind                                            | `{functionSlug, reason}`      |
+| `PROVIDER_REFUSED`          | Testril refused `materialize`, `read` or `inspect`                | `{provider, operation, kind}` |
+| `PROVIDER_UNAVAILABLE`      | A Testril job failed or was cancelled                             | `{provider, operation}`       |
+| `PROVIDER_INVALID_RESPONSE` | A read named a next page; the fetch stops instead of showing part | `{provider, operation}`       |
+| `PAYMENT_UNCERTAIN`         | Testril still asked payment after the wallet paid                 | `{provider, operation}`       |
+
+`reason` is `invalid_params`, `function_not_found`, `unsupported_chain` or
+`unknown`; `provider` is `testril`; `kind` is Testril's own refusal kind. A
+`materialize` refused because another job took its blocks
+(`materialize_holes_taken`, or `payment_required` before that release) is asked
+again up to three times, then waits for that job or reads.
 
 ## Test
 
@@ -57,18 +87,8 @@ npm run lint
 npm run format:check
 ```
 
-`npm test` checks the cross-checks pass on the fixture and fail when a builder
-row is for another day, from an unnamed exchange, read twice, not a 32-byte
-code, a builder code on a version 1 exchange, or has a fee larger than its
-collateral; when a condition resolves outside the window, repeats or misses an
-outcome, pays nothing at all, or pays a denominator that is not the sum of its
-numerators; and when a leaderboard presents truncated volumes as the whole. It
-also checks that a builder's rows on several exchanges sum into one entry and
-the shaped headline, leaderboard and payout summary.
-`npm test` also fetches from a fake Testril: the fetch pays with the payer's
-vouchers, reports Testril's job progress and keeps every row.
-`npm run test:browser` presses the button against the fake Testril and waits
-for the report. The fixture lives in `test/` and is never shown on the page.
+`npm test` checks the cross-checks pass on the fixture and fail when a builder row is for another day, from an unnamed exchange, read twice, not a 32-byte code, a builder code on a version 1 exchange, or has a fee larger than its collateral; when a condition resolves outside the window, repeats or misses an outcome, pays nothing at all, or pays a denominator that is not the sum of its numerators; and when a leaderboard presents truncated volumes as the whole; that a builder's rows on several exchanges sum into one entry; the shaped headline, leaderboard and payout summary; that a fetch asks the wallet for one deposit and pays every call with the run key; that a refused `materialize` is asked again; that a read naming a next page stops the fetch; and that a press through the relay ends in the shaped report.
+`npm run test:browser` connects a fake wallet, presses the button against the fake Testril on desktop and mobile, and counts one wallet signature. The fixture lives in `test/`.
 
 ## Subjects and window
 
