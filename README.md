@@ -22,7 +22,7 @@ Preview Pool Flows on [desktop](docs/screenshots/pool-flows-desktop.png) and [mo
 
 ## Data demos
 
-Each of these opens with a **Fetch from Testril** button and no data. Pressing it has the demo's server bind, index and read its functions on Testril, paid from the usage credits of the key in `TESTRIL_PAYER_KEY`, while the page shows a progress bar per bind. Then it draws the report and its cross-check. Nothing is saved: a restart starts empty and the next fetch reads again. Without the key the button is disabled.
+Each of these opens with **Connect wallet** and **Fetch from Testril**. The page binds, indexes and reads its functions on Testril, paid from your browser wallet: the wallet signs one USDC deposit and a run key kept in the page signs every read against it. The page shows Testril's job progress and what was paid, then draws the report and its cross-check. The demo's server holds no keys; it serves the page and relays MCP calls to Testril.
 
 ### Morning brief
 
