@@ -11,6 +11,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
   background: var(--canvas);
@@ -20,62 +23,48 @@ body {
     Helvetica,
     sans-serif;
 }
-.measure {
+.wrap {
   max-width: 1192px;
   margin: auto;
   padding: 0 36px;
 }
 .masthead {
-  min-height: 88px;
+  min-height: 80px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
 }
-.masthead span,
-.label,
-.eyebrow {
+.identity {
+  color: var(--muted);
+  font-size: 12px;
+}
+.label {
+  display: block;
+  margin-bottom: 8px;
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.09em;
 }
-.eyebrow {
-  margin-top: 32px;
+.intro {
+  padding: 24px 0 28px;
 }
 h1 {
   font-weight: 400;
   font-size: 58px;
   line-height: 1.06;
   letter-spacing: -0.04em;
-  margin: 18px 0;
+  margin: 0 0 16px;
+}
+.intro > p.subtitle {
+  font-size: 26px;
+  color: var(--muted);
+  margin: 0;
 }
 h2 {
   font-size: 23px;
   font-weight: 400;
   margin: 0;
-}
-.intro {
-  font-size: 21px;
-  max-width: 720px;
-  color: var(--muted);
-  margin: 0 0 32px;
-}
-.scope {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  gap: 20px;
-}
-.scope strong {
-  font-size: 13px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.label {
-  display: block;
-  margin-bottom: 8px;
 }
 .metrics {
   display: grid;
@@ -106,17 +95,7 @@ h2 {
   justify-content: space-between;
   padding: 20px;
 }
-.section-heading span {
-  font-size: 13px;
-  color: var(--accent);
-}
-.charts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  padding: 0 20px 20px;
-}
-.flow {
+.chart {
   padding: 0 20px 20px;
 }
 svg {
@@ -127,7 +106,7 @@ svg {
 }
 svg text {
   font:
-    12px Arial,
+    16px Arial,
     Helvetica,
     sans-serif;
   fill: var(--muted);
@@ -135,31 +114,11 @@ svg text {
 svg .end {
   text-anchor: end;
 }
-svg .series-label {
-  fill: var(--ink);
-  font-size: 14px;
-}
 svg .axis {
   stroke: var(--line);
 }
-svg .line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-svg .band {
+svg .bar {
   fill: var(--accent);
-  opacity: 0.35;
-}
-svg .band.zero {
-  fill: var(--warning);
-  opacity: 0.5;
-}
-svg .node {
-  fill: var(--ink);
-}
-svg .node-label {
-  fill: var(--ink);
 }
 .table-wrap {
   overflow-x: auto;
@@ -203,37 +162,43 @@ th {
   color: var(--warning);
 }
 footer {
-  padding-top: 28px !important;
-  padding-bottom: 32px !important;
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
   color: var(--muted);
+  font-size: 12px;
+  padding-top: 18px !important;
+  padding-bottom: 24px !important;
 }
 a {
   color: var(--accent);
+  text-underline-offset: 3px;
+}
+.fetch input {
+  width: 7ch;
+  padding: 8px;
+  font: inherit;
 }
 @media (max-width: 700px) {
-  .measure {
+  .wrap {
     padding: 0 20px;
   }
   h1 {
     font-size: 40px;
   }
-  .intro {
-    font-size: 18px;
+  .intro > p.subtitle {
+    font-size: 20px;
   }
-  .scope,
   .metrics {
     grid-template-columns: 1fr 1fr;
   }
-  .charts {
-    grid-template-columns: 1fr;
+  .metrics strong {
+    font-size: 24px;
   }
   .section-heading {
     display: block;
   }
-}
-svg .bar {
-  fill: var(--accent);
 }
 .fetch {
   margin: 28px 0;
@@ -292,4 +257,29 @@ svg .bar {
     grid-template-columns: 1fr;
     gap: 2px;
   }
+}
+.date {
+  white-space: nowrap;
+}
+.report-window {
+  color: var(--muted);
+  margin: 0;
+  padding-bottom: 8px;
+}
+summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+#run-details {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.functions,
+.note {
+  color: var(--muted);
+  font-size: 13px;
+}
+details.in-card {
+  padding: 0 20px 20px;
 }

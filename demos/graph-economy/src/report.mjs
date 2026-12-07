@@ -216,7 +216,7 @@ function feesPerEpoch(fees) {
 
 const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-function windowDays(binds) {
+export function windowDays(binds) {
   const { window } = binds.find((bind) => bind.name === "indexing-rewards");
   return {
     first: utcDay(Date.parse(window.from_time)),
@@ -224,7 +224,7 @@ function windowDays(binds) {
   };
 }
 
-export function shape({ rows }, binds) {
+export function shape({ rows }) {
   const { "indexing-rewards": rewards, delegation, "query-fees": fees } = rows;
   const total = sum(rewards.map((row) => BigInt(row.amount)));
   const delegatorTotal = sum(
@@ -238,8 +238,6 @@ export function shape({ rows }, binds) {
   const feeTotal = sum(fees.map((row) => BigInt(row.total)));
   const epochs = feesPerEpoch(fees);
   return {
-    window: windowDays(binds),
-    epochs: { first: epochs[0].epoch, last: epochs.at(-1).epoch },
     rewards: formatGrt(total),
     delegatorShare: formatPercent(
       delegatorTotal,

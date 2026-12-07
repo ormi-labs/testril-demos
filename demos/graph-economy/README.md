@@ -7,19 +7,21 @@ epoch. The page proves its numbers: on every reward row indexer plus delegator
 rewards must equal the amount, and per-indexer rewards must add up to the totals.
 
 Every number on the page comes live from Testril when you press **Fetch from
-Testril**. The first fetch has Testril index the data; later fetches only read
+Testril**, paid from your own wallet. The first fetch has Testril index the data; later fetches only read
 what Testril already indexed.
 
 ## Prerequisites
 
 - Node.js 22.13 or later
-- A private key whose address holds Testril usage credits. The demo pays with
-  vouchers against those credits, so the wallet needs no USDC.
+- A browser wallet (EIP-1193, for example MetaMask) holding USDC on the network
+  Testril quotes (Base mainnet for `https://api.testril.si/mcp`)
 
-| Variable            | Purpose                                                    |
-| ------------------- | ---------------------------------------------------------- |
-| `TESTRIL_PAYER_KEY` | Hex private key that signs vouchers; required to fetch     |
-| `TESTRIL_MCP_URL`   | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| Variable          | Purpose                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `TESTRIL_MCP_URL` | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| `PORT`            | Local port; default `4180`                                 |
+
+Copy `.env.example` to `.env` to set them. The server holds no keys.
 
 ## Run
 
@@ -27,21 +29,47 @@ Working directory: `demos/graph-economy`
 
 ```sh
 npm ci
-export TESTRIL_PAYER_KEY=<hex private key>
 npm start
 ```
 
-Open http://127.0.0.1:4180 (set `PORT` to change it) and press **Fetch from
-Testril**. For each bind the server calls `bind`, asks `materialize` for the
-whole window (Testril charges only for what it has not indexed yet), follows the
-job, then `read`s the window. The page shows a bar per bind and overall from
-Testril's own job progress and the usage credits spent. Then it draws four
-headline numbers, query fees per epoch as bars, a table of the top 10 indexers
-by rewards with delegators' cut, delegation pool and delegator yield, and three
-cross-checks. Nothing is saved: a restart starts empty and the next fetch
-reads again.
+Open http://127.0.0.1:4180, press **Connect wallet**, choose a deposit and
+press **Fetch from Testril**. The fetch runs in the page:
 
-Without `TESTRIL_PAYER_KEY` the button is disabled and the page says what to set.
+1. The page keeps a run key in `localStorage` for your wallet address. Your
+   wallet signs one USDC deposit into the x402 escrow channel whose
+   `payerAuthorizer` is that run key; the run key signs every voucher. What is
+   left stays in the channel for the next fetch.
+2. For each bind the page calls `bind`, asks `materialize` for the whole window
+   (Testril charges only for what it has not indexed yet), follows the job, then
+   `read`s the window. Calls go through the server's `/mcp` relay, since
+   Testril answers no cross-origin requests.
+3. The page shows a bar per bind and overall from Testril's job progress and
+   what was paid. Then it draws four headline numbers, query fees per epoch as
+   bars, a table of the top 10 indexers by rewards with delegators' cut,
+   delegation pool and delegator yield, and the cross-check. **Download this
+   run** saves the run as JSON.
+
+The window follows the moment you press the button.
+
+## Failures
+
+`src/errors.mjs` exports `describeFailure(error)`, which answers `{code,
+details}` for this demo's failures and `undefined` for anything else. Wording is
+not an integration API.
+
+| Code                        | Meaning                                                           | Details                       |
+| --------------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| `TESTRIL_BINDING_REJECTED`  | Testril refused a bind                                            | `{functionSlug, reason}`      |
+| `PROVIDER_REFUSED`          | Testril refused `materialize`, `read` or `inspect`                | `{provider, operation, kind}` |
+| `PROVIDER_UNAVAILABLE`      | A Testril job failed or was cancelled                             | `{provider, operation}`       |
+| `PROVIDER_INVALID_RESPONSE` | A read named a next page; the fetch stops instead of showing part | `{provider, operation}`       |
+| `PAYMENT_UNCERTAIN`         | Testril still asked payment after the wallet paid                 | `{provider, operation}`       |
+
+`reason` is `invalid_params`, `function_not_found`, `unsupported_chain` or
+`unknown`; `provider` is `testril`; `kind` is Testril's own refusal kind. A
+`materialize` refused because another job took its blocks
+(`materialize_holes_taken`, or `payment_required` before that release) is asked
+again up to three times, then waits for that job or reads.
 
 ## Test
 
@@ -55,13 +83,15 @@ npm run format:check
 
 `npm test` checks the cross-check passes on the fixture and fails when an
 indexer share is in whole GRT instead of wei, when a reward log is counted
-twice, or when a delegator holds more shares than the pool; and that the
-shaped report ranks indexers, takes each pool from the last delegation row,
-credits a reward to the indexer its row names and subtracts undelegations.
-`npm test` also fetches from a fake Testril: the fetch pays with the payer's
-vouchers, reports Testril's job progress and keeps every row.
-`npm run test:browser` presses the button against the fake Testril and waits
-for the report. The fixture lives in `test/` and is never shown on the page.
+twice, or when a delegator holds more shares than the pool; that the shaped
+report ranks indexers, takes each pool from the last delegation row, credits a
+reward to the indexer its row names and subtracts undelegations; that a fetch
+asks the wallet for one deposit and pays every call with the run key; that a
+refused `materialize` is asked again; that a read naming a next page stops the
+fetch; and that a press through the relay ends in the shaped report.
+`npm run test:browser` connects a fake wallet, presses the button against the
+fake Testril on desktop and mobile, and counts one wallet signature. The
+fixture lives in `test/`.
 
 ## Subjects and window
 
