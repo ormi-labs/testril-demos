@@ -1,7 +1,10 @@
-import { setTimeout as delay } from "node:timers/promises";
+import { failure } from "./errors.mjs";
 import { succeeded } from "./testril.mjs";
 
 const hourMs = 3600000;
+const delay = (ms) => new Promise((done) => setTimeout(done, ms));
+const refusedWithFreshQuote = ["materialize_holes_taken", "payment_required"];
+const materializeTries = 3;
 const isoSecond = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
 export function readParts(window, read = {}) {
@@ -51,18 +54,51 @@ async function waitForJob(testril, jobId, progress, pollMs) {
     Object.assign(progress, jobProgress(job));
     if (job.state === "done") return;
     if (job.state === "failed" || job.state === "cancelled")
-      throw new Error(`Testril job ${jobId} ${job.state}.`);
+      throw failure("PROVIDER_UNAVAILABLE", {
+        provider: "testril",
+        operation: "job",
+      });
     await delay(pollMs);
   }
 }
 
-function jobToWaitFor(answer) {
-  if (answer.outcome === "success") return answer.job.job_id;
-  const next = answer.kind === "state" ? answer.remedy?.[0]?.call : undefined;
-  if (next?.tool === "read") return undefined;
-  if (next?.tool === "inspect" && next.arguments.job_id)
-    return next.arguments.job_id;
-  succeeded(answer, "materialize");
+async function prepare(testril, id, window, progress, pay, pollMs) {
+  for (let tries = 1; ; tries++) {
+    const prepared = await testril.call("materialize", {
+      bound_function_id: id,
+      ...window,
+    });
+    pay(prepared);
+    if (prepared.outcome === "success") {
+      progress.jobId = prepared.job.job_id;
+      return waitForJob(testril, progress.jobId, progress, pollMs);
+    }
+    if (refusedWithFreshQuote.includes(prepared.error)) {
+      if (tries < materializeTries) continue;
+      throw failure("PROVIDER_REFUSED", {
+        provider: "testril",
+        operation: "materialize",
+        kind: prepared.error,
+      });
+    }
+    const next =
+      prepared.kind === "state" ? prepared.remedy?.[0]?.call : undefined;
+    if (next?.tool === "read") return;
+    if (next?.tool !== "inspect" || !next.arguments.job_id)
+      succeeded(prepared, "materialize");
+    progress.jobId = next.arguments.job_id;
+    await waitForJob(testril, progress.jobId, progress, pollMs);
+  }
+}
+
+function completeRead(answer) {
+  succeeded(answer, "read");
+  if (answer.next_cursor)
+    throw failure("PROVIDER_INVALID_RESPONSE", {
+      provider: "testril",
+      operation: "read",
+    });
+  return answer;
 }
 
 const charge = (answer) =>
@@ -84,22 +120,11 @@ export async function fetchRows({ binds, testril, run, pollMs = 2000 }) {
         params: bind.params,
       }),
       "bind",
+      bind.function_slug,
     );
     progress.step = "indexing";
     progress.jobId = null;
-    for (let waiting = true; waiting;) {
-      const prepared = await testril.call("materialize", {
-        bound_function_id: id,
-        ...bind.window,
-      });
-      pay(prepared);
-      const jobId = jobToWaitFor(prepared);
-      if (jobId) {
-        progress.jobId = jobId;
-        await waitForJob(testril, jobId, progress, pollMs);
-      }
-      waiting = jobId !== undefined && prepared.outcome !== "success";
-    }
+    await prepare(testril, id, bind.window, progress, pay, pollMs);
     const parts = readParts(bind.window, bind.read);
     Object.assign(progress, {
       step: "reading",
@@ -110,9 +135,8 @@ export async function fetchRows({ binds, testril, run, pollMs = 2000 }) {
     rows[bind.name] = [];
     reads[bind.name] = [];
     for (const part of parts) {
-      const answer = succeeded(
+      const answer = completeRead(
         await testril.call("read", { bound_function_id: id, ...part }),
-        "read",
       );
       pay(answer);
       rows[bind.name].push(...answer.values);

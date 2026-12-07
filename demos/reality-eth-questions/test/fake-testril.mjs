@@ -103,22 +103,29 @@ function quote(amount, tool) {
   };
 }
 
+function refusedWithFreshQuote(amount, tool) {
+  return { ...quote(amount, tool), error: "materialize_holes_taken" };
+}
+
 export function fakeTestril({
-  payer,
   rows = defaultRows,
   indexed = [],
   busy = [],
+  holesTaken = [],
+  pagedReads = [],
 }) {
   const bound = new Map();
   const calls = [];
   const charges = [];
+  const payments = [];
+  const channels = new Map();
   const covered = new Set();
   const jobs = new Map();
   const polls = new Map();
   const served = new Set();
 
-  async function verify(payment, amount) {
-    const { voucher } = payment.payload;
+  async function pay(payment, amount) {
+    const { type, channelConfig, voucher, deposit } = payment.payload;
     const signer = await recoverTypedDataAddress({
       domain: voucherDomain,
       types: voucherTypes,
@@ -129,10 +136,32 @@ export function fakeTestril({
       },
       signature: voucher.signature,
     });
-    if (payment.payload.type !== "voucher" || signer !== payer)
-      throw new Error("The fake rejected the payment.");
-    if (BigInt(voucher.maxClaimableAmount) < BigInt(amount))
-      throw new Error("The fake rejected a voucher below the charge.");
+    if (signer !== channelConfig.payerAuthorizer)
+      throw new Error(
+        "The fake rejected a voucher not signed for its channel.",
+      );
+    const channel = channels.get(voucher.channelId) ?? {
+      balance: 0n,
+      charged: 0n,
+    };
+    if (type === "deposit") channel.balance += BigInt(deposit.amount);
+    if (BigInt(voucher.maxClaimableAmount) !== channel.charged + BigInt(amount))
+      throw new Error("The fake rejected a voucher off the charged total.");
+    if (channel.charged + BigInt(amount) > channel.balance)
+      throw new Error("The fake rejected a voucher above the balance.");
+    channel.charged += BigInt(amount);
+    channels.set(voucher.channelId, channel);
+    payments.push({ type, payer: channelConfig.payer, signer });
+    return {
+      success: true,
+      network,
+      payer: channelConfig.payer.toLowerCase(),
+      transaction: "",
+      extra: {
+        chargedAmount: String(amount),
+        channelState: { chargedCumulativeAmount: String(channel.charged) },
+      },
+    };
   }
 
   async function answer(tool, args, payment) {
@@ -211,7 +240,12 @@ export function fakeTestril({
         ? blocksIn(window) * materializeRate
         : readRate + blocksIn(window);
     if (!payment) return quote(amount, tool);
-    await verify(payment, amount);
+    if (tool === "materialize" && holesTaken.includes(bind.function_slug)) {
+      holesTaken.splice(holesTaken.indexOf(bind.function_slug), 1);
+      covered.add(key(id, window));
+      return refusedWithFreshQuote(amount, tool);
+    }
+    const settled = await pay(payment, amount);
     charges.push({ tool, amount });
     const receipt = {
       state: "paid",
@@ -220,13 +254,15 @@ export function fakeTestril({
     if (tool === "materialize") {
       const jobId = `job:${jobs.size + 1}`;
       jobs.set(jobId, { key: key(id, window), ...jobSize(bind, window) });
-      return { outcome: "success", job: { job_id: jobId }, receipt };
+      return { outcome: "success", job: { job_id: jobId }, receipt, settled };
     }
     return {
       outcome: "success",
       values: rows(bind, window),
       ...resolveWindow(window),
+      ...(pagedReads.includes(bind.function_slug) && { next_cursor: "page:2" }),
       receipt,
+      settled,
     };
   }
 
@@ -251,23 +287,16 @@ export function fakeTestril({
       };
     else {
       const { name, arguments: args, _meta } = input.params;
-      const value = await answer(name, args, _meta?.["x402/payment"]);
-      const paid = value.receipt !== undefined;
+      const { settled, ...value } = await answer(
+        name,
+        args,
+        _meta?.["x402/payment"],
+      );
       result = {
-        isError: value.error === "payment_required",
+        isError: value.x402Version !== undefined,
         structuredContent: value,
         content: [{ type: "text", text: JSON.stringify(value) }],
-        ...(paid && {
-          _meta: {
-            "x402/payment-response": {
-              success: true,
-              network,
-              payer: payer.toLowerCase(),
-              transaction: "",
-              extra: { chargedAmount: "0" },
-            },
-          },
-        }),
+        ...(settled && { _meta: { "x402/payment-response": settled } }),
       };
     }
     response.writeHead(200, { "Content-Type": "application/json" });
@@ -277,6 +306,7 @@ export function fakeTestril({
   return {
     calls,
     charges,
+    payments,
     async listen() {
       await new Promise((done) => server.listen(0, "127.0.0.1", done));
       return `http://127.0.0.1:${server.address().port}/mcp`;
