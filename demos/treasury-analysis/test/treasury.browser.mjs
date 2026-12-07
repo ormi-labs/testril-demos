@@ -1137,6 +1137,126 @@ test("Live Send modal follows overlapping progress and keeps a finished summary 
   await expect(page.locator("#transfer")).toBeDisabled();
 });
 
+test("Live Send modal completes every step when only a resumed invocation reported progress", async ({
+  page,
+}) => {
+  const state = liveProgressState("live-resumed-session");
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { defaultMode: "live", liveAvailable: true } }),
+  );
+  await page.route("**/api/sessions", (route) =>
+    route.fulfill({ status: 201, json: state }),
+  );
+  // A hosted Send resumed in a later Worker invocation: that invocation only
+  // confirmed the receipt and read with Testril.
+  await page.route("**/api/sessions/live-resumed-session/progress", (route) =>
+    route.fulfill({
+      json: {
+        revision: 0,
+        outcome: "success",
+        phases: {
+          rpc: { started: true, complete: true, elapsedMs: 100 },
+          testril: { started: true, complete: true, elapsedMs: 4200 },
+        },
+        steps: {
+          confirm: { active: 0, started: true, complete: true },
+          materialize: { active: 0, started: true, complete: true },
+          pay: { active: 0, started: true, complete: true },
+          read: { active: 0, started: true, complete: true },
+        },
+      },
+    }),
+  );
+  await page.route("**/api/sessions/live-resumed-session/transfer", (route) =>
+    route.fulfill({ json: { ...state, revision: 1 } }),
+  );
+  await page.reload();
+  await expect(page.locator("#balance-treasury")).toHaveText("20");
+  await page.locator("#transfer").click();
+  const modal = page.getByRole("dialog", { name: "Sending USDC" });
+  await expect(page.locator("#close-progress")).toBeVisible();
+  await expect(modal.locator(".progress-state")).toHaveText(
+    Array(6).fill("Complete"),
+  );
+});
+
+test("Live Send unlocks from the terminal job when its result response is lost", async ({
+  page,
+}) => {
+  test.setTimeout(45000);
+  const state = liveProgressState("live-lost-result-session");
+  let stateReads = 0;
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { defaultMode: "live", liveAvailable: true } }),
+  );
+  await page.route("**/api/sessions", (route) =>
+    route.fulfill({ status: 201, json: state }),
+  );
+  await page.route("**/api/sessions/live-lost-result-session", (route) => {
+    stateReads++;
+    return route.fulfill({
+      json: {
+        ...state,
+        revision: 2,
+        balanceRead: {
+          balances: { treasury: "19750000", a: "250000", b: "0" },
+          sources: {},
+        },
+      },
+    });
+  });
+  await page.route(
+    "**/api/sessions/live-lost-result-session/progress",
+    (route) =>
+      route.fulfill({ json: finishedProgress(0, "success", 100, 200) }),
+  );
+  // The result never arrives.
+  await page.route(
+    "**/api/sessions/live-lost-result-session/transfer",
+    () => {},
+  );
+  await page.reload();
+  await expect(page.locator("#balance-treasury")).toHaveText("20");
+  await page.locator("#transfer").click();
+  await expect(page.locator("#close-progress")).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(
+    page
+      .getByRole("dialog", { name: "Sending USDC" })
+      .locator(".progress-state"),
+  ).toHaveText(Array(6).fill("Complete"));
+  await expect(page.locator("#balance-treasury")).toHaveText("19.75");
+  expect(stateReads).toBeGreaterThanOrEqual(1);
+  await page.getByRole("button", { name: "Close transfer progress" }).click();
+  await expect(page.locator("#transfer")).toBeEnabled();
+});
+
+function liveProgressState(id) {
+  return {
+    ...publicState(createDemo()),
+    id,
+    mode: "live",
+    revision: 0,
+    mcpUrl: "https://dev.testril.ai/mcp",
+    chain: { id: 84532, name: "Base Sepolia" },
+    token: liveFixture.token,
+    wallets: liveFixture.wallets,
+    refreshNeeded: false,
+    balanceRead: {
+      balances: { treasury: "20000000", a: "0", b: "0" },
+      sources: {},
+    },
+    payment: {
+      spentRaw: "0",
+      depositedRaw: "0",
+      remainingRaw: "100000",
+      requestCount: 0,
+    },
+    receipts: [],
+  };
+}
+
 function finishedProgress(revision, outcome, chainMs, testrilMs) {
   const step = { active: 0, started: true, complete: true };
   return {

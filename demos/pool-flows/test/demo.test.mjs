@@ -1,0 +1,911 @@
+import { createServer } from "node:http";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createApp, fileStore } from "../src/server.mjs";
+import { createProviders, nansenRows } from "../src/providers.mjs";
+import { runComparison } from "../public/runner.js";
+import { signPayment } from "../public/payments.js";
+import {
+  batchedPayments,
+  fund,
+  loadSession,
+  newSession,
+  saveSession,
+  sessionWallet,
+  sweep,
+} from "../public/session.js";
+import { privateKeyToAccount } from "viem/accounts";
+import {
+  scope,
+  decimalAtoms,
+  compare,
+  compareCounterparties,
+  transferCount,
+  validateRows,
+  validateCounterparties,
+  summary,
+} from "../public/model.js";
+import { replay, verifyWindow } from "../public/verification.js";
+import { execute } from "../src/gateway.mjs";
+import { failure, describeFailure } from "../src/errors.mjs";
+import { account, peers, wallet, listen, close } from "./peers.mjs";
+
+async function fixture(t, options) {
+  const directory = await mkdtemp(join(tmpdir(), "pool-flows-"));
+  const p = await peers(options);
+  const store = fileStore(directory);
+  const write = store.save;
+  if (options?.failOnPending || options?.failAfterConfirmation)
+    store.save = async (run) => {
+      if (
+        (options.failOnPending && run.pending) ||
+        (options.failAfterConfirmation &&
+          run.operations.some((o) => o.confirmed))
+      )
+        throw failure("STATE_UNAVAILABLE");
+      await write(run);
+    };
+  const app = createApp({ providers: createProviders(p), store });
+  const base = await listen(app);
+  t.after(async () => {
+    await close(app);
+    await p.close();
+    await rm(directory, { recursive: true });
+  });
+  const request = async (path, body) => {
+    const r = await fetch(
+      `${base}/${path}`,
+      body
+        ? {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        : {},
+    );
+    const v = await r.json();
+    if (!r.ok) throw new Error(v.error);
+    return v;
+  };
+  return { ...p, base, store, request };
+}
+
+test("real HTTP/MCP adapters complete approvals, pagination, provenance and recording verification", async (t) => {
+  const f = await fixture(t);
+  let saved;
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: (r) => {
+      saved = structuredClone(r);
+    },
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done", run.error);
+  assert.equal(saved.pending, null);
+  assert.equal(run.providers.nansen.pages, 3);
+  assert.equal(run.providers.testril.rows.length, 292);
+  assert.equal(
+    compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
+    true,
+  );
+  assert.ok(
+    run.providers.testril.payments.some(
+      (p) => p.phase === "provenance" && p.amount === "17",
+    ),
+  );
+  assert.ok(run.providers.testril.payments.every((p) => p.confirmed));
+  assert.equal(
+    run.providers.testril.payments.reduce(
+      (n, p) => n + BigInt(p.depositAmount),
+      0n,
+    ),
+    10000n,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(run),
+    /signature|PAYMENT-SIGNATURE|channelConfig/,
+  );
+  const evidence = JSON.parse(
+    await readFile(
+      new URL("../verification/evidence/evidence.json", import.meta.url),
+    ),
+  );
+  const checked = await verifyWindow(
+    {
+      scope: run.scope,
+      rows: run.providers.testril.rows,
+      provenance: run.providers.testril.provenance,
+    },
+    replay(evidence),
+  );
+  assert.equal(checked.transfers, 292);
+  assert.equal(checked.counterparties.length, 93);
+});
+
+test("daily totals compare paginated summaries without buying either provider's ledger", async (t) => {
+  const f = await fixture(t, { counterpartyPageSize: 50 });
+  const run = await runComparison({
+    window: "2026-11-09",
+    method: "totals",
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done", run.error);
+  assert.equal(run.scope.function_slug, "erc20.wallet_counterparties");
+  const testril = run.providers.testril,
+    nansen = run.providers.nansen;
+  assert.equal(transferCount(testril.rows, "totals"), "292");
+  assert.equal(nansen.pages, 2);
+  assert.equal(
+    compareCounterparties(testril.rows, nansen.rows).amountsMatch,
+    true,
+  );
+  assert.equal(
+    f.calls.filter((r) => r.provider === "nansen" && r.name === "transactions")
+      .length,
+    0,
+  );
+  const binding = f.calls.find((r) => r.name === "bind");
+  assert.deepEqual(binding.args.params, {
+    swap: { wallet: run.scope.wallet, tokens: [run.scope.token] },
+    by: "day",
+  });
+  const reads = f.calls.filter((r) => r.name === "read");
+  assert.ok(
+    reads.every(
+      (r) => r.args.bound_function_id === run.scope.bound_function_id,
+    ),
+  );
+  assert.equal(
+    testril.provenance.sources[0].bound_function_id,
+    testril.sourceProvenance.bound_function_id,
+  );
+  assert.ok(
+    testril.payments.filter((p) => p.phase === "provenance").length === 2,
+  );
+  assert.doesNotMatch(JSON.stringify(run), /signature|channelConfig/);
+  const durable = await f.store.load(run.id);
+  assert.equal(durable.method, "totals");
+  await assert.rejects(
+    f.request(`api/runs/${run.id}/step`, {
+      action: "transactions",
+      page: 1,
+      id: crypto.randomUUID(),
+    }),
+  );
+});
+
+test("daily summaries stop on repeated counterparties and disclose unavailable token amounts", async (t) => {
+  for (const duplicate of [false, true]) {
+    const f = await fixture(t, {
+      counterpartyPageSize: 50,
+      duplicateCounterparty: duplicate,
+      missingTokenAmounts: true,
+    });
+    const run = await runComparison({
+      window: "2026-11-09",
+      method: "totals",
+      payer: account.address,
+      request: f.request,
+      approve: async () => true,
+      sign: (q) =>
+        signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+      persist: () => {},
+      sleep: async () => {},
+    });
+    assert.equal(run.status, duplicate ? "stopped" : "done", run.error);
+    if (!duplicate) {
+      const result = compareCounterparties(
+        run.providers.testril.rows,
+        run.providers.nansen.rows,
+      );
+      assert.equal(result.countsMatch, true);
+      assert.equal(result.amountsMatch, null);
+    }
+  }
+});
+
+test("a daily provenance reference to another source stops before Nansen and retains its confirmed purchase", async (t) => {
+  const f = await fixture(t, { invalidDailySource: true });
+  const run = await runComparison({
+    window: "2026-11-09",
+    method: "totals",
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(run.pending, null);
+  assert.equal(f.calls.filter((r) => r.provider === "nansen").length, 0);
+  const saved = await f.store.load(run.id);
+  assert.equal(saved.stopped, true);
+  assert.ok(
+    saved.operations.some((o) => o.action === "provenance" && o.confirmed),
+  );
+});
+
+test("PR 386 directions preserve event identity and self-transfers count once without moving amounts", () => {
+  const report = scope("day");
+  const peer = "0x1111111111111111111111111111111111111111";
+  const seed = {
+    token: report.token,
+    tx: `0x${"aa".repeat(32)}`,
+    block: report.from_block,
+    value: "7",
+  };
+  const rows = validateRows(
+    ["in", "out", "self"].map((direction, i) => ({
+      ...seed,
+      direction,
+      counterparty: direction === "self" ? report.wallet : peer,
+      log_index: String(i),
+    })),
+    report,
+    "testril",
+  );
+  const result = summary(rows);
+  assert.equal(result.transfers, 3);
+  assert.equal(result.incoming, "7");
+  assert.equal(result.outgoing, "7");
+  assert.equal(
+    result.counterparties.find((r) => r.address === report.wallet).incoming,
+    "0",
+  );
+  assert.throws(() =>
+    validateRows(
+      [{ ...seed, log_index: "1", direction: "self", counterparty: peer }],
+      report,
+      "testril",
+    ),
+  );
+  const valid = {
+    token: report.token,
+    day: "2026-11-10",
+    counterparty: peer,
+    transfers: "2",
+    received: "7",
+    sent: "7",
+  };
+  for (const bad of [
+    { ...valid, day: "2026-11-09" },
+    { ...valid, transfers: "0" },
+    { ...valid, sent: "-1" },
+    { ...valid, counterparty: report.wallet },
+  ])
+    assert.throws(() => validateCounterparties([bad], report));
+  assert.throws(() => validateCounterparties([valid, valid], report));
+});
+
+test("both recorded hours replay real source evidence and reject an edited amount", async () => {
+  const evidence = JSON.parse(
+    await readFile(
+      new URL("../verification/evidence/evidence.json", import.meta.url),
+    ),
+  );
+  for (const [h, count] of [
+    [12, 292],
+    [13, 503],
+  ]) {
+    const run = JSON.parse(
+      await readFile(new URL(`../recordings/hour-${h}.json`, import.meta.url)),
+    );
+    const input = {
+      scope: run.scope,
+      rows: run.providers.testril.rows,
+      provenance: run.providers.testril.provenance,
+    };
+    assert.equal(
+      (await verifyWindow(input, replay(evidence))).transfers,
+      count,
+    );
+    input.rows[0].value = (BigInt(input.rows[0].value) + 1n).toString();
+    await assert.rejects(
+      verifyWindow(input, replay(evidence)),
+      /Transfer differs/,
+    );
+  }
+});
+
+test("Nansen decimal parsing retains original digits and repeated transfer legs", () => {
+  assert.equal(decimalAtoms("9.000000000000001e9"), "9000000000000001");
+  assert.throws(() => decimalAtoms("0.0000001"), /six decimal/);
+  const tx = "0x" + "a".repeat(64),
+    to = "0x" + "b".repeat(40),
+    report = scope();
+  const text = `{"pagination":{"page":1,"per_page":100,"is_last_page":true},"data":[{"chain":"ethereum","block_timestamp":"2026-11-10T12:01:00","transaction_hash":"${tx}","tokens_sent":[{"token_address":"${report.token}","from_address":"${report.wallet}","to_address":"${to}","token_amount":-9000000000.000001},{"token_address":"${report.token}","from_address":"${report.wallet}","to_address":"${to}","token_amount":-9000000000.000001}],"tokens_received":[]}]}`;
+  const result = nansenRows(text, report);
+  assert.equal(result.rows.length, 2);
+  assert.equal(result.rows[0].value, "9000000000000001");
+  assert.equal(summary(result.rows).outgoing, "18000000000000002");
+});
+
+test("cancel and unusable browser storage prevent any signature submission", async (t) => {
+  for (const badStorage of [false, true]) {
+    const f = await fixture(t);
+    let signatures = 0;
+    const run = await runComparison({
+      window: 12,
+      payer: account.address,
+      request: f.request,
+      approve: async () => false,
+      sign: () => {
+        signatures++;
+      },
+      persist: () => {
+        if (badStorage) throw new Error("quota");
+      },
+    });
+    assert.notEqual(run.status, "done");
+    assert.equal(signatures, 0);
+    assert.equal(f.calls.filter((x) => x.paid).length, 0);
+  }
+});
+
+test("missing receipt stops with durable uncertainty and cannot buy another page", async (t) => {
+  const f = await fixture(t, { omitReceipt: true });
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.ok(run.pending);
+  const state = await f.store.load(run.id);
+  assert.equal(state.stopped, true);
+  assert.ok(state.pending);
+  await assert.rejects(
+    f.request(`api/runs/${run.id}/step`, {
+      action: "transactions",
+      page: 1,
+      id: crypto.randomUUID(),
+    }),
+  );
+  assert.equal(f.calls.filter((x) => x.paid).length, 1);
+});
+
+test("lost browser response retains evidence without automatically resubmitting", async (t) => {
+  const f = await fixture(t);
+  let lost = false;
+  const request = async (path, body) => {
+    const r = await f.request(path, body);
+    if (body?.payment && !lost) {
+      lost = true;
+      throw new Error("connection lost");
+    }
+    return r;
+  };
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(run.pending, null);
+  assert.equal(f.calls.filter((x) => x.paid).length, 1);
+  assert.equal(run.providers.testril.payments[0].confirmed, true);
+});
+
+test("wrong network, extra parameters and cross-origin requests cannot authorize a purchase", async (t) => {
+  const f = await fixture(t, { network: "eip155:84532" });
+  let signed = false;
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: () => {
+      signed = true;
+    },
+    persist: () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(signed, false);
+  const bad = await fetch(f.base + "/api/runs", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://elsewhere.invalid",
+    },
+    body: JSON.stringify({ payer: account.address, window: 12 }),
+  });
+  assert.equal(bad.status, 400);
+  await assert.rejects(
+    f.request("api/runs", {
+      payer: account.address,
+      window: 12,
+      sql: "anything",
+    }),
+  );
+});
+
+test("failure identity survives wording changes and rejects forged or hostile objects", () => {
+  const e = failure("PROVIDER_REFUSED", {
+    provider: "testril",
+    operation: "bind",
+  });
+  e.message = "A different explanation";
+  assert.equal(describeFailure(e).code, "PROVIDER_REFUSED");
+  assert.equal(describeFailure({ code: "PROVIDER_REFUSED" }), undefined);
+  assert.equal(
+    describeFailure(
+      new Proxy(
+        {},
+        {
+          get() {
+            throw new Error("private key");
+          },
+        },
+      ),
+    ),
+    undefined,
+  );
+});
+
+test("state failures before submission prevent spending; failures after confirmation preserve the prior intent", async (t) => {
+  for (const failOnPending of [true, false]) {
+    const f = await fixture(t, {
+      failOnPending,
+      failAfterConfirmation: !failOnPending,
+    });
+    const run = await runComparison({
+      window: 12,
+      payer: account.address,
+      request: f.request,
+      approve: async () => true,
+      sign: (q) =>
+        signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+      persist: () => {},
+    });
+    assert.equal(run.status, "stopped");
+    assert.equal(f.calls.filter((r) => r.paid).length, failOnPending ? 0 : 1);
+    const durable = await f.store.load(run.id);
+    assert.equal(Boolean(durable.pending), !failOnPending);
+  }
+});
+
+test("duplicate concurrent paid requests are not executed twice", async (t) => {
+  const f = await fixture(t);
+  const { id } = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+  });
+  const action = (name) =>
+    f.request(`api/runs/${id}/step`, { action: name, id: crypto.randomUUID() });
+  await action("bind");
+  const quote = await action("materialize");
+  const payment = await signPayment(
+    wallet(),
+    account.address,
+    quote.challenge,
+    quote.accepted,
+    quote.plan,
+  );
+  const body = { action: "materialize", id: crypto.randomUUID(), payment };
+  const replies = await Promise.allSettled([
+    f.request(`api/runs/${id}/step`, body),
+    f.request(`api/runs/${id}/step`, body),
+  ]);
+  assert.equal(replies.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(f.calls.filter((r) => r.paid).length, 1);
+});
+
+test("a real result mismatch is retained rather than forced into agreement", async (t) => {
+  const f = await fixture(t, { mismatch: true });
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done");
+  assert.equal(
+    compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
+    false,
+  );
+});
+
+test("Nansen redirects are returned without forwarding payment credentials to another endpoint", async (t) => {
+  let redirected = 0;
+  const destination = createServer((_req, res) => {
+    redirected++;
+    res.end("{}");
+  });
+  const destinationUrl = await listen(destination);
+  const source = createServer((_req, res) => {
+    res.writeHead(307, { Location: destinationUrl });
+    res.end();
+  });
+  const sourceUrl = await listen(source);
+  t.after(async () => {
+    await close(source);
+    await close(destination);
+  });
+  const result = await createProviders({ nansenUrl: sourceUrl }).nansen(12, 1, {
+    accepted: "test authorization",
+  });
+  assert.equal(result.status, 307);
+  assert.equal(redirected, 0);
+});
+
+test("an explicit MCP binding refusal retains its domain code and supported reason", async (t) => {
+  const f = await fixture(t, { bindingRefusal: true });
+  const { id } = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+  });
+  const response = await fetch(`${f.base}/api/runs/${id}/step`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "bind", id: crypto.randomUUID() }),
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "TESTRIL_BINDING_REJECTED");
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+});
+
+test("a full-day report passes both HTTP adapters and completes more than twenty paid pages", async (t) => {
+  const f = await fixture(t, { dailyTransactions: 6101 });
+  const run = await runComparison({
+    window: "day",
+    payer: account.address,
+    request: f.request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done", run.error);
+  assert.equal(run.scope.from_time, "2026-11-10T00:00:00Z");
+  assert.equal(run.scope.to_time, "2026-11-11T00:00:00Z");
+  assert.equal(run.scope.from_block, 26380784);
+  assert.equal(run.scope.to_block, 26387957);
+  assert.equal(run.providers.nansen.pages, 62);
+  assert.equal(run.providers.testril.rows.length, 6101);
+  assert.equal(
+    compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
+    true,
+  );
+  const reads = f.calls.filter(
+    (c) =>
+      c.provider === "testril" &&
+      ["read", "materialize", "provenance"].includes(c.name),
+  );
+  assert.ok(reads.length > 3);
+  assert.ok(
+    reads.every(
+      (c) =>
+        c.args.from_time === run.scope.from_time &&
+        c.args.to_time === run.scope.to_time,
+    ),
+  );
+  const pages = f.calls.filter((c) => c.provider === "nansen");
+  assert.ok(pages.length >= 62);
+  assert.ok(
+    pages.every(
+      (c) =>
+        c.body.date.from === run.scope.from_time &&
+        c.body.date.to === "2026-11-10T23:59:59Z",
+    ),
+  );
+  assert.equal(
+    run.providers.nansen.payments.reduce((n, p) => n + BigInt(p.amount), 0n),
+    620000n,
+  );
+});
+
+test("the previous hourly API cannot replay an old paid journal after the scope upgrade", async () => {
+  const old = { hour: 12, payer: account.address, operations: [] };
+  await assert.rejects(
+    execute(
+      old,
+      { action: "bind", id: crypto.randomUUID() },
+      {
+        providers: { testril: () => assert.fail("Old journal executed") },
+        persist: () => assert.fail("Old journal changed"),
+      },
+    ),
+    (error) => describeFailure(error)?.code === "RUN_STOPPED",
+  );
+  assert.deepEqual(old, { hour: 12, payer: account.address, operations: [] });
+});
+
+test("selected UTC days resolve different blocks and reach both paid data adapters unchanged", async (t) => {
+  const ranges = [];
+  for (const date of ["2026-11-09", "2026-11-10"]) {
+    const f = await fixture(t);
+    const run = await runComparison({
+      window: date,
+      payer: account.address,
+      request: f.request,
+      approve: async () => true,
+      sign: (q) =>
+        signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+      persist: () => {},
+      sleep: async () => {},
+    });
+    assert.equal(run.status, "done", run.error);
+    assert.equal(run.scope.window, date);
+    assert.equal(run.scope.from_time, `${date}T00:00:00Z`);
+    assert.equal(run.scope.to_block - run.scope.from_block, 7173);
+    assert.equal(run.providers.testril.rows.length, 292);
+    assert.equal(
+      compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
+      true,
+    );
+    assert.ok(
+      f.calls
+        .filter((c) => c.provider === "nansen")
+        .every(
+          (c) =>
+            c.body.date.from === run.scope.from_time &&
+            c.body.date.to === `${date}T23:59:59Z`,
+        ),
+    );
+    assert.ok(
+      f.calls
+        .filter((c) => c.provider === "testril" && c.name === "read")
+        .every(
+          (c) =>
+            c.args.from_time === run.scope.from_time &&
+            c.args.to_time === run.scope.to_time,
+        ),
+    );
+    assert.ok(f.rpcCalls.length > 3 && f.rpcCalls.length < 60);
+    const stored = await f.store.load(run.id);
+    const { bound_function_id, ...report } = run.scope;
+    assert.equal(bound_function_id, stored.bound);
+    assert.deepEqual(stored.report, report);
+    ranges.push(run.scope.from_block);
+  }
+  assert.equal(ranges[1] - ranges[0], 7173);
+});
+
+test("bad dates are rejected before any node lookup or purchase", async (t) => {
+  const f = await fixture(t);
+  for (const date of [
+    undefined,
+    null,
+    "2026-02-31",
+    "2099-01-01",
+    "2026-11-10T12:00:00Z",
+    "2010-01-01",
+  ]) {
+    const r = await fetch(`${f.base}/api/runs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ payer: account.address, window: date }),
+    });
+    assert.equal(r.status, 400);
+    assert.equal((await r.json()).code, "INVALID_REQUEST");
+  }
+  assert.equal(f.rpcCalls.length, 0);
+  assert.equal(f.calls.length, 0);
+});
+
+test("unavailable or wrong-network Ethereum nodes stop before signing or data purchases", async (t) => {
+  for (const options of [{ rpcFailure: true }, { rpcChain: "0x2105" }]) {
+    const f = await fixture(t, options);
+    let signatures = 0;
+    const run = await runComparison({
+      window: "2026-11-09",
+      payer: account.address,
+      request: f.request,
+      approve: () => assert.fail("Unexpected purchase approval"),
+      sign: () => {
+        signatures++;
+      },
+      persist: () => {},
+    });
+    assert.equal(run.status, "stopped");
+    assert.equal(run.pending, null);
+    assert.equal(run.id, null);
+    assert.match(run.error, /No data purchases were submitted/);
+    assert.doesNotMatch(JSON.stringify(run), /private node failure/);
+    assert.equal(signatures, 0);
+    assert.equal(f.calls.length, 0);
+    const response = await fetch(`${f.base}/api/runs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ payer: account.address, window: "2026-11-09" }),
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
+  }
+});
+
+const memory = () => {
+  const values = new Map();
+  return {
+    getItem: (k) => values.get(k) ?? null,
+    setItem: (k, v) => values.set(k, v),
+    removeItem: (k) => values.delete(k),
+  };
+};
+const funded = () =>
+  wallet({ balances: { [account.address.toLowerCase()]: 1000000n } });
+
+test("Nansen pages are paid from one funded temporary key and the rest is returned", async (t) => {
+  const f = await fixture(t, { dailyTransactions: 6101 });
+  const w = funded(),
+    storage = memory(),
+    saved = newSession(account.address);
+  const fundingAsks = [];
+  const approved = [];
+  const run = await runComparison({
+    window: "day",
+    payer: account.address,
+    request: f.request,
+    session: batchedPayments({
+      wallet: w,
+      saved,
+      sleep: async () => {},
+      remember: (value) => saveSession(value, storage),
+      confirmFunding: async (ask) => {
+        fundingAsks.push(ask);
+        return true;
+      },
+    }),
+    approve: async (q) => {
+      approved.push(q.provider);
+      return true;
+    },
+    sign: (q) =>
+      signPayment(w, account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "done", run.error);
+  assert.equal(run.providers.nansen.pages, 62);
+  // One funding approval covers 62 pages plus one spare; Nansen never reaches the wallet again.
+  assert.deepEqual(fundingAsks, [{ budget: 630000n, top: 630000n, calls: 63 }]);
+  assert.ok(!approved.includes("nansen"));
+  assert.equal(w.sent.length, 1);
+  assert.equal(f.nansenPayers.length, 62);
+  assert.ok(f.nansenPayers.every((p) => p === saved.address));
+  assert.ok(run.providers.nansen.payments.every((p) => p.via === "session"));
+  assert.equal(run.sessionPayer, saved.address);
+  assert.equal(
+    run.providers.nansen.payments.reduce((n, p) => n + BigInt(p.amount), 0n),
+    620000n,
+  );
+  w.balances[saved.address.toLowerCase()] -= 620000n; // what Nansen settled
+  assert.equal(w.balances[saved.address.toLowerCase()], 10000n);
+  assert.equal(await sweep(w, loadSession(storage), async () => {}), "10000");
+  assert.equal(w.balances[saved.address.toLowerCase()], 0n);
+  assert.equal(w.balances[account.address.toLowerCase()], 380000n);
+  assert.doesNotMatch(
+    JSON.stringify(run),
+    /signature|PAYMENT-SIGNATURE|channelConfig|privateKey/,
+  );
+});
+
+test("declining or failing the funding approval falls back to one wallet approval per Nansen page", async (t) => {
+  for (const mode of ["declined", "rejected"]) {
+    const f = await fixture(t);
+    const w = funded();
+    const failing = wallet({
+      balances: { [account.address.toLowerCase()]: 1000000n },
+      rejectSend: mode === "rejected",
+    });
+    const saved = newSession(account.address);
+    const approved = [];
+    const run = await runComparison({
+      window: 12,
+      payer: account.address,
+      request: f.request,
+      session: batchedPayments({
+        wallet: failing,
+        saved,
+        sleep: async () => {},
+        remember: () => {},
+        confirmFunding: async () => mode === "rejected",
+      }),
+      approve: async (q) => {
+        approved.push(q.provider);
+        return true;
+      },
+      sign: (q) =>
+        signPayment(w, account.address, q.challenge, q.accepted, q.plan),
+      persist: () => {},
+      sleep: async () => {},
+    });
+    assert.equal(run.status, "done", run.error);
+    assert.equal(approved.filter((p) => p === "nansen").length, 3, mode);
+    assert.ok(f.nansenPayers.every((p) => p === account.address));
+    assert.equal(failing.sent.length, 0);
+    assert.ok(run.providers.nansen.payments.every((p) => !p.via));
+  }
+});
+
+test("a temporary key signs only USDC authorizations and funding checks the on-chain result", async () => {
+  const saved = newSession(account.address);
+  const key = sessionWallet(wallet(), saved);
+  assert.deepEqual(await key.request({ method: "eth_accounts" }), [
+    saved.address,
+  ]);
+  await assert.rejects(async () =>
+    key.request({ method: "eth_sendTransaction", params: [{}] }),
+  );
+  await assert.rejects(async () =>
+    key.request({
+      method: "eth_signTypedData_v4",
+      params: [account.address, "{}"],
+    }),
+  );
+  const w = funded();
+  await fund(w, saved, "250000", async () => {});
+  assert.equal(w.balances[saved.address.toLowerCase()], 250000n);
+  assert.match(w.sent[0].data, /^0xa9059cbb/);
+  const lost = wallet({ rejectSend: true });
+  await assert.rejects(() => fund(lost, saved, "1", async () => {}));
+  assert.equal(await sweep(lost, newSession(account.address)), "0");
+});
+
+test("a payment from an address the run did not name is not forwarded to Nansen", async (t) => {
+  const f = await fixture(t);
+  const session = privateKeyToAccount(`0x${"0".repeat(62)}22`),
+    other = privateKeyToAccount(`0x${"0".repeat(62)}33`);
+  await assert.rejects(
+    f.request("api/runs", {
+      payer: account.address,
+      window: 12,
+      sessionPayer: "not an address",
+    }),
+  );
+  const { id } = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+    sessionPayer: session.address,
+  });
+  const body = { action: "transactions", id: crypto.randomUUID(), page: 1 };
+  const quote = await f.request(`api/runs/${id}/step`, body);
+  const sign = (who) =>
+    signPayment(
+      sessionWallet(wallet(), {
+        privateKey: `0x${"0".repeat(62)}${who === session ? "22" : "33"}`,
+      }),
+      who.address,
+      quote.challenge,
+      quote.accepted,
+      quote.plan,
+    );
+  await assert.rejects(
+    f.request(`api/runs/${id}/step`, { ...body, payment: await sign(other) }),
+  );
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+  const paid = await f.request(`api/runs/${id}/step`, {
+    ...body,
+    payment: await sign(session),
+  });
+  assert.equal(paid.payment.confirmed, true);
+});

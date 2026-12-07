@@ -1,3 +1,5 @@
+import { progressSteps, rpcSteps } from "../public/progress-steps.js";
+
 const keys = ["prepare", "broadcast", "confirm", "materialize", "pay", "read"];
 
 function category(name) {
@@ -19,7 +21,13 @@ function category(name) {
     return "pay";
 }
 
+// Wall-clock time with sub-millisecond precision, comparable across processes
+// and with the performance.now() durations in transfer-timing.mjs.
+const wallClock = () => performance.timeOrigin + performance.now();
+
 // Local activity only: no amounts, signatures, RPC responses, or paid reads.
+// Times are wall-clock so a Send resumed in a later process keeps its
+// original start.
 export function createTransferProgress(revision) {
   let outcome = "running";
   let resources = new Map();
@@ -28,12 +36,19 @@ export function createTransferProgress(revision) {
     keys.map((key) => [key, { active: 0, started: false, complete: false }]),
   );
   return {
+    // A resumed Send reports the RPC steps its journal shows as finished.
+    resume({ completed = [], startedAt } = {}) {
+      if (outcome !== "running") return;
+      for (const key of completed.filter((key) => rpcSteps.includes(key)))
+        Object.assign(steps[key], { started: true, complete: true });
+      if (Number.isFinite(startedAt)) phases.rpc.start = startedAt;
+    },
     async track(name, operation) {
       const key = category(name);
       const step = steps[key];
       if (!step || outcome !== "running") return operation();
-      const rpc = ["prepare", "broadcast", "confirm"].includes(key);
-      if (rpc) phases.rpc.start ??= performance.now();
+      const rpc = rpcSteps.includes(key);
+      if (rpc) phases.rpc.start ??= wallClock();
       step.started = true;
       step.active++;
       try {
@@ -60,16 +75,17 @@ export function createTransferProgress(revision) {
         steps[key].complete = [...resources.values()].every((r) => r[key]);
     },
     transferred() {
-      phases.rpc.end = performance.now();
+      phases.rpc.start ??= wallClock();
+      phases.rpc.end = wallClock();
       phases.rpc.complete = true;
     },
     refreshing() {
-      phases.testril.start = performance.now();
+      phases.testril.start = wallClock();
     },
     finish(result) {
       outcome = result;
       for (const phase of Object.values(phases)) {
-        if (phase.start !== undefined) phase.end ??= performance.now();
+        if (phase.start !== undefined) phase.end ??= wallClock();
       }
       phases.testril.complete = result === "success";
     },
@@ -86,11 +102,11 @@ export function createTransferProgress(revision) {
               elapsedMs:
                 phase.start === undefined
                   ? 0
-                  : (phase.end ?? performance.now()) - phase.start,
+                  : (phase.end ?? wallClock()) - phase.start,
             },
           ]),
         ),
-        steps: Object.fromEntries(keys.map((key) => [key, { ...steps[key] }])),
+        steps: progressSteps(steps, outcome),
       };
     },
   };

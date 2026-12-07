@@ -1,5 +1,7 @@
 # Three provider comparisons: trial and build plan
 
+**Status, 2 December 2026:** Pool Flows still shows Dune (MPP) and Allium columns, but both are marked N/A with a single footnote below the comparison rather than live results. Dune pay-per-call was removed from the Dune API in Dec 2026. Allium's agent host redirected instead of returning a payment request as of 2 Dec 2026. The live comparison remains Testril and Nansen. The November trial notes below are kept as a historical record.
+
 ## Current decision: 17 November
 
 Pool Flows will compare complete USDC transfer ledgers for the same full UTC day:
@@ -76,7 +78,7 @@ Nansen exposes numeric transfer amounts and lacks log indices in the inspected s
 
 Keep the three demos independently runnable and understandable:
 
-- `demos/wallet-statement/`: fixed report inputs, Nansen pagination, Testril scoped transfers, transaction-level statement and comparison.
+- `demos/pool-flows/`: fixed report inputs, Nansen pagination, Testril scoped transfers, transaction-level statement and comparison.
 - `demos/counterparty-flows/`: fixed report inputs, Nansen counterparties, Testril transfer aggregation and address-level flow comparison.
 - `demos/pool-volume/`: retain the existing recording and exact-arithmetic design, replace the unavailable Allium execution path with Dune, use named pools and current RFC 3339 Testril windows. Remove obsolete Allium execution branches from the finished Dune implementation.
 

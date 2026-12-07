@@ -32,3 +32,13 @@ export function parseUsdc(value) {
     BigInt(fraction.padEnd(6, "0"))
   ).toString();
 }
+
+export function canonicalUsdc(value) {
+  const raw = BigInt(parseUsdc(value));
+  const whole = (raw / 1000000n).toString();
+  const fraction = (raw % 1000000n)
+    .toString()
+    .padStart(6, "0")
+    .replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}

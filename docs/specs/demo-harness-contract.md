@@ -51,7 +51,7 @@ harness supplies durable storage and serialization, admission/rate controls,
 request references, and safe hosted failure translation. Never treat missing
 browser state or a lost HTTP response as proof that nothing was spent.
 
-The wallet-statement demo exposes saved payment status without another purchase.
+The Pool Flows demo exposes saved payment status without another purchase.
 It stops on unknown settlement and does not implement unattended provider
 reconciliation. Its hosting adapter must retain that isolation and evidence;
 visitors explicitly approve any new purchase after a known completed request.

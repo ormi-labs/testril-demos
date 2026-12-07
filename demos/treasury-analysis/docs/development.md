@@ -6,27 +6,28 @@ The server and CLI use ES modules, and the browser uses plain JavaScript and CSS
 
 ## Code map
 
-| File                                                                                                                 | Responsibility                                                               |
-| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [`src/server.mjs`](../src/server.mjs)                                                                                | Local HTTP entry point, static file allowlist, session routes, and shutdown. |
-| [`src/demo.mjs`](../src/demo.mjs)                                                                                    | Mock transfers, read charges, reset, and exports.                            |
-| [`src/mock-chain.mjs`](../src/mock-chain.mjs)                                                                        | Pure mock balance and transfer calculations.                                 |
-| [`src/mock-testril.mjs`](../src/mock-testril.mjs)                                                                    | Simulated reads and explicitly fictional evidence.                           |
-| [`src/live-config.mjs`](../src/live-config.mjs)                                                                      | Local signer validation, wallet addresses, and payment caps.                 |
-| [`src/live-demo.mjs`](../src/live-demo.mjs)                                                                          | Live session operations, recovery, snapshots, and evidence.                  |
-| [`src/live-chain.mjs`](../src/live-chain.mjs)                                                                        | RPC transaction signing, submission, and receipt verification.               |
-| [`src/live-testril.mjs`](../src/live-testril.mjs)                                                                    | MCP function binding, materialization, paid reads, and caching.              |
-| [`src/batch-payment.mjs`](../src/batch-payment.mjs)                                                                  | Quote validation and signing escrow deposits and cumulative vouchers.        |
-| [`src/live-journal.mjs`](../src/live-journal.mjs)                                                                    | Local session storage and process lock.                                      |
-| [`src/mcp.mjs`](../src/mcp.mjs)                                                                                      | MCP SDK connection and response handling.                                    |
-| [`src/transfer-progress.mjs`](../src/transfer-progress.mjs), [`src/transfer-timing.mjs`](../src/transfer-timing.mjs) | Operation progress and measured durations.                                   |
-| [`src/archive.mjs`](../src/archive.mjs)                                                                              | Run archives and temporary-file cleanup.                                     |
-| [`src/cli.mjs`](../src/cli.mjs), [`src/live-cli.mjs`](../src/live-cli.mjs)                                           | Mock samples, export replay, and deliberate live checks and smoke runs.      |
-| [`public/app.js`](../public/app.js)                                                                                  | Browser session, controls, histories, and provenance dialogs.                |
-| [`public/transfer-diagram.js`](../public/transfer-diagram.js)                                                        | Transfer diagram and selection.                                              |
-| [`public/amounts.js`](../public/amounts.js), [`public/replay.js`](../public/replay.js)                               | Pure amount and replay functions used by browser and Node.js.                |
-| [`fixtures/`](../fixtures/)                                                                                          | Mock balances and rates; live chain, token, and example public addresses.    |
-| [`test/`](../test/)                                                                                                  | Behavior tests, HTTP MCP peer, and desktop/mobile browser checks.            |
+| File                                                                                                                 | Responsibility                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`src/server.mjs`](../src/server.mjs)                                                                                | Local HTTP entry point, static file allowlist, session routes, and shutdown.        |
+| [`src/demo.mjs`](../src/demo.mjs)                                                                                    | Mock transfers, read charges, reset, and exports.                                   |
+| [`src/mock-chain.mjs`](../src/mock-chain.mjs)                                                                        | Pure mock balance and transfer calculations.                                        |
+| [`src/mock-testril.mjs`](../src/mock-testril.mjs)                                                                    | Simulated reads and explicitly fictional evidence.                                  |
+| [`src/live-config.mjs`](../src/live-config.mjs)                                                                      | Local signer validation, wallet addresses, and payment caps.                        |
+| [`src/live-demo.mjs`](../src/live-demo.mjs)                                                                          | Live session operations, recovery, snapshots, and evidence.                         |
+| [`src/live-chain.mjs`](../src/live-chain.mjs)                                                                        | RPC transaction signing, submission, and receipt verification.                      |
+| [`src/live-testril.mjs`](../src/live-testril.mjs)                                                                    | MCP function binding, materialization, paid reads, and caching.                     |
+| [`src/batch-payment.mjs`](../src/batch-payment.mjs)                                                                  | Quote validation and signing escrow deposits and cumulative vouchers.               |
+| [`src/live-journal.mjs`](../src/live-journal.mjs)                                                                    | Local session storage and process lock.                                             |
+| [`src/mcp.mjs`](../src/mcp.mjs)                                                                                      | MCP SDK connection and response handling.                                           |
+| [`src/transfer-progress.mjs`](../src/transfer-progress.mjs), [`src/transfer-timing.mjs`](../src/transfer-timing.mjs) | Operation progress and measured durations.                                          |
+| [`public/progress-steps.js`](../public/progress-steps.js)                                                            | One Send status model shared by server and browser; later steps imply earlier ones. |
+| [`src/archive.mjs`](../src/archive.mjs)                                                                              | Run archives and temporary-file cleanup.                                            |
+| [`src/cli.mjs`](../src/cli.mjs), [`src/live-cli.mjs`](../src/live-cli.mjs)                                           | Mock samples, export replay, and deliberate live checks and smoke runs.             |
+| [`public/app.js`](../public/app.js)                                                                                  | Browser session, controls, histories, and provenance dialogs.                       |
+| [`public/transfer-diagram.js`](../public/transfer-diagram.js)                                                        | Transfer diagram and selection.                                                     |
+| [`public/amounts.js`](../public/amounts.js), [`public/replay.js`](../public/replay.js)                               | Pure amount and replay functions used by browser and Node.js.                       |
+| [`fixtures/`](../fixtures/)                                                                                          | Mock balances and rates; live chain, token, and example public addresses.           |
+| [`test/`](../test/)                                                                                                  | Behavior tests, HTTP MCP peer, and desktop/mobile browser checks.                   |
 
 The server connects the mock or live engine to the browser. The live engine owns
 the session and connects the chain, Testril, and storage adapters. These adapters

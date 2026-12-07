@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pool Flows · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Pool Flows</h1>
+        <p class="subtitle">Compare USDC flows</p>
+      </section>
+      <div class="tabs" role="tablist" aria-label="Run mode">
+        <button
+          id="recorded"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="true"
+        >
+          Historical Run
+        </button>
+        <button
+          id="live"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Run with your Wallet
+        </button>
+      </div>
+      <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
+        <p id="recorded-scope" class="report-window" hidden>
+          <span id="report-window"></span>
+          <span class="pool"
+            >Pool:
+            <a
+              href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+              target="_blank"
+              rel="noopener"
+              >Uni V3 USDC/WETH ↗</a
+            ></span
+          >
+        </p>
+        <section id="live-controls" class="controls" hidden>
+          <div>
+            <div class="date-control">
+              <label for="report-date">Completed day (UTC)</label
+              ><input
+                id="report-date"
+                type="date"
+                min="2015-07-31"
+                aria-describedby="wallet-help"
+                required
+              />
+              <span class="pool"
+                >Pool:
+                <a
+                  href="https://etherscan.io/address/0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+                  target="_blank"
+                  rel="noopener"
+                  >Uni V3 USDC/WETH ↗</a
+                ></span
+              >
+            </div>
+            <p id="archived-window" class="report-window" hidden></p>
+            <p id="wallet-help">
+              Pay in USDC on Base. Approve each Testril purchase; fund Nansen’s
+              pages once.
+            </p>
+          </div>
+          <div class="actions">
+            <button id="connect">Connect wallet</button>
+          </div>
+        </section>
+        <p id="notice" class="notice" role="status" aria-live="polite">
+          Loading…
+        </p>
+        <div id="recovery" hidden>
+          <p>A previous purchase may have completed. Save this attempt.</p>
+          <button id="check-status" class="quiet">
+            Check saved payment status
+          </button>
+          <button id="download-pending" class="quiet">
+            Download pending attempt
+          </button>
+          <button id="discard-pending" class="quiet">
+            Discard this attempt
+          </button>
+        </div>
+        <div id="session-return" hidden>
+          <p id="session-note"></p>
+          <button id="return-session" class="quiet">
+            Return it to my wallet
+          </button>
+        </div>
+        <div class="methods">
+          <section class="method" aria-labelledby="transfers-title">
+            <div class="heading method-heading">
+              <h2 id="transfers-title">All transfers</h2>
+              <button id="run" data-run-method="transactions" hidden disabled>
+                Run all transfers
+              </button>
+            </div>
+            <div id="transfers-comparison" class="metrics"></div>
+            <div class="method-status">
+              <p id="summary-agreement" class="agreement"></p>
+              <p class="status" data-provider="testril"></p>
+              <p class="status" data-provider="nansen"></p>
+            </div>
+          </section>
+          <section class="method" aria-labelledby="totals-title">
+            <div class="heading method-heading">
+              <h2 id="totals-title">Daily totals</h2>
+              <button data-run-method="totals" hidden disabled>
+                Run daily totals
+              </button>
+            </div>
+            <div id="totals-comparison" class="metrics"></div>
+            <div class="method-status">
+              <p id="totals-summary-agreement" class="agreement"></p>
+              <p class="status" data-provider="testril"></p>
+              <p class="status" data-provider="nansen"></p>
+            </div>
+          </section>
+        </div>
+        <div
+          id="provider-footnotes"
+          class="provider-status-notes"
+          aria-label="Provider status notes"
+        ></div>
+        <section class="output" aria-labelledby="output-title">
+          <div class="heading output-heading">
+            <h2 id="output-title">Run details</h2>
+            <select id="comparison-method" aria-label="Method for run details">
+              <option value="transactions">All transfers</option>
+              <option value="totals">Daily totals</option>
+            </select>
+          </div>
+          <p class="output-counts">
+            <strong id="transfer-count">—</strong> transfers
+          </p>
+          <details id="ledger">
+            <summary id="ledger-title">Transfer ledger</summary>
+            <p id="agreement" role="status">Awaiting both results.</p>
+            <label class="ledger-choice" for="ledger-provider"
+              >Provider
+              <select id="ledger-provider">
+                <option value="testril">Testril</option>
+                <option value="nansen">Nansen</option>
+              </select></label
+            >
+            <div class="table-wrap">
+              <table>
+                <caption id="ledger-caption"></caption>
+                <thead id="ledger-head">
+                  <tr>
+                    <th>Transaction</th>
+                    <th>Direction</th>
+                    <th>Other address</th>
+                    <th>USDC</th>
+                  </tr>
+                </thead>
+                <tbody id="transfers"></tbody>
+              </table>
+            </div>
+          </details>
+          <button id="download" class="quiet" disabled>
+            Download this run
+          </button>
+          <details class="full-costs">
+            <summary>Full costs &amp; times</summary>
+            <div class="table-wrap">
+              <table class="breakdown">
+                <thead>
+                  <tr>
+                    <th rowspan="2" scope="col">Stage</th>
+                    <th colspan="2" scope="colgroup">Testril</th>
+                    <th colspan="2" scope="colgroup">Nansen</th>
+                    <th colspan="2" scope="colgroup">Dune (MPP)</th>
+                    <th colspan="2" scope="colgroup">Allium</th>
+                  </tr>
+                  <tr>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                    <th scope="col">Cost</th>
+                    <th class="time" scope="col">Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Data prep</th>
+                    <td id="testril-preparation-cost">—</td>
+                    <td id="testril-preparation-time" class="time">—</td>
+                    <td>Unknown</td>
+                    <td class="time">Unknown</td>
+                    <td id="dune-preparation-cost">N/A<sup>†</sup></td>
+                    <td id="dune-preparation-time" class="time">
+                      N/A<sup>†</sup>
+                    </td>
+                    <td id="allium-preparation-cost">N/A<sup>††</sup></td>
+                    <td id="allium-preparation-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Read</th>
+                    <td id="testril-query-cost">—</td>
+                    <td id="testril-query-time" class="time">—</td>
+                    <td id="nansen-query-cost">—</td>
+                    <td id="nansen-query-time" class="time">—</td>
+                    <td id="dune-query-cost">N/A<sup>†</sup></td>
+                    <td id="dune-query-time" class="time">N/A<sup>†</sup></td>
+                    <td id="allium-query-cost">N/A<sup>††</sup></td>
+                    <td id="allium-query-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Provenance
+                      <a
+                        class="why"
+                        href="https://testril.si/blog/why-provenance-matters/"
+                        target="_blank"
+                        rel="noreferrer"
+                        >Why it matters ↗</a
+                      >
+                    </th>
+                    <td id="testril-provenance-cost">—</td>
+                    <td id="testril-provenance-time" class="time">—</td>
+                    <td>N/A</td>
+                    <td class="time">N/A</td>
+                    <td id="dune-provenance-cost">N/A<sup>†</sup></td>
+                    <td id="dune-provenance-time" class="time">
+                      N/A<sup>†</sup>
+                    </td>
+                    <td id="allium-provenance-cost">N/A<sup>††</sup></td>
+                    <td id="allium-provenance-time" class="time">
+                      N/A<sup>††</sup>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p id="preparation-note" class="caption"></p>
+            <details class="payment-evidence">
+              <summary>Payment evidence</summary>
+              <div id="payment-evidence"></div>
+            </details>
+          </details>
+        </section>
+      </div>
+    </main>
+    <template id="comparison-metric">
+      <div class="metric">
+        <h3></h3>
+        <div data-provider="testril">
+          <div class="metric-value"><span>Testril</span><strong>—</strong></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable"></p>
+          </div>
+          <p class="relative"></p>
+        </div>
+        <div data-provider="nansen">
+          <div class="metric-value"><span>Nansen</span><strong>—</strong></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable"></p>
+          </div>
+          <p class="relative"></p>
+        </div>
+        <div data-provider="dune">
+          <div class="metric-value">
+            <span>Dune (MPP)</span><strong></strong>
+          </div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable">N/A<sup>†</sup></p>
+          </div>
+          <p class="relative"></p>
+        </div>
+        <div data-provider="allium">
+          <div class="metric-value"><span>Allium</span><strong></strong></div>
+          <div class="bar-slot">
+            <div class="bar-track" aria-hidden="true"><span></span></div>
+            <p class="unavailable">N/A<sup>††</sup></p>
+          </div>
+          <p class="relative"></p>
+        </div>
+      </div>
+    </template>
+    <footer class="wrap">
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+    <dialog id="payment-dialog" aria-labelledby="payment-title">
+      <form method="dialog">
+        <div class="eyebrow">YOUR WALLET · BASE MAINNET</div>
+        <h2 id="payment-title">Approve purchase</h2>
+        <p id="payment-summary"></p>
+        <p id="payment-recipient" class="address"></p>
+        <p id="deposit-note"></p>
+        <p id="payment-warning" hidden>
+          Your wallet may warn about a “high-risk approval”. This is a one-time
+          payment of an exact USDC amount to Nansen, not an allowance. Check the
+          recipient, amount and expiry.
+        </p>
+        <div class="actions">
+          <button value="cancel" class="quiet">Cancel run</button
+          ><button value="approve">Approve and sign</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

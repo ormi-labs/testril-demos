@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: demos/*/package-lock.json
+      - name: Install, lint, build, and test each demo
+        run: |
+          set -euo pipefail
+          for demo in treasury-analysis pool-flows pool-volume; do
+            echo "::group::$demo"
+            (
+              cd "demos/$demo"
+              npm ci
+              npm run lint
+              npm run format:check
+              npm run build --if-present
+              if [ -f public/build/app.js ]; then
+                test -s public/build/app.js
+              fi
+              npm test
+            )
+            echo "::endgroup::"
+          done

@@ -33,6 +33,7 @@ const staticFiles = new Set([
   "amounts.js",
   "replay.js",
   "transfer-diagram.js",
+  "progress-steps.js",
   "style.css",
   "assets/tokens.css",
   "assets/favicon.svg",
