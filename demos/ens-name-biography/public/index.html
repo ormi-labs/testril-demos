@@ -6,50 +6,50 @@
     <title>ENS Name Biography · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / ENS name biography</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">ETHEREUM · VITALIK.ETH AND NICK.ETH</div>
-      <h1>Who held the name,<br />and what it cost to keep.</h1>
-      <p class="intro">
-        Every owner, resolver and address change, and every renewal with its
-        cost, for two famous names since the ENS registry was deployed.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">REGISTRY EVENTS · UTC TIME</span
-          ><strong id="block-window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">ADDRESS RECORD · UTC MONTHS</span
-          ><strong id="month-window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTIONS</span
-          ><strong>ens.domain · ens.registration</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTIONS</span
-          ><strong>ens.address_record · ens.wrapped_domain</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">ENS Name Biography</h1>
+        <p class="subtitle">
+          Owners, resolvers, addresses and renewals of vitalik.eth and nick.eth
+        </p>
       </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            ens.domain · ens.registration · ens.address_record ·
+            ens.wrapped_domain
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -60,40 +60,36 @@
         <section class="results">
           <div class="section-heading">
             <h2>Timeline</h2>
-            <span
-              >one lane per name; renewal bars grow with cost; address months
-              are placed by interpolation</span
-            >
           </div>
           <div id="timeline-chart" class="flow"></div>
+          <details class="in-card">
+            <summary id="events-summary"></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>When</th>
+                    <th>Kind</th>
+                    <th>What happened</th>
+                  </tr>
+                </thead>
+                <tbody id="events"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Every change, in order</h2>
-            <span id="timeline-note"></span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>When</th>
-                  <th>Kind</th>
-                  <th>What happened</th>
-                </tr>
-              </thead>
-              <tbody id="events"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="ens-name-biography-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
