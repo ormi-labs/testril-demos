@@ -222,8 +222,6 @@ export function shape({ rows }, binds) {
   const windowDays = [...record.keys()];
   const latest = record.get(windowDays.at(-1));
   return {
-    window: { first: windowDays[0], last: windowDays.at(-1) },
-    latestDay: windowDays.at(-1),
     lidoTotal: compact(lidoTotalOf(latest), "ETH"),
     venues: [
       venue(
