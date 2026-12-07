@@ -6,46 +6,47 @@
     <title>Aerodrome Slipstream · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / Aerodrome Slipstream</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">BASE · AERODROME SLIPSTREAM</div>
-      <h1>Which concentrated-liquidity<br />pools trade the most.</h1>
-      <p class="intro">
-        Every pool the four Slipstream factories created, with its swaps and
-        volume per day for eight days, ranked by the USDC it traded.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">UTC DAYS</span
-          ><strong id="window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">SLIPSTREAM FACTORIES</span
-          ><strong id="factories">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTION</span
-          ><strong>uniswap_v3.pool_volume</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Aerodrome Slipstream</h1>
+        <p class="subtitle">
+          Which concentrated-liquidity pools trade the most on Base
+        </p>
       </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">uniswap_v3.pool_list · uniswap_v3.pool_volume</p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -56,58 +57,56 @@
         <section class="results">
           <div class="section-heading">
             <h2>USDC volume per day</h2>
-            <span
-              >the four leading pools, millions of dollars, each on its own
-              scale</span
-            >
           </div>
           <div id="chart" class="charts"></div>
         </section>
         <section class="results">
           <div class="section-heading">
-            <h2>Pools ranked by USDC volume</h2>
-            <span id="ranked-note"></span>
+            <h2>Pools</h2>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Pool</th>
-                  <th>Pair</th>
-                  <th>Swaps</th>
-                  <th>USDC volume</th>
-                </tr>
-              </thead>
-              <tbody id="pools"></tbody>
-            </table>
-          </div>
+          <details class="in-card">
+            <summary id="ranked-summary"></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Pool</th>
+                    <th>Pair</th>
+                    <th>Swaps</th>
+                    <th>USDC volume</th>
+                  </tr>
+                </thead>
+                <tbody id="pools"></tbody>
+              </table>
+            </div>
+          </details>
+          <details class="in-card">
+            <summary id="unranked-summary"></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Pool</th>
+                    <th>Swaps</th>
+                  </tr>
+                </thead>
+                <tbody id="unranked"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Pools without USDC, by swaps</h2>
-            <span id="unranked-note"></span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Pool</th>
-                  <th>Swaps</th>
-                </tr>
-              </thead>
-              <tbody id="unranked"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="aerodrome-slipstream-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>

@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { connectTestril, payerAccount } from "../src/testril.mjs";
+import { privateKeyToAccount } from "viem/accounts";
+import { describeFailure } from "../src/errors.mjs";
 import { fetchRows, newRun } from "../src/fetch.mjs";
 import { fakeTestril } from "./fake-testril.mjs";
-
-// Public deterministic test key. Never fund this account.
-const payerKey = `${"0".repeat(63)}1`;
+import { connectVisitor, runKey, visitorWallet } from "./visitor.mjs";
 
 const binds = [
   {
@@ -41,17 +40,13 @@ const binds = [
   },
 ];
 
-test("a fetch pays with the payer's vouchers, reports Testril's job progress and keeps every row", async () => {
+test("a fetch asks the wallet for one deposit, pays every call with the run key, reports job progress and keeps every row", async () => {
   const fake = fakeTestril({
-    payer: payerAccount(payerKey).address,
     indexed: ["erc20.token_supply"],
     busy: [{ function_slug: "ens.primary_name", job_id: "job:7" }],
   });
-  const testril = await connectTestril({
-    url: await fake.listen(),
-    payerKey,
-    name: "fetch-test",
-  });
+  const wallet = visitorWallet();
+  const testril = await connectVisitor(await fake.listen(), wallet);
   const run = newRun(binds);
   const seen = [];
   const watched = {
@@ -156,20 +151,24 @@ test("a fetch pays with the payer's vouchers, reports Testril's job progress and
     run.spentAtoms,
     String(750 * 120 + 320 + 320 + 170 + 20 + 31 * 7200 + 45),
   );
+  assert.deepEqual(wallet.signed, ["ReceiveWithAuthorization"]);
+  assert.deepEqual(
+    fake.payments.map((p) => [p.type, p.payer, p.signer]),
+    fake.charges.map((_, i) => [
+      i === 0 ? "deposit" : "voucher",
+      wallet.address,
+      privateKeyToAccount(runKey).address,
+    ]),
+  );
 });
 
 test("after another job's refusal the window is asked for again before reading", async () => {
   const fake = fakeTestril({
-    payer: payerAccount(payerKey).address,
     busy: [
       { function_slug: "ens.primary_name", job_id: "job:7", partial: true },
     ],
   });
-  const testril = await connectTestril({
-    url: await fake.listen(),
-    payerKey,
-    name: "fetch-test",
-  });
+  const testril = await connectVisitor(await fake.listen());
   const bind = { ...binds[2], window: { from_block: 100, to_block: 160 } };
   const run = newRun([bind]);
   let fetched;
@@ -195,12 +194,8 @@ test("after another job's refusal the window is asked for again before reading",
 });
 
 test("a window over a day-bound function must start and end on a UTC day start", async () => {
-  const fake = fakeTestril({ payer: payerAccount(payerKey).address });
-  const testril = await connectTestril({
-    url: await fake.listen(),
-    payerKey,
-    name: "fetch-test",
-  });
+  const fake = fakeTestril({});
+  const testril = await connectVisitor(await fake.listen());
   const bind = {
     ...binds[1],
     window: {
@@ -211,7 +206,59 @@ test("a window over a day-bound function must start and end on a UTC day start",
   try {
     await assert.rejects(
       fetchRows({ binds: [bind], testril, run: newRun([bind]), pollMs: 1 }),
-      /must start and end on a UTC day start/,
+      (error) =>
+        assert.deepEqual(describeFailure(error), {
+          code: "PROVIDER_REFUSED",
+          details: {
+            provider: "testril",
+            operation: "materialize",
+            kind: "invalid_params",
+          },
+        }) ?? true,
+    );
+  } finally {
+    await testril.close();
+    await fake.close();
+  }
+});
+
+test("a materialize refused because another visitor's job took its blocks is asked again, then read", async () => {
+  const fake = fakeTestril({ holesTaken: ["ens.primary_name"] });
+  const testril = await connectVisitor(await fake.listen());
+  const bind = { ...binds[2], window: { from_block: 100, to_block: 160 } };
+  const run = newRun([bind]);
+  let fetched;
+  try {
+    fetched = await fetchRows({ binds: [bind], testril, run, pollMs: 1 });
+  } finally {
+    await testril.close();
+    await fake.close();
+  }
+
+  assert.equal(fetched.rows["ens-vitalik"].length, 60);
+  assert.deepEqual(
+    fake.calls.filter((c) => c.tool === "materialize").map((c) => c.paid),
+    [false, true, false],
+  );
+  assert.deepEqual(
+    fake.charges.map((c) => [c.tool, c.amount]),
+    [["read", 20 + 60]],
+  );
+  assert.equal(run.spentAtoms, String(20 + 60));
+});
+
+test("a read that names a next page stops the fetch instead of showing part of the window", async () => {
+  const fake = fakeTestril({ pagedReads: ["ens.primary_name"] });
+  const testril = await connectVisitor(await fake.listen());
+  const bind = { ...binds[2], window: { from_block: 100, to_block: 160 } };
+  try {
+    await assert.rejects(
+      fetchRows({ binds: [bind], testril, run: newRun([bind]), pollMs: 1 }),
+      (error) =>
+        assert.deepEqual(describeFailure(error), {
+          code: "PROVIDER_INVALID_RESPONSE",
+          details: { provider: "testril", operation: "read" },
+        }) ?? true,
     );
   } finally {
     await testril.close();
