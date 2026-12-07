@@ -40,6 +40,8 @@ body {
   font-size: 12px;
 }
 .label {
+  display: block;
+  margin-bottom: 8px;
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.09em;
@@ -63,23 +65,6 @@ h2 {
   font-size: 23px;
   font-weight: 400;
   margin: 0;
-}
-.scope {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  gap: 20px;
-}
-.scope strong {
-  font-size: 13px;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-.label {
-  display: block;
-  margin-bottom: 8px;
 }
 .metrics {
   display: grid;
@@ -109,10 +94,6 @@ h2 {
   align-items: baseline;
   justify-content: space-between;
   padding: 20px;
-}
-.section-heading span {
-  font-size: 13px;
-  color: var(--accent);
 }
 .charts {
   display: grid;
@@ -232,10 +213,9 @@ a {
   h1 {
     font-size: 40px;
   }
-  .intro {
-    font-size: 18px;
+  .intro > p.subtitle {
+    font-size: 20px;
   }
-  .scope,
   .metrics {
     grid-template-columns: 1fr 1fr;
   }
@@ -303,4 +283,29 @@ a {
     grid-template-columns: 1fr;
     gap: 2px;
   }
+}
+.date {
+  white-space: nowrap;
+}
+.report-window {
+  color: var(--muted);
+  margin: 0;
+  padding-bottom: 8px;
+}
+summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+#run-details {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.functions,
+.note {
+  color: var(--muted);
+  font-size: 13px;
+}
+details.in-card {
+  padding: 0 20px 20px;
 }

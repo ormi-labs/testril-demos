@@ -1,4 +1,5 @@
 import { newPress, runPress } from "../src/press.mjs";
+import { supplyDays, transferDay } from "../src/report.mjs";
 import { connectTestril } from "../src/testril.mjs";
 import { channelStorage, connectWallet, runIdentity } from "../src/wallet.mjs";
 
@@ -166,28 +167,18 @@ function flowChart(pairs) {
 
 function render(report) {
   const view = report.view;
-  document.querySelector("#supply-window").textContent =
-    `${view.supplyDays.first} to ${view.supplyDays.last}`;
-  document.querySelector("#transfer-window").textContent =
-    `${view.transferDay}, 00:00 to 24:00 UTC`;
   document
     .querySelector("#headline")
     .replaceChildren(
       ...view.tokens.map((t) =>
         metric(`${t.symbol} SUPPLY`, t.latest, `${t.change} over the month`),
       ),
-      metric(`USDC MINTED · ${view.transferDay}`, view.minted),
-      metric(
-        `USDC BURNED · ${view.transferDay}`,
-        view.burned,
-        `net ${view.net}`,
-      ),
+      metric("USDC MINTED", view.minted),
+      metric("USDC BURNED", view.burned, `net ${view.net}`),
     );
   document
     .querySelector("#supply-chart")
     .replaceChildren(...view.tokens.map(lineChart));
-  document.querySelector("#flow-note").textContent =
-    `the ${flowPairs} largest flows into or out of the named addresses on ${view.transferDay}; mints and burns use the zero address`;
   document.querySelector("#flow").replaceChildren(flowChart(view.pairs));
   document.querySelector("#pairs").replaceChildren(
     ...view.pairs.map((pair) => {
@@ -200,12 +191,17 @@ function render(report) {
       return row;
     }),
   );
-  const checks = document.querySelector("#checks");
-  checks.replaceChildren(
-    ...(report.checks.ok
-      ? report.checks.passed.map((text) => element("li", `✓ ${text}`))
-      : [element("li", `✗ ${report.checks.error}`, "failed")]),
-  );
+  document.querySelector("#checks-summary").textContent = report.checks.ok
+    ? `✓ Cross-check passed (${report.checks.passed.length})`
+    : "✗ Cross-check failed";
+  document.querySelector("#cross-check").open = !report.checks.ok;
+  document
+    .querySelector("#checks")
+    .replaceChildren(
+      ...(report.checks.ok
+        ? report.checks.passed.map((text) => element("li", `✓ ${text}`))
+        : [element("li", `✗ ${report.checks.error}`, "failed")]),
+    );
 }
 
 const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
@@ -249,8 +245,7 @@ function renderBinds(binds) {
 function renderRun(run) {
   const status = document.querySelector("#fetch-status");
   const overall = document.querySelector("#fetch-overall");
-  const list = document.querySelector("#fetch-binds");
-  overall.hidden = list.hidden = false;
+  overall.hidden = document.querySelector("#run-details").hidden = false;
   status.classList.toggle("failed", run.state === "failed");
   const fractions = run.binds.map(bindFraction);
   overall.value = fractions.reduce((a, b) => a + b, 0) / fractions.length;
@@ -275,6 +270,24 @@ function offerExport(run) {
   );
   link.hidden = false;
 }
+
+function renderWindow(binds) {
+  const days = supplyDays(binds);
+  const date = (day) => element("span", day, "date");
+  document
+    .querySelector("#report-window")
+    .replaceChildren(
+      "Supply ",
+      date(days[0]),
+      " to ",
+      date(days.at(-1)),
+      " · Flows ",
+      date(transferDay(binds)),
+      " (UTC)",
+    );
+}
+
+renderWindow(newPress(Date.now()).binds);
 
 const depositAtoms = () =>
   BigInt(Math.round(Number(document.querySelector("#deposit").value) * 1e6));
@@ -305,6 +318,7 @@ document.querySelector("#fetch").addEventListener("click", async () => {
   button.disabled = true;
   button.textContent = "Fetching…";
   const { binds, run } = newPress(Date.now());
+  renderWindow(binds);
   const { runKey, salt } = runIdentity(localStorage, wallet.address);
   const shown = setInterval(() => renderRun(run), 250);
   await runPress({
