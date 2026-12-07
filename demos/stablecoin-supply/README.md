@@ -8,21 +8,23 @@ two named addresses that moved USDC to each other must report the same amounts
 from both ends.
 
 Every number on the page comes live from Testril when you press **Fetch from
-Testril**. The first fetch has Testril index the data; later fetches only read
-what Testril already indexed.
+Testril**, paid from your own wallet. The first fetch of a new day has Testril
+index it; later fetches only read what Testril already indexed.
 
 ![Desktop screenshot](docs/screenshot-desktop.png)
 
 ## Prerequisites
 
 - Node.js 22.13 or later
-- A private key whose address holds Testril usage credits. The demo pays with
-  vouchers against those credits, so the wallet needs no USDC.
+- A browser wallet (EIP-1193, for example MetaMask) holding USDC on the network
+  Testril quotes (Base mainnet for `https://api.testril.si/mcp`)
 
-| Variable            | Purpose                                                    |
-| ------------------- | ---------------------------------------------------------- |
-| `TESTRIL_PAYER_KEY` | Hex private key that signs vouchers; required to fetch     |
-| `TESTRIL_MCP_URL`   | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| Variable          | Purpose                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `TESTRIL_MCP_URL` | Testril MCP endpoint; default `https://api.testril.si/mcp` |
+| `PORT`            | Local port; default `4180`                                 |
+
+Copy `.env.example` to `.env` to set them. The server holds no keys.
 
 ## Run
 
@@ -30,25 +32,52 @@ Working directory: `demos/stablecoin-supply`
 
 ```sh
 npm ci
-export TESTRIL_PAYER_KEY=<hex private key>
 npm start
 ```
 
-Open http://127.0.0.1:4180 (set `PORT` to change it) and press **Fetch from
-Testril**. For each bind the server calls `bind`, asks `materialize` for the
-whole window (Testril charges only for blocks it has not indexed yet), follows
-the job, then `read`s the window. The page shows a bar per bind and overall from
-Testril's own job progress (`blocks_done` of `blocks_total`, `days_done` of
-`days_total`) and the usage credits spent. Then it draws four headline numbers,
-supply per day for USDT and USDC, a flow of the ten largest USDC flows of the
-named addresses, a table of the top 20, and the cross-checks. The windows follow
-the moment you press the button, so each new UTC day adds one day to index.
-Against production, a fetch is 314 reads and about 32,000 rows, most of them
-the 312 hourly reads of the named addresses; one that indexed a new day took
-232 seconds and $13.26. Nothing is saved: a restart starts empty and the next fetch reads
-again.
+Open http://127.0.0.1:4180, press **Connect wallet**, choose a deposit and
+press **Fetch from Testril**. The fetch runs in the page:
 
-Without `TESTRIL_PAYER_KEY` the button is disabled and the page says what to set.
+1. The page keeps a run key in `localStorage` for your wallet address. Your
+   wallet signs one USDC deposit into the x402 escrow channel whose
+   `payerAuthorizer` is that run key; the run key signs every voucher. A fetch
+   of 314 reads asks your wallet once. What is left stays in the channel for
+   the next fetch.
+2. For each bind the page calls `bind`, asks `materialize` for the whole window
+   (Testril charges only for blocks it has not indexed), follows the job, then
+   `read`s the window. Calls go through the server's `/mcp` relay, since
+   Testril answers no cross-origin requests.
+3. The page shows a bar per bind and overall from Testril's job progress
+   (`blocks_done` of `blocks_total`, `days_done` of `days_total`) and what was
+   paid. Then it draws four headline numbers, supply per day for USDT and USDC,
+   the ten largest USDC flows of the named addresses, a table of the top 20,
+   and the cross-checks. **Download this run** saves the run as JSON.
+
+The windows follow the moment you press the button, so each new UTC day adds
+one day to index. Against production a fetch is 314 reads and about 32,000
+rows; one that indexed a new day took 232 seconds and $13.26, one that only
+read cost about $0.14. A deposit smaller than a call's price is raised to that
+price, and your wallet asks again.
+
+## Failures
+
+`src/errors.mjs` exports `describeFailure(error)`, which answers `{code,
+details}` for this demo's failures and `undefined` for anything else. Wording is
+not an integration API.
+
+| Code                        | Meaning                                                           | Details                       |
+| --------------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| `TESTRIL_BINDING_REJECTED`  | Testril refused a bind                                            | `{functionSlug, reason}`      |
+| `PROVIDER_REFUSED`          | Testril refused `materialize`, `read` or `inspect`                | `{provider, operation, kind}` |
+| `PROVIDER_UNAVAILABLE`      | A Testril job failed or was cancelled                             | `{provider, operation}`       |
+| `PROVIDER_INVALID_RESPONSE` | A read named a next page; the fetch stops instead of showing part | `{provider, operation}`       |
+| `PAYMENT_UNCERTAIN`         | Testril still asked payment after the wallet paid                 | `{provider, operation}`       |
+
+`reason` is `invalid_params`, `function_not_found`, `unsupported_chain` or
+`unknown`; `provider` is `testril`; `kind` is Testril's own refusal kind. A
+`materialize` refused because another job took its blocks
+(`materialize_holes_taken`, or `payment_required` before that release) is asked
+again up to three times, then waits for that job or reads.
 
 ## Test
 
@@ -63,11 +92,12 @@ npm run format:check
 `npm test` checks the cross-checks pass on the fixture and fail when a burn is
 read as a mint, when supply is in whole dollars instead of raw units, when a day
 is missing, or when two named addresses disagree on the USDC between them; that
-a flow sums every hour of the day; that a fetch pays a fake Testril with the payer's
-vouchers, reports its job progress and keeps every row; and that the server's
-fetch ends in the shaped report. `npm run test:browser` presses the button
-against the fake Testril and waits for the report. The fixture lives in `test/`
-and is never shown on the page.
+a fetch asks the wallet for one deposit and pays every call with the run key;
+that a refused `materialize` is asked again; that a read naming a next page
+stops the fetch; and that a press through the relay ends in the shaped report.
+`npm run test:browser` connects a fake wallet, presses the button against the
+fake Testril on desktop and mobile, and counts one wallet signature. The
+fixture lives in `test/`.
 
 ## Subjects and window
 

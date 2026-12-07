@@ -6,25 +6,20 @@
     <title>Stablecoin Supply · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / Stablecoin supply</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">ETHEREUM · USDT AND USDC</div>
-      <h1>Where the dollars came from,<br />and where they went.</h1>
-      <p class="intro">
-        Total supply per day for a month, then one day of USDC: what was minted,
-        what was burned, and where thirteen well-known addresses moved it.
-      </p>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Stablecoin Supply</h1>
+        <p class="subtitle">USDT and USDC supply, mints, burns and flows</p>
+      </section>
       <section class="scope" aria-label="Report scope">
         <div>
           <span class="label">SUPPLY · UTC DAYS</span
@@ -45,8 +40,21 @@
       </section>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
         <ol id="fetch-binds" class="fetch-binds" hidden></ol>
@@ -98,8 +106,11 @@
         </section>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="stablecoin-supply-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
