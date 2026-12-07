@@ -1,90 +1,78 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { bindsAt, check, shape } from "./report.mjs";
-import { fetchRows, newRun } from "./fetch.mjs";
-import { connectTestril } from "./testril.mjs";
+import { Readable } from "node:stream";
+import { pathToFileURL } from "node:url";
+import { csp } from "./security.mjs";
 
-const demo = "dao-treasuries";
-const defaultUrl = "https://api.testril.si/mcp";
-const publicDir = fileURLToPath(new URL("../public", import.meta.url));
-const types = {
-  ".html": "text/html",
-  ".css": "text/css",
-  ".js": "text/javascript",
-  ".svg": "image/svg+xml",
+const defaultTestrilUrl = "https://api.testril.si/mcp";
+const publicDir = new URL("../public/", import.meta.url);
+const files = {
+  "/": ["index.html", "text/html"],
+  "/style.css": ["style.css", "text/css"],
+  "/build/app.js": ["build/app.js", "text/javascript"],
+  "/source.zip": ["source.zip", "application/zip"],
+  "/assets/favicon.svg": ["assets/favicon.svg", "image/svg+xml"],
+  "/assets/wordmark.svg": ["assets/wordmark.svg", "image/svg+xml"],
 };
+const relayedRequestHeaders = [
+  "content-type",
+  "accept",
+  "mcp-session-id",
+  "mcp-protocol-version",
+  "last-event-id",
+];
+const relayedAnswerHeaders = ["content-type", "mcp-session-id"];
 
-export function report(fetched, binds) {
-  let checks;
-  try {
-    checks = { ok: true, passed: check(fetched, binds) };
-  } catch (error) {
-    checks = { ok: false, error: error.message };
-  }
-  return { view: shape(fetched, binds), checks };
+async function relay(request, response, testrilUrl) {
+  const headers = {};
+  for (const name of relayedRequestHeaders)
+    if (request.headers[name]) headers[name] = request.headers[name];
+  const hasBody = request.method === "POST";
+  const answer = await fetch(testrilUrl, {
+    method: request.method,
+    headers,
+    ...(hasBody && { body: Readable.toWeb(request), duplex: "half" }),
+  });
+  const answerHeaders = {};
+  for (const name of relayedAnswerHeaders)
+    if (answer.headers.has(name))
+      answerHeaders[name] = answer.headers.get(name);
+  response.writeHead(answer.status, answerHeaders);
+  if (answer.body) Readable.fromWeb(answer.body).pipe(response);
+  else response.end();
 }
 
 export function createApp({
-  url = process.env.TESTRIL_MCP_URL ?? defaultUrl,
-  payerKey = process.env.TESTRIL_PAYER_KEY,
-  pollMs,
-  now = Date.now,
+  testrilUrl = process.env.TESTRIL_MCP_URL ?? defaultTestrilUrl,
 } = {}) {
-  let run = { state: payerKey ? "idle" : "unconfigured" };
-
-  async function start() {
-    const binds = bindsAt(now());
-    run = newRun(binds);
-    const current = run;
-    let testril;
-    try {
-      testril = await connectTestril({ url, payerKey, name: demo });
-      const fetched = await fetchRows({ binds, testril, run: current, pollMs });
-      current.report = report(fetched, binds);
-      current.state = "done";
-    } catch (error) {
-      current.error = error.message;
-      current.state = "failed";
-    } finally {
-      current.finishedAt = new Date().toISOString();
-      await testril?.close().catch(() => {});
-    }
-  }
-
   return createServer(async (request, response) => {
+    if (!/^127\.0\.0\.1:\d+$/.test(request.headers.host ?? "")) {
+      response.writeHead(403);
+      return response.end("Use 127.0.0.1.");
+    }
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "no-referrer");
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader(
-      "Content-Security-Policy",
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-    );
-    const send = (status, type, body) => {
-      response.writeHead(status, { "Content-Type": type });
-      response.end(body);
-    };
-    const json = (status, value) =>
-      send(status, "application/json", JSON.stringify(value));
+    response.setHeader("Content-Security-Policy", csp);
     const { pathname } = new URL(request.url, "http://127.0.0.1");
     try {
-      if (pathname === "/api/run") {
-        if (request.method === "GET") return json(200, run);
-        if (request.method !== "POST") return send(405, "text/plain", "");
-        if (run.state === "unconfigured" || run.state === "running")
-          return json(409, run);
-        start();
-        return json(202, run);
+      if (pathname === "/mcp")
+        return await relay(request, response, testrilUrl);
+      if (request.method !== "GET") {
+        response.writeHead(405);
+        return response.end();
       }
-      if (request.method !== "GET") return send(405, "text/plain", "");
-      const file = normalize(pathname === "/" ? "/index.html" : pathname);
-      const type = types[extname(file)];
-      if (!type) return send(404, "text/plain", "");
-      return send(200, type, await readFile(join(publicDir, file)));
+      const [file, type] = files[pathname] ?? [];
+      if (!file) {
+        response.writeHead(404);
+        return response.end();
+      }
+      const body = await readFile(new URL(file, publicDir));
+      response.writeHead(200, { "Content-Type": type });
+      response.end(body);
     } catch (error) {
-      if (error.code === "ENOENT") return send(404, "text/plain", "");
-      json(500, { error: error.message });
+      response.writeHead(error.code === "ENOENT" ? 404 : 502);
+      response.end();
     }
   });
 }

@@ -6,35 +6,47 @@
     <title>DAO Treasuries · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / DAO treasuries</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">
-        ETHEREUM · ARBITRUM · UNISWAP, ENS, ARBITRUM DAO
-      </div>
-      <h1>What the DAOs hold,<br />day by day.</h1>
-      <p class="intro">
-        Daily balances of each treasury's wallets: the governance token, USDC,
-        WETH and native ETH, with the DAO total proved against its wallets.
-      </p>
-      <section id="scope" class="scope" aria-label="Report scope"></section>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">DAO Treasuries</h1>
+        <p class="subtitle">
+          Daily holdings of the Uniswap, ENS and Arbitrum DAO treasuries
+        </p>
+      </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">erc20.token_balance · native.balance</p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -43,15 +55,17 @@
           aria-label="Headline numbers"
         ></section>
         <div id="cards"></div>
-        <section class="method">
-          <h2>Cross-check</h2>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button. Functions:
-      <code>erc20.token_balance</code>, <code>native.balance</code>.
+    <footer class="wrap">
+      <a id="run-export" download="dao-treasuries-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>

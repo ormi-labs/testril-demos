@@ -381,8 +381,6 @@ function holding(dao, { symbol, decimals, perWallet }) {
 }
 
 function cardView(dao, rows) {
-  const first = dao.days[0];
-  const last = dao.days.at(-1);
   const tokenHoldings = dao.tokens.map((token) =>
     holding(dao, {
       ...tokenInfo[token],
@@ -406,8 +404,6 @@ function cardView(dao, rows) {
   return {
     id: dao.id,
     name: dao.name,
-    chain: dao.chain,
-    window: `${first} to ${last}`,
     dayCount: dao.days.length,
     holdings: [...tokenHoldings, native],
     line: {
@@ -431,10 +427,6 @@ export function shape({ rows }, binds) {
       label: `${card.line.symbol} HELD · ${card.name.toUpperCase()}`,
       value: card.holdings[0].latest,
       note: `${card.holdings[0].change} over ${card.dayCount} days`,
-    })),
-    scope: daos.map((dao) => ({
-      label: `${dao.name.toUpperCase()} · UTC DAYS`,
-      value: `${dao.days[0]} to ${dao.days.at(-1)}`,
     })),
   };
 }
