@@ -6,55 +6,50 @@
     <title>Bybit Hack Trail · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / Bybit hack trail</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">ETHEREUM · 21 TO 28 FEBRUARY 2025</div>
-      <h1>Where the funds went,<br />hop by hop.</h1>
-      <p class="intro">
-        On 21 February 2025 about $1.5 billion of assets left a Bybit cold
-        wallet. This page follows token transfers from publicly attributed
-        wallets and each wallet's hourly ETH balance, and reports only what the
-        chain shows.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">TRANSFERS · UTC DAYS</span
-          ><strong id="transfer-window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">BALANCES · UTC HOURS</span
-          ><strong id="hour-window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTIONS</span
-          ><strong
-            >erc20.wallet_transfers · erc20.token_balance ·
-            native.balance</strong
-          >
-        </div>
-        <div>
-          <span class="label">TOKENS</span
-          ><strong id="token-list">shown after fetch</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Bybit Hack Trail</h1>
+        <p class="subtitle">Where the stolen funds went, hop by hop</p>
       </section>
+      <p class="report-window">
+        <span class="date">2025-02-21</span> to
+        <span class="date">2025-02-28</span> (UTC)
+      </p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            erc20.wallet_transfers · erc20.token_balance · native.balance
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
         <section
@@ -65,48 +60,54 @@
         <section class="results">
           <div class="section-heading">
             <h2>Hops from the cold wallet</h2>
-            <span id="hop-note"></span>
+            <span id="hop-note" class="note"></span>
           </div>
           <div id="hops" class="flow"></div>
         </section>
         <section class="results">
           <div class="section-heading">
             <h2>ETH balance by hour</h2>
-            <span>each wallet on its own scale</span>
           </div>
           <div id="sparklines" class="charts"></div>
         </section>
         <section class="results">
           <div class="section-heading">
             <h2>Trail wallets</h2>
-            <span>tokens, counting each transfer once</span>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Wallet</th>
-                  <th>Address</th>
-                  <th>Hop</th>
-                  <th>Token</th>
-                  <th>Received</th>
-                  <th>Sent</th>
-                  <th>Net</th>
-                </tr>
-              </thead>
-              <tbody id="wallets"></tbody>
-            </table>
-          </div>
+          <details class="in-card">
+            <summary>All wallet totals</summary>
+            <p class="note">
+              Wallet attributions are public and unverified here.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Wallet</th>
+                    <th>Address</th>
+                    <th>Hop</th>
+                    <th>Token</th>
+                    <th>Received</th>
+                    <th>Sent</th>
+                    <th>Net</th>
+                  </tr>
+                </thead>
+                <tbody id="wallets"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Wallet attributions are public and unverified here. Data fetched live from
-      Testril when you press the button.
+    <footer class="wrap">
+      <a id="run-export" download="bybit-hack-trail-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
