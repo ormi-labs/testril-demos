@@ -1,3 +1,9 @@
+import { newPress, runPress } from "../src/press.mjs";
+import { connectTestril } from "../src/testril.mjs";
+import { channelStorage, connectWallet, runIdentity } from "../src/wallet.mjs";
+
+const demo = "oracle-vs-pool";
+const hourMs = 3600000;
 const svgNs = "http://www.w3.org/2000/svg";
 
 function svg(name, attributes = {}, text) {
@@ -93,17 +99,24 @@ function priceChart({ series }) {
 }
 
 function render(report) {
+  const { ok } = report.checks;
+  for (const section of document.querySelectorAll(
+    "#report > :not(#cross-check)",
+  ))
+    section.hidden = !ok;
+  document.querySelector("#checks-summary").textContent = ok
+    ? `✓ Cross-check passed (${report.checks.passed.length})`
+    : "✗ Cross-check failed";
+  document.querySelector("#cross-check").open = !ok;
   document
     .querySelector("#checks")
     .replaceChildren(
-      ...(report.checks.ok
+      ...(ok
         ? report.checks.passed.map((text) => element("li", `✓ ${text}`))
         : [element("li", `✗ ${report.checks.error}`, "failed")]),
     );
-  if (!report.checks.ok) return;
+  if (!ok) return;
   const view = report.view;
-  document.querySelector("#pool-window").textContent =
-    `${view.poolWindow.first}:00 to ${view.poolWindow.last}:00 UTC`;
   document
     .querySelector("#headline")
     .replaceChildren(
@@ -167,34 +180,15 @@ function renderBinds(binds) {
 }
 
 function renderRun(run) {
-  const button = document.querySelector("#fetch");
   const status = document.querySelector("#fetch-status");
   const overall = document.querySelector("#fetch-overall");
-  const list = document.querySelector("#fetch-binds");
-  const started = run.binds !== undefined;
-  button.disabled = run.state === "unconfigured" || run.state === "running";
-  button.textContent =
-    run.state === "running"
-      ? "Fetching…"
-      : run.state === "done"
-        ? "Fetch again"
-        : run.state === "failed"
-          ? "Try again"
-          : "Fetch from Testril";
-  overall.hidden = list.hidden = !started;
+  overall.hidden = document.querySelector("#run-details").hidden = false;
   status.classList.toggle("failed", run.state === "failed");
-  if (run.state === "unconfigured")
-    status.textContent =
-      "Set TESTRIL_PAYER_KEY in the server's environment, then restart it.";
-  else if (run.state === "idle")
-    status.textContent =
-      "Nothing fetched yet. Testril indexes on the first fetch; later fetches only read.";
-  if (!started) return;
   const fractions = run.binds.map(bindFraction);
   overall.value = fractions.reduce((a, b) => a + b, 0) / fractions.length;
   renderBinds(run.binds);
   const done = run.binds.filter((bind) => bind.step === "done").length;
-  const spent = `${usd(run.spentAtoms)} of usage credits`;
+  const spent = `${usd(run.spentAtoms)} paid to Testril`;
   if (run.state === "running")
     status.textContent = `${done} of ${run.binds.length} binds · ${spent} so far`;
   if (run.state === "failed") status.textContent = run.error;
@@ -205,23 +199,82 @@ function renderRun(run) {
   document.querySelector("#report").hidden = run.state !== "done";
 }
 
-async function poll() {
-  let run;
-  try {
-    run = await (await fetch("/api/run")).json();
-  } catch (error) {
-    document.querySelector("#fetch-status").textContent =
-      `Cannot reach the server (${error.message}). Retrying…`;
-    setTimeout(poll, 3000);
-    return;
-  }
-  renderRun(run);
-  if (run.state === "running") setTimeout(poll, 1000);
+function offerExport(run) {
+  const link = document.querySelector("#run-export");
+  URL.revokeObjectURL(link.href);
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(run, null, 2)], { type: "application/json" }),
+  );
+  link.hidden = false;
 }
 
-document.querySelector("#fetch").addEventListener("click", async () => {
-  renderRun(await (await fetch("/api/run", { method: "POST" })).json());
-  poll();
+const hourStart = (ms) =>
+  new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+
+function renderWindow(binds) {
+  const { from_time, to_time } = binds[0].window;
+  const date = (ms) => element("span", hourStart(ms), "date");
+  document
+    .querySelector("#report-window")
+    .replaceChildren(
+      date(Date.parse(from_time)),
+      " to ",
+      date(Date.parse(to_time) - hourMs),
+      " (UTC)",
+    );
+}
+
+renderWindow(newPress(Date.now()).binds);
+
+const depositAtoms = () =>
+  BigInt(Math.round(Number(document.querySelector("#deposit").value) * 1e6));
+
+let wallet;
+
+document.querySelector("#connect").addEventListener("click", async () => {
+  const status = document.querySelector("#fetch-status");
+  if (!window.ethereum) {
+    status.textContent = "No browser wallet found. Install one to fetch.";
+    return;
+  }
+  try {
+    wallet = await connectWallet(window.ethereum);
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  document.querySelector("#connect").textContent =
+    `${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}`;
+  document.querySelector("#fetch").disabled = false;
+  status.textContent =
+    "Your wallet signs one USDC deposit; the reads draw on it.";
 });
 
-poll();
+document.querySelector("#fetch").addEventListener("click", async () => {
+  const button = document.querySelector("#fetch");
+  button.disabled = true;
+  button.textContent = "Fetching…";
+  const { binds, run } = newPress(Date.now());
+  renderWindow(binds);
+  const { runKey, salt } = runIdentity(localStorage, wallet.address);
+  const shown = setInterval(() => renderRun(run), 250);
+  await runPress({
+    binds,
+    run,
+    connect: () =>
+      connectTestril({
+        url: new URL("/mcp", location.href).href,
+        wallet,
+        runKey,
+        salt,
+        storage: channelStorage(localStorage),
+        depositAtoms: depositAtoms(),
+        name: demo,
+      }),
+  });
+  clearInterval(shown);
+  renderRun(run);
+  offerExport(run);
+  button.disabled = false;
+  button.textContent = run.state === "done" ? "Fetch again" : "Try again";
+});
