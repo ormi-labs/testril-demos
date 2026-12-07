@@ -1,3 +1,8 @@
+import { newPress, runPress } from "../src/press.mjs";
+import { weekOf } from "../src/report.mjs";
+import { connectTestril } from "../src/testril.mjs";
+import { channelStorage, connectWallet, runIdentity } from "../src/wallet.mjs";
+
 const svgNs = "http://www.w3.org/2000/svg";
 
 function svg(name, attributes = {}, text) {
@@ -25,7 +30,7 @@ function metric(label, value, note) {
 function dailyChart(daily) {
   const width = 1000;
   const height = 260;
-  const pad = { left: 40, right: 12, top: 16, bottom: 28 };
+  const pad = { left: 40, right: 12, top: 32, bottom: 28 };
   const peak = Math.max(1, ...daily.map((day) => day.in + day.out + day.self));
   const slot = (width - pad.left - pad.right) / daily.length;
   const unit = (height - pad.top - pad.bottom) / peak;
@@ -44,6 +49,26 @@ function dailyChart(daily) {
       class: "axis",
     }),
     svg("text", { x: pad.left - 8, y: pad.top + 4, class: "tick end" }, peak),
+    svg("rect", {
+      x: pad.left + 8,
+      y: 8,
+      width: 10,
+      height: 10,
+      class: "bar in",
+    }),
+    svg("text", { x: pad.left + 24, y: 17, class: "series-label" }, "incoming"),
+    svg("rect", {
+      x: pad.left + 104,
+      y: 8,
+      width: 10,
+      height: 10,
+      class: "bar out",
+    }),
+    svg(
+      "text",
+      { x: pad.left + 120, y: 17, class: "series-label" },
+      "outgoing",
+    ),
   );
   daily.forEach((day, index) => {
     const x = pad.left + index * slot + slot * 0.15;
@@ -73,22 +98,19 @@ function dailyChart(daily) {
   return chart;
 }
 
-function renderWallet(wallet, week) {
+function renderWallet(wallet) {
   document.querySelector("#address").textContent = wallet.address;
-  document.querySelector("#week-window").textContent =
-    `${week.first} to ${week.last}`;
   document
     .querySelector("#headline")
     .replaceChildren(
-      metric("ENS NAME", wallet.name),
       metric("ETH BALANCE", wallet.balance, "at the end of the last day"),
-      metric("TRANSFERS", String(wallet.transferCount), "in seven days"),
+      metric("TRANSFERS", String(wallet.transferCount)),
     );
   document
     .querySelector("#daily-chart")
     .replaceChildren(dailyChart(wallet.daily));
-  document.querySelector("#list-note").textContent =
-    `newest ${wallet.transfers.length} of ${wallet.transferCount}`;
+  document.querySelector("#transfers-summary").textContent =
+    `Newest ${wallet.transfers.length} of ${wallet.transferCount} transfers`;
   document.querySelector("#transfers").replaceChildren(
     ...wallet.transfers.map((transfer) => {
       const row = element("tr");
@@ -105,9 +127,8 @@ function renderWallet(wallet, week) {
 }
 
 function render(report) {
-  const { wallets, week } = report.view;
+  const { wallets } = report.view;
   const picker = document.querySelector("#wallet");
-  picker.hidden = false;
   picker.replaceChildren(
     ...wallets.map((wallet, index) => {
       const option = element("option", wallet.name);
@@ -115,8 +136,12 @@ function render(report) {
       return option;
     }),
   );
-  picker.onchange = () => renderWallet(wallets[Number(picker.value)], week);
-  renderWallet(wallets[0], week);
+  picker.onchange = () => renderWallet(wallets[Number(picker.value)]);
+  renderWallet(wallets[0]);
+  document.querySelector("#checks-summary").textContent = report.checks.ok
+    ? `✓ Cross-check passed (${report.checks.passed.length})`
+    : "✗ Cross-check failed";
+  document.querySelector("#cross-check").open = !report.checks.ok;
   document
     .querySelector("#checks")
     .replaceChildren(
@@ -165,34 +190,15 @@ function renderBinds(binds) {
 }
 
 function renderRun(run) {
-  const button = document.querySelector("#fetch");
   const status = document.querySelector("#fetch-status");
   const overall = document.querySelector("#fetch-overall");
-  const list = document.querySelector("#fetch-binds");
-  const started = run.binds !== undefined;
-  button.disabled = run.state === "unconfigured" || run.state === "running";
-  button.textContent =
-    run.state === "running"
-      ? "Fetching…"
-      : run.state === "done"
-        ? "Fetch again"
-        : run.state === "failed"
-          ? "Try again"
-          : "Fetch from Testril";
-  overall.hidden = list.hidden = !started;
+  overall.hidden = document.querySelector("#run-details").hidden = false;
   status.classList.toggle("failed", run.state === "failed");
-  if (run.state === "unconfigured")
-    status.textContent =
-      "Set TESTRIL_PAYER_KEY in the server's environment, then restart it.";
-  else if (run.state === "idle")
-    status.textContent =
-      "Nothing fetched yet. Testril indexes on the first fetch; later fetches only read.";
-  if (!started) return;
   const fractions = run.binds.map(bindFraction);
   overall.value = fractions.reduce((a, b) => a + b, 0) / fractions.length;
   renderBinds(run.binds);
   const done = run.binds.filter((bind) => bind.step === "done").length;
-  const spent = `${usd(run.spentAtoms)} of usage credits`;
+  const spent = `${usd(run.spentAtoms)} paid to Testril`;
   if (run.state === "running")
     status.textContent = `${done} of ${run.binds.length} binds · ${spent} so far`;
   if (run.state === "failed") status.textContent = run.error;
@@ -203,23 +209,79 @@ function renderRun(run) {
   document.querySelector("#report").hidden = run.state !== "done";
 }
 
-async function poll() {
-  let run;
-  try {
-    run = await (await fetch("/api/run")).json();
-  } catch (error) {
-    document.querySelector("#fetch-status").textContent =
-      `Cannot reach the server (${error.message}). Retrying…`;
-    setTimeout(poll, 3000);
-    return;
-  }
-  renderRun(run);
-  if (run.state === "running") setTimeout(poll, 1000);
+function offerExport(run) {
+  const link = document.querySelector("#run-export");
+  URL.revokeObjectURL(link.href);
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(run, null, 2)], { type: "application/json" }),
+  );
+  link.hidden = false;
 }
 
-document.querySelector("#fetch").addEventListener("click", async () => {
-  renderRun(await (await fetch("/api/run", { method: "POST" })).json());
-  poll();
+function renderWindow(binds) {
+  const { first, last } = weekOf(binds);
+  document
+    .querySelector("#report-window")
+    .replaceChildren(
+      "Transfers ",
+      element("span", first, "date"),
+      " to ",
+      element("span", last, "date"),
+      " (UTC)",
+    );
+}
+
+renderWindow(newPress(Date.now()).binds);
+
+const depositAtoms = () =>
+  BigInt(Math.round(Number(document.querySelector("#deposit").value) * 1e6));
+
+let wallet;
+
+document.querySelector("#connect").addEventListener("click", async () => {
+  const status = document.querySelector("#fetch-status");
+  if (!window.ethereum) {
+    status.textContent = "No browser wallet found. Install one to fetch.";
+    return;
+  }
+  try {
+    wallet = await connectWallet(window.ethereum);
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  document.querySelector("#connect").textContent =
+    `${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)}`;
+  document.querySelector("#fetch").disabled = false;
+  status.textContent =
+    "Your wallet signs one USDC deposit; the reads draw on it.";
 });
 
-poll();
+document.querySelector("#fetch").addEventListener("click", async () => {
+  const button = document.querySelector("#fetch");
+  button.disabled = true;
+  button.textContent = "Fetching…";
+  const { binds, run } = newPress(Date.now());
+  renderWindow(binds);
+  const { runKey, salt } = runIdentity(localStorage, wallet.address);
+  const shown = setInterval(() => renderRun(run), 250);
+  await runPress({
+    binds,
+    run,
+    connect: () =>
+      connectTestril({
+        url: new URL("/mcp", location.href).href,
+        wallet,
+        runKey,
+        salt,
+        storage: channelStorage(localStorage),
+        depositAtoms: depositAtoms(),
+        name: "wallet-lookup",
+      }),
+  });
+  clearInterval(shown);
+  renderRun(run);
+  offerExport(run);
+  button.disabled = false;
+  button.textContent = run.state === "done" ? "Fetch again" : "Try again";
+});

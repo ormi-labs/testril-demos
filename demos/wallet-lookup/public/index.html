@@ -6,54 +6,55 @@
     <title>Wallet Lookup · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="build/app.js"></script>
   </head>
   <body>
-    <header class="measure masthead">
-      <a href="https://testril.ai"
-        ><img
-          src="assets/wordmark.svg"
-          alt="Testril"
-          width="115"
-          height="38" /></a
-      ><span>Data demos / Wallet lookup</span>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
     </header>
-    <main class="measure">
-      <div class="eyebrow">ETHEREUM · ONE WEEK</div>
-      <h1>Who is this wallet,<br />and what did it do.</h1>
-      <p class="intro">
-        Pick one of three wallets: its ENS name, its ETH balance, and its
-        stablecoin and WETH transfers over the last seven days.
-      </p>
-      <section class="scope" aria-label="Report scope">
-        <div>
-          <span class="label">WALLET</span>
-          <select id="wallet" aria-label="Wallet" hidden></select>
-        </div>
-        <div>
-          <span class="label">TRANSFERS · SEVEN DAYS</span
-          ><strong id="week-window">shown after fetch</strong>
-        </div>
-        <div>
-          <span class="label">FUNCTIONS</span
-          ><strong
-            >ens.primary_name · native.balance · erc20.wallet_transfers</strong
-          >
-        </div>
-        <div>
-          <span class="label">ADDRESS</span
-          ><strong id="address">shown after fetch</strong>
-        </div>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Wallet Lookup</h1>
+        <p class="subtitle">
+          ENS name, ETH balance and a week of transfers for three wallets
+        </p>
       </section>
+      <p id="report-window" class="report-window"></p>
       <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
         <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
           <button id="fetch" type="button" disabled>Fetch from Testril</button>
-          <span id="fetch-status">Loading…</span>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
         </div>
         <progress id="fetch-overall" max="1" value="0" hidden></progress>
-        <ol id="fetch-binds" class="fetch-binds" hidden></ol>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            ens.primary_name · native.balance · erc20.wallet_transfers
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
       </section>
       <div id="report" hidden>
+        <section class="picker">
+          <select id="wallet" aria-label="Wallet"></select>
+          <span id="address"></span>
+        </section>
         <section
           id="headline"
           class="metrics"
@@ -62,39 +63,37 @@
         <section class="results">
           <div class="section-heading">
             <h2>Transfers per day</h2>
-            <span>green incoming, brown outgoing; one bar per UTC day</span>
           </div>
           <div id="daily-chart" class="flow"></div>
+          <details class="in-card">
+            <summary id="transfers-summary"></summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Block</th>
+                    <th>Direction</th>
+                    <th>Counterparty</th>
+                    <th>Token</th>
+                    <th>Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="transfers"></tbody>
+              </table>
+            </div>
+          </details>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Transfer list</h2>
-            <span id="list-note"></span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Block</th>
-                  <th>Direction</th>
-                  <th>Counterparty</th>
-                  <th>Token</th>
-                  <th>Amount</th>
-                </tr>
-              </thead>
-              <tbody id="transfers"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="method">
-          <h2>Cross-check</h2>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
-        </section>
+        </details>
       </div>
     </main>
-    <footer class="measure">
-      Data fetched live from Testril when you press the button. Looking up any
-      pasted wallet live is not built yet.
+    <footer class="wrap">
+      <a id="run-export" download="wallet-lookup-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
     </footer>
   </body>
 </html>
