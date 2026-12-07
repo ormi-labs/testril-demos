@@ -70,33 +70,28 @@
           </div>
           <div id="sparklines" class="charts"></div>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Trail wallets</h2>
+        <details class="method">
+          <summary>Trail wallet totals</summary>
+          <p class="note">
+            Wallet attributions are public and unverified here.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Wallet</th>
+                  <th>Address</th>
+                  <th>Hop</th>
+                  <th>Token</th>
+                  <th>Received</th>
+                  <th>Sent</th>
+                  <th>Net</th>
+                </tr>
+              </thead>
+              <tbody id="wallets"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary>All wallet totals</summary>
-            <p class="note">
-              Wallet attributions are public and unverified here.
-            </p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Wallet</th>
-                    <th>Address</th>
-                    <th>Hop</th>
-                    <th>Token</th>
-                    <th>Received</th>
-                    <th>Sent</th>
-                    <th>Net</th>
-                  </tr>
-                </thead>
-                <tbody id="wallets"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>

@@ -219,7 +219,7 @@ a {
   text-underline-offset: 3px;
 }
 .fetch input {
-  width: 7ch;
+  width: 9ch;
   padding: 8px;
   font: inherit;
 }
@@ -325,4 +325,10 @@ summary {
 }
 details.in-card {
   padding: 0 20px 20px;
+}
+.method + .method {
+  margin-top: 0;
+}
+.method table {
+  color: var(--ink);
 }

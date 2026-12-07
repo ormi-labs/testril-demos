@@ -76,25 +76,20 @@
             </table>
           </div>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Conditions resolved</h2>
+        <details class="method">
+          <summary id="resolved-summary"></summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="left">Payout</th>
+                  <th>Conditions</th>
+                </tr>
+              </thead>
+              <tbody id="resolved"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary id="resolved-summary"></summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th class="left">Payout</th>
-                    <th>Conditions</th>
-                  </tr>
-                </thead>
-                <tbody id="resolved"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>

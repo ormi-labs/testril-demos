@@ -64,45 +64,40 @@
           <div id="by-venue" class="flow"></div>
           <ul id="legend" class="legend"></ul>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Aave v3 assets</h2>
+        <details class="method">
+          <summary>Rate board</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Supply APR</th>
+                  <th>Borrow APR</th>
+                  <th>Utilization</th>
+                  <th>Supplied</th>
+                  <th>Borrowed</th>
+                </tr>
+              </thead>
+              <tbody id="board"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary>Rate board</summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Asset</th>
-                    <th>Supply APR</th>
-                    <th>Borrow APR</th>
-                    <th>Utilization</th>
-                    <th>Supplied</th>
-                    <th>Borrowed</th>
-                  </tr>
-                </thead>
-                <tbody id="board"></tbody>
-              </table>
-            </div>
-          </details>
-          <details class="in-card">
-            <summary>Liquidations and flash loans, lifetime</summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Asset</th>
-                    <th>Collateral liquidated</th>
-                    <th>Flash-loaned</th>
-                    <th>Flash-loan premiums</th>
-                  </tr>
-                </thead>
-                <tbody id="totals"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
+        <details class="method">
+          <summary>Liquidations and flash loans, lifetime</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Collateral liquidated</th>
+                  <th>Flash-loaned</th>
+                  <th>Flash-loan premiums</th>
+                </tr>
+              </thead>
+              <tbody id="totals"></tbody>
+            </table>
+          </div>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>

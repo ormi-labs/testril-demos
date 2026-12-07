@@ -66,29 +66,24 @@
           </div>
           <div id="timeline" class="flow"></div>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Biggest burning addresses</h2>
+        <details class="method">
+          <summary>Biggest burning addresses (top 10)</summary>
+          <p class="note">
+            Senders to the zero address: Circle-controlled minters.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Address</th>
+                  <th>Share of burned</th>
+                  <th>Amount (USDC)</th>
+                </tr>
+              </thead>
+              <tbody id="burners"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary>Top 10 burners</summary>
-            <p class="note">
-              Senders to the zero address: Circle-controlled minters.
-            </p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Address</th>
-                    <th>Share of burned</th>
-                    <th>Amount (USDC)</th>
-                  </tr>
-                </thead>
-                <tbody id="burners"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>

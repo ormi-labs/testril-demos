@@ -62,28 +62,23 @@
           </div>
           <div id="price-chart" class="flow"></div>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Feed heartbeat</h2>
+        <details class="method">
+          <summary>Feed heartbeats (3 feeds)</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feed</th>
+                  <th>Latest answer</th>
+                  <th>Hours with a change</th>
+                  <th>Longest unchanged run</th>
+                  <th>Largest step</th>
+                </tr>
+              </thead>
+              <tbody id="feeds"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary>All 3 feeds</summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Feed</th>
-                    <th>Latest answer</th>
-                    <th>Hours with a change</th>
-                    <th>Longest unchanged run</th>
-                    <th>Largest step</th>
-                  </tr>
-                </thead>
-                <tbody id="feeds"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>

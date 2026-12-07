@@ -60,42 +60,37 @@
           </div>
           <div id="chart" class="charts"></div>
         </section>
-        <section class="results">
-          <div class="section-heading">
-            <h2>Pools</h2>
+        <details class="method">
+          <summary id="ranked-summary"></summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Pool</th>
+                  <th>Pair</th>
+                  <th>Swaps</th>
+                  <th>USDC volume</th>
+                </tr>
+              </thead>
+              <tbody id="pools"></tbody>
+            </table>
           </div>
-          <details class="in-card">
-            <summary id="ranked-summary"></summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Pool</th>
-                    <th>Pair</th>
-                    <th>Swaps</th>
-                    <th>USDC volume</th>
-                  </tr>
-                </thead>
-                <tbody id="pools"></tbody>
-              </table>
-            </div>
-          </details>
-          <details class="in-card">
-            <summary id="unranked-summary"></summary>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Pool</th>
-                    <th>Swaps</th>
-                  </tr>
-                </thead>
-                <tbody id="unranked"></tbody>
-              </table>
-            </div>
-          </details>
-        </section>
+        </details>
+        <details class="method">
+          <summary id="unranked-summary"></summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pool</th>
+                  <th>Swaps</th>
+                </tr>
+              </thead>
+              <tbody id="unranked"></tbody>
+            </table>
+          </div>
+        </details>
         <details id="cross-check" class="method">
           <summary id="checks-summary"></summary>
           <ul id="checks"></ul>
