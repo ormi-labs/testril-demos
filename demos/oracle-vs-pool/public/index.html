@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Oracle vs Pool · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Oracle vs Pool</h1>
+        <p class="subtitle">
+          Uniswap v4 ETH/USDC pool price against the Chainlink ETH/USD feed
+        </p>
+      </section>
+      <p id="report-window" class="report-window"></p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            uniswap_v4.pool_state · aggregator.latest_answer
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>Pool price vs oracle</h2>
+          </div>
+          <div id="price-chart" class="flow"></div>
+        </section>
+        <details class="method">
+          <summary>Feed heartbeats (3 feeds)</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feed</th>
+                  <th>Latest answer</th>
+                  <th>Hours with a change</th>
+                  <th>Longest unchanged run</th>
+                  <th>Largest step</th>
+                </tr>
+              </thead>
+              <tbody id="feeds"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="oracle-vs-pool-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>

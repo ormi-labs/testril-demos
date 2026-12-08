@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lending Board · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Lending Board</h1>
+        <p class="subtitle">
+          Aave v3 rates and idle USDC across Aave and Morpho
+        </p>
+      </section>
+      <p id="report-window" class="report-window"></p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            aave_v3.reserve_list · reserve_state · reserve_totals ·
+            morpho_blue.token_holdings
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>Idle USDC by venue</h2>
+          </div>
+          <div id="by-venue" class="flow"></div>
+          <ul id="legend" class="legend"></ul>
+        </section>
+        <details class="method">
+          <summary>Rate board</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Supply APR</th>
+                  <th>Borrow APR</th>
+                  <th>Utilization</th>
+                  <th>Supplied</th>
+                  <th>Borrowed</th>
+                </tr>
+              </thead>
+              <tbody id="board"></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="method">
+          <summary>Liquidations and flash loans, lifetime</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Collateral liquidated</th>
+                  <th>Flash-loaned</th>
+                  <th>Flash-loan premiums</th>
+                </tr>
+              </thead>
+              <tbody id="totals"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="lending-board-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>

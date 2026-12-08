@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>New Venue Flow · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">New Venue Flow</h1>
+        <p class="subtitle">
+          Daily 1inch Aqua volume per token on Ethereum and Base
+        </p>
+      </section>
+      <p id="report-window" class="report-window"></p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">aqua.push_volume</p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <p class="note">Each chart is scaled to its own token.</p>
+        <div id="venues"></div>
+        <details class="method">
+          <summary>Window totals per token</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Venue</th>
+                  <th>Token</th>
+                  <th>Pushes</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody id="venue-table"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="new-venue-flow-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>

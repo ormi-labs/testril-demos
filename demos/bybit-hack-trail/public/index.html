@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bybit Hack Trail · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Bybit Hack Trail</h1>
+        <p class="subtitle">Where the stolen funds went, hop by hop</p>
+      </section>
+      <p class="report-window">
+        <span class="date">2025-02-21</span> to
+        <span class="date">2025-02-28</span> (UTC)
+      </p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            erc20.wallet_transfers · erc20.token_balance · native.balance
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>Hops from the cold wallet</h2>
+            <span id="hop-note" class="note"></span>
+          </div>
+          <div id="hops" class="flow"></div>
+        </section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>ETH balance by hour</h2>
+          </div>
+          <div id="sparklines" class="charts"></div>
+        </section>
+        <details class="method">
+          <summary>Trail wallet totals</summary>
+          <p class="note">
+            Wallet attributions are public and unverified here.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Wallet</th>
+                  <th>Address</th>
+                  <th>Hop</th>
+                  <th>Token</th>
+                  <th>Received</th>
+                  <th>Sent</th>
+                  <th>Net</th>
+                </tr>
+              </thead>
+              <tbody id="wallets"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="bybit-hack-trail-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>

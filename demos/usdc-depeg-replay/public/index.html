@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>USDC Depeg Replay · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">USDC Depeg Replay</h1>
+        <p class="subtitle">
+          Chainlink USDC/USD answer against USDC burns and mints, hour by hour
+        </p>
+      </section>
+      <p class="report-window">
+        <span class="date">2023-03-10 00:00</span> to
+        <span class="date">2023-03-14 23:59</span> (UTC)
+      </p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            erc20.token_supply · erc20.wallet_counterparties ·
+            aggregator.latest_answer
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>Price against net burns</h2>
+          </div>
+          <div id="timeline" class="flow"></div>
+        </section>
+        <details class="method">
+          <summary>Biggest burning addresses (top 10)</summary>
+          <p class="note">
+            Senders to the zero address: Circle-controlled minters.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Address</th>
+                  <th>Share of burned</th>
+                  <th>Amount (USDC)</th>
+                </tr>
+              </thead>
+              <tbody id="burners"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="usdc-depeg-replay-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>

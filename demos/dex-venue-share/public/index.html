@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DEX Venue Share · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">DEX Venue Share</h1>
+        <p class="subtitle">
+          ETH/USDC volume by venue: Uniswap v2, v3, v4, Curve and Fluid
+        </p>
+      </section>
+      <p id="report-window" class="report-window"></p>
+      <section id="fetch-panel" class="fetch" aria-label="Fetch from Testril">
+        <div class="fetch-head">
+          <button id="connect" type="button">Connect wallet</button>
+          <label
+            >Deposit
+            <input
+              id="deposit"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="1"
+              inputmode="decimal"
+            />
+            USDC</label
+          >
+          <button id="fetch" type="button" disabled>Fetch from Testril</button>
+          <span id="fetch-status">Connect a Base wallet holding USDC.</span>
+        </div>
+        <progress id="fetch-overall" max="1" value="0" hidden></progress>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p class="functions">
+            uniswap_v2 · uniswap_v3 · uniswap_v4 · curve · fluid_dex
+            .pool_volume
+          </p>
+          <ol id="fetch-binds" class="fetch-binds"></ol>
+        </details>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>ETH / USDC share by venue</h2>
+          </div>
+          <div id="chart-eth-usdc" class="chart"></div>
+          <ul id="legend-eth-usdc" class="legend"></ul>
+          <details class="in-card">
+            <summary>Uniswap v3 fee tiers</summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fee tier</th>
+                    <th>Pool</th>
+                    <th>ETH volume</th>
+                    <th>Share of v3</th>
+                  </tr>
+                </thead>
+                <tbody id="tiers"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        <section class="results">
+          <div class="section-heading">
+            <h2>wstETH / ETH share by venue</h2>
+          </div>
+          <div id="chart-wsteth-eth" class="chart"></div>
+          <ul id="legend-wsteth-eth" class="legend"></ul>
+        </section>
+        <details class="method">
+          <summary>Reading notes</summary>
+          <ul>
+            <li>
+              Shares are of the selected pools, not of every pool a venue runs.
+            </li>
+            <li>
+              The Curve series is all WETH volume of the TricryptoUSDC pool,
+              including WETH/WBTC exchanges, so it is not ETH/USDC pair volume.
+            </li>
+            <li>
+              wstETH/ETH compares Fluid with Uniswap v3's 0.01% pool; Curve
+              stETH/ETH is not bound.
+            </li>
+          </ul>
+        </details>
+        <details id="cross-check" class="method">
+          <summary id="checks-summary"></summary>
+          <ul id="checks"></ul>
+        </details>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a id="run-export" download="dex-venue-share-run.json" hidden
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP) ↗</a>
+    </footer>
+  </body>
+</html>
