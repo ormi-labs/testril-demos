@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>USDC Depeg Replay · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">USDC Depeg Replay</h1>
+        <p class="subtitle">
+          Chainlink USDC/USD alongside hourly USDC burns and mints
+        </p>
+        <p class="report-window">10–14 Mar 2023 (UTC)</p>
+      </section>
+      <div id="report" hidden>
+        <section
+          id="headline"
+          class="metrics"
+          aria-label="Headline numbers"
+        ></section>
+        <div id="timeline" class="flow"></div>
+      </div>
+      <section class="controls" aria-label="Run the replay">
+        <span id="cost"
+          >Recorded fixture · about $0.11 per live run · max $0.25</span
+        >
+        <button id="fetch" type="button" disabled>Run it with my wallet</button>
+      </section>
+      <p id="fetch-status" role="status" hidden></p>
+      <button id="discard" type="button" hidden>Discard this attempt</button>
+      <details class="method">
+        <summary>Biggest burning addresses</summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Address</th>
+                <th>Share of burned</th>
+                <th>USDC</th>
+              </tr>
+            </thead>
+            <tbody id="burners"></tbody>
+          </table>
+        </div>
+      </details>
+      <details class="method">
+        <summary id="checks-summary">Cross-check</summary>
+        <ul id="checks"></ul>
+      </details>
+      <details class="method">
+        <summary>Run details</summary>
+        <p id="run-metadata"></p>
+        <ol id="fetch-binds"></ol>
+        <pre id="payment-status" hidden></pre>
+      </details>
+      <details class="method">
+        <summary>Spending limits</summary>
+        <p>
+          Each run can pay Testril up to 0.25 USDC in service charges and
+          deposit up to 0.25 USDC into its Base escrow channel. Unspent deposit
+          stays in the escrow channel. This demo has no withdrawal control.
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <a
+        id="run-export"
+        href="recordings/historical-run.json"
+        download="usdc-depeg-replay-run.json"
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP)</a>
+    </footer>
+  </body>
+</html>

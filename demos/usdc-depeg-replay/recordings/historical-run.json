@@ -1,0 +1,3899 @@
+{
+  "metadata": {
+    "kind": "fixture",
+    "label": "FIXTURE — synthetic test data pending a recorded live run"
+  },
+  "state": "done",
+  "scope": [
+    {
+      "name": "supply",
+      "function_slug": "erc20.token_supply",
+      "chain_id": 1,
+      "params": {
+        "tokens": ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"],
+        "by": "hour"
+      },
+      "window": {
+        "from_time": "2023-03-10T00:00:00Z",
+        "to_time": "2023-03-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "usdc-mints-burns",
+      "function_slug": "erc20.wallet_counterparties",
+      "chain_id": 1,
+      "params": {
+        "swap": {
+          "wallet": "0x0000000000000000000000000000000000000000",
+          "tokens": ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"]
+        },
+        "by": "hour"
+      },
+      "window": {
+        "from_time": "2023-03-10T00:00:00Z",
+        "to_time": "2023-03-15T00:00:00Z"
+      }
+    },
+    {
+      "name": "usdc-usd-feed",
+      "function_slug": "aggregator.latest_answer",
+      "chain_id": 1,
+      "params": {
+        "feeds": ["0x8fffffd4afb6115b954bd326cbe7b4ba576818f6"],
+        "by": "hour"
+      },
+      "window": {
+        "from_time": "2023-03-10T00:00:00Z",
+        "to_time": "2023-03-15T00:00:00Z"
+      }
+    }
+  ],
+  "data": {
+    "rows": {
+      "supply": [
+        {
+          "hour": "2023-03-10T00",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43900000000528482"
+        },
+        {
+          "hour": "2023-03-10T01",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43897999999672699"
+        },
+        {
+          "hour": "2023-03-10T02",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43895999999603915"
+        },
+        {
+          "hour": "2023-03-10T03",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43893999999072665"
+        },
+        {
+          "hour": "2023-03-10T04",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43891999998467630"
+        },
+        {
+          "hour": "2023-03-10T05",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43889999998049553"
+        },
+        {
+          "hour": "2023-03-10T06",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43887999997687090"
+        },
+        {
+          "hour": "2023-03-10T07",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43885999996937953"
+        },
+        {
+          "hour": "2023-03-10T08",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43883999996759104"
+        },
+        {
+          "hour": "2023-03-10T09",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43881999996304327"
+        },
+        {
+          "hour": "2023-03-10T10",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43879999996190302"
+        },
+        {
+          "hour": "2023-03-10T11",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43877999996105761"
+        },
+        {
+          "hour": "2023-03-10T12",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43875999995840034"
+        },
+        {
+          "hour": "2023-03-10T13",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43873999995527272"
+        },
+        {
+          "hour": "2023-03-10T14",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43871999995217516"
+        },
+        {
+          "hour": "2023-03-10T15",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43869999994591940"
+        },
+        {
+          "hour": "2023-03-10T16",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43867999994107380"
+        },
+        {
+          "hour": "2023-03-10T17",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43865999993186713"
+        },
+        {
+          "hour": "2023-03-10T18",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43863999993011827"
+        },
+        {
+          "hour": "2023-03-10T19",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43861999993009783"
+        },
+        {
+          "hour": "2023-03-10T20",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43859999992865099"
+        },
+        {
+          "hour": "2023-03-10T21",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43857999991982276"
+        },
+        {
+          "hour": "2023-03-10T22",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43855999991343908"
+        },
+        {
+          "hour": "2023-03-10T23",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43853999990862093"
+        },
+        {
+          "hour": "2023-03-11T00",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43851999990537655"
+        },
+        {
+          "hour": "2023-03-11T01",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43849999990260365"
+        },
+        {
+          "hour": "2023-03-11T02",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43847999990051572"
+        },
+        {
+          "hour": "2023-03-11T03",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43845999989225585"
+        },
+        {
+          "hour": "2023-03-11T04",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43843999988716301"
+        },
+        {
+          "hour": "2023-03-11T05",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43841999988386434"
+        },
+        {
+          "hour": "2023-03-11T06",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43839999987515617"
+        },
+        {
+          "hour": "2023-03-11T07",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43837999986815904"
+        },
+        {
+          "hour": "2023-03-11T08",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43835999986292028"
+        },
+        {
+          "hour": "2023-03-11T09",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43833999985906076"
+        },
+        {
+          "hour": "2023-03-11T10",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43831999985044611"
+        },
+        {
+          "hour": "2023-03-11T11",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43829999984359040"
+        },
+        {
+          "hour": "2023-03-11T12",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43827999983616595"
+        },
+        {
+          "hour": "2023-03-11T13",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43810650728764455"
+        },
+        {
+          "hour": "2023-03-11T14",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43767907337328763"
+        },
+        {
+          "hour": "2023-03-11T15",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43691360126132421"
+        },
+        {
+          "hour": "2023-03-11T16",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43596881944320532"
+        },
+        {
+          "hour": "2023-03-11T17",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43465036810291129"
+        },
+        {
+          "hour": "2023-03-11T18",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43424035339310542"
+        },
+        {
+          "hour": "2023-03-11T19",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43245558781476460"
+        },
+        {
+          "hour": "2023-03-11T20",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43120864825104539"
+        },
+        {
+          "hour": "2023-03-11T21",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43018444353007202"
+        },
+        {
+          "hour": "2023-03-11T22",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42806942832508180"
+        },
+        {
+          "hour": "2023-03-11T23",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42608282687007872"
+        },
+        {
+          "hour": "2023-03-12T00",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42342533564347274"
+        },
+        {
+          "hour": "2023-03-12T01",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42066329284555353"
+        },
+        {
+          "hour": "2023-03-12T02",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41903722615198895"
+        },
+        {
+          "hour": "2023-03-12T03",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41562884698310295"
+        },
+        {
+          "hour": "2023-03-12T04",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41073450584000390"
+        },
+        {
+          "hour": "2023-03-12T05",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40615060692082903"
+        },
+        {
+          "hour": "2023-03-12T06",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40432170370516308"
+        },
+        {
+          "hour": "2023-03-12T07",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40218669110004826"
+        },
+        {
+          "hour": "2023-03-12T08",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39474704839114664"
+        },
+        {
+          "hour": "2023-03-12T09",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39064650723801391"
+        },
+        {
+          "hour": "2023-03-12T10",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "38474427463981432"
+        },
+        {
+          "hour": "2023-03-12T11",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37924754217011831"
+        },
+        {
+          "hour": "2023-03-12T12",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37683941076457940"
+        },
+        {
+          "hour": "2023-03-12T13",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37205642431327834"
+        },
+        {
+          "hour": "2023-03-12T14",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36698325419672135"
+        },
+        {
+          "hour": "2023-03-12T15",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36321422574943895"
+        },
+        {
+          "hour": "2023-03-12T16",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36104286449832604"
+        },
+        {
+          "hour": "2023-03-12T17",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35682779870729179"
+        },
+        {
+          "hour": "2023-03-12T18",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35517132409098517"
+        },
+        {
+          "hour": "2023-03-12T19",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35253517135382121"
+        },
+        {
+          "hour": "2023-03-12T20",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35011779664582534"
+        },
+        {
+          "hour": "2023-03-12T21",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34803987131568986"
+        },
+        {
+          "hour": "2023-03-12T22",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34678640024298400"
+        },
+        {
+          "hour": "2023-03-12T23",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34481643007440276"
+        },
+        {
+          "hour": "2023-03-13T00",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34321278616703960"
+        },
+        {
+          "hour": "2023-03-13T01",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34349762087729361"
+        },
+        {
+          "hour": "2023-03-13T02",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34447291347660937"
+        },
+        {
+          "hour": "2023-03-13T03",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34555405522142005"
+        },
+        {
+          "hour": "2023-03-13T04",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34600407760328134"
+        },
+        {
+          "hour": "2023-03-13T05",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34619873238122837"
+        },
+        {
+          "hour": "2023-03-13T06",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34729725778921635"
+        },
+        {
+          "hour": "2023-03-13T07",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34812928644489663"
+        },
+        {
+          "hour": "2023-03-13T08",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "34949150436515798"
+        },
+        {
+          "hour": "2023-03-13T09",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35072942577573760"
+        },
+        {
+          "hour": "2023-03-13T10",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35189673977408170"
+        },
+        {
+          "hour": "2023-03-13T11",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35331740206651029"
+        },
+        {
+          "hour": "2023-03-13T12",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35485427484261580"
+        },
+        {
+          "hour": "2023-03-13T13",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35647647313170030"
+        },
+        {
+          "hour": "2023-03-13T14",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35813203031793101"
+        },
+        {
+          "hour": "2023-03-13T15",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "35983375843276872"
+        },
+        {
+          "hour": "2023-03-13T16",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36160245246509890"
+        },
+        {
+          "hour": "2023-03-13T17",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36339894659137003"
+        },
+        {
+          "hour": "2023-03-13T18",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36523735633991905"
+        },
+        {
+          "hour": "2023-03-13T19",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36713043438553850"
+        },
+        {
+          "hour": "2023-03-13T20",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "36906406146221493"
+        },
+        {
+          "hour": "2023-03-13T21",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37108148766384356"
+        },
+        {
+          "hour": "2023-03-13T22",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37312903309459855"
+        },
+        {
+          "hour": "2023-03-13T23",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37522355061251380"
+        },
+        {
+          "hour": "2023-03-14T00",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37739804708170387"
+        },
+        {
+          "hour": "2023-03-14T01",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "37961545354052972"
+        },
+        {
+          "hour": "2023-03-14T02",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "38186162804488894"
+        },
+        {
+          "hour": "2023-03-14T03",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "38418726911768525"
+        },
+        {
+          "hour": "2023-03-14T04",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "38656451112740679"
+        },
+        {
+          "hour": "2023-03-14T05",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "38895756699061807"
+        },
+        {
+          "hour": "2023-03-14T06",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39142787702504510"
+        },
+        {
+          "hour": "2023-03-14T07",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39395281682180857"
+        },
+        {
+          "hour": "2023-03-14T08",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39648311053723457"
+        },
+        {
+          "hour": "2023-03-14T09",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "39909768984654769"
+        },
+        {
+          "hour": "2023-03-14T10",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40173583259362610"
+        },
+        {
+          "hour": "2023-03-14T11",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40444500882287338"
+        },
+        {
+          "hour": "2023-03-14T12",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40717895566113666"
+        },
+        {
+          "hour": "2023-03-14T13",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "40996409639947591"
+        },
+        {
+          "hour": "2023-03-14T14",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41282351257646395"
+        },
+        {
+          "hour": "2023-03-14T15",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41570627195657190"
+        },
+        {
+          "hour": "2023-03-14T16",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "41866600883906982"
+        },
+        {
+          "hour": "2023-03-14T17",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42166624686474709"
+        },
+        {
+          "hour": "2023-03-14T18",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42471104838963239"
+        },
+        {
+          "hour": "2023-03-14T19",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "42780816817676782"
+        },
+        {
+          "hour": "2023-03-14T20",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43096798274896694"
+        },
+        {
+          "hour": "2023-03-14T21",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43417506079736136"
+        },
+        {
+          "hour": "2023-03-14T22",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "43744033360241559"
+        },
+        {
+          "hour": "2023-03-14T23",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "total_supply": "44075041802596489"
+        }
+      ],
+      "usdc-mints-burns": [
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T00",
+          "received": "2000000612491",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-10T01",
+          "received": "2000000855783",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T02",
+          "received": "2000000068784",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-10T03",
+          "received": "2000000531250",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T04",
+          "received": "2000000605035",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-10T05",
+          "received": "2000000418077",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T06",
+          "received": "2000000362463",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T07",
+          "received": "2000000749137",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-10T08",
+          "received": "2000000178849",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-10T09",
+          "received": "2000000454777",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T10",
+          "received": "2000000114025",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-10T11",
+          "received": "2000000084541",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-10T12",
+          "received": "2000000265727",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-10T13",
+          "received": "2000000312762",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T14",
+          "received": "2000000309756",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T15",
+          "received": "2000000625576",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T16",
+          "received": "2000000484560",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T17",
+          "received": "2000000920667",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-10T18",
+          "received": "2000000174886",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T19",
+          "received": "2000000002044",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-10T20",
+          "received": "2000000144684",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-10T21",
+          "received": "2000000882823",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-10T22",
+          "received": "2000000638368",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-10T23",
+          "received": "2000000481815",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-11T00",
+          "received": "2000000324438",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-11T01",
+          "received": "2000000277290",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-11T02",
+          "received": "2000000208793",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T03",
+          "received": "2000000825987",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-11T04",
+          "received": "2000000509284",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-11T05",
+          "received": "2000000329867",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T06",
+          "received": "2000000870817",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T07",
+          "received": "2000000699713",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-11T08",
+          "received": "2000000523876",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T09",
+          "received": "2000000385952",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-11T10",
+          "received": "2000000861465",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-11T11",
+          "received": "2000000685571",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-11T12",
+          "received": "2000000742445",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-11T13",
+          "received": "17349254852140",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T14",
+          "received": "42743391435692",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-11T15",
+          "received": "76547211196342",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T16",
+          "received": "94478181811889",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-11T17",
+          "received": "131845134029403",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-11T18",
+          "received": "41001470980587",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T19",
+          "received": "178476557834082",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-11T20",
+          "received": "124693956371921",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T21",
+          "received": "102420472097337",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T22",
+          "received": "211501520499022",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-11T23",
+          "received": "163463509058327",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-11T23",
+          "received": "35196636441981",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T00",
+          "received": "246636968748501",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T00",
+          "received": "19112153912097",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T01",
+          "received": "210039316152488",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T01",
+          "received": "66164963639433",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T02",
+          "received": "104776044342836",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T02",
+          "received": "57830625013622",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-12T03",
+          "received": "340837916888600",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T04",
+          "received": "489434114309905",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T05",
+          "received": "245053131909884",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T05",
+          "received": "213336760007603",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-12T06",
+          "received": "182890321566595",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-12T07",
+          "received": "73183351331391",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T07",
+          "received": "140317909180091",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T08",
+          "received": "506468307436610",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T08",
+          "received": "237495963453552",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T09",
+          "received": "410054115313273",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T10",
+          "received": "586896731622392",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T10",
+          "received": "3326528197567",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-12T11",
+          "received": "338146052809917",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T11",
+          "received": "211527194159684",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T12",
+          "received": "126974187054213",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T12",
+          "received": "153838954367943",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T12",
+          "received": "0",
+          "sent": "40000000868265",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T13",
+          "received": "302303196004037",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T13",
+          "received": "220995449911403",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T13",
+          "received": "0",
+          "sent": "45000000785334",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T14",
+          "received": "497585929000764",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-12T14",
+          "received": "59731083528093",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T14",
+          "received": "0",
+          "sent": "50000000873158",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T15",
+          "received": "314691232727147",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T15",
+          "received": "117211612262271",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T15",
+          "received": "0",
+          "sent": "55000000261178",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T16",
+          "received": "182613928714736",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T16",
+          "received": "94522197120175",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T16",
+          "received": "0",
+          "sent": "60000000723620",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T17",
+          "received": "292344171805052",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T17",
+          "received": "194162407763032",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T17",
+          "received": "0",
+          "sent": "65000000464659",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T18",
+          "received": "142606758096222",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T18",
+          "received": "93040704229066",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T18",
+          "received": "0",
+          "sent": "70000000694626",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T19",
+          "received": "332154468974900",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T19",
+          "received": "6460805608105",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T19",
+          "received": "0",
+          "sent": "75000000866609",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T20",
+          "received": "321737471163721",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "2"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T20",
+          "received": "0",
+          "sent": "80000000364134",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T21",
+          "received": "146944395404574",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T21",
+          "received": "145848138313558",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T21",
+          "received": "0",
+          "sent": "85000000704584",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-12T22",
+          "received": "184116518475592",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-12T22",
+          "received": "31230589235041",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T22",
+          "received": "0",
+          "sent": "90000000440047",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-12T23",
+          "received": "264451211290947",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-12T23",
+          "received": "27545806249821",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-12T23",
+          "received": "0",
+          "sent": "95000000682644",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-13T00",
+          "received": "240845828764958",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-13T00",
+          "received": "19518562686345",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T00",
+          "received": "0",
+          "sent": "100000000714987",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T01",
+          "received": "54099830730298",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-13T01",
+          "received": "22416698485708",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T01",
+          "received": "0",
+          "sent": "105000000241407",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T02",
+          "received": "12470740323072",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T02",
+          "received": "0",
+          "sent": "110000000254648",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-13T03",
+          "received": "6885826293798",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T03",
+          "received": "0",
+          "sent": "115000000774866",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-13T04",
+          "received": "74997762598272",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T04",
+          "received": "0",
+          "sent": "120000000784401",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T05",
+          "received": "105534522726526",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T05",
+          "received": "0",
+          "sent": "125000000521229",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T06",
+          "received": "20147459931932",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T06",
+          "received": "0",
+          "sent": "130000000730730",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T07",
+          "received": "51797135276187",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T07",
+          "received": "0",
+          "sent": "135000000844215",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-13T08",
+          "received": "3778208261204",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T08",
+          "received": "0",
+          "sent": "140000000287339",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-13T09",
+          "received": "21207859313556",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T09",
+          "received": "0",
+          "sent": "145000000371518",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T10",
+          "received": "33268600637070",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T10",
+          "received": "0",
+          "sent": "150000000471480",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-13T11",
+          "received": "12933771199217",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T11",
+          "received": "0",
+          "sent": "155000000442076",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T12",
+          "received": "6312722866918",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T12",
+          "received": "0",
+          "sent": "160000000477469",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T13",
+          "received": "2780171957386",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T13",
+          "received": "0",
+          "sent": "165000000865836",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T14",
+          "received": "4444281719628",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T14",
+          "received": "0",
+          "sent": "170000000342699",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-13T15",
+          "received": "4827189512245",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T15",
+          "received": "0",
+          "sent": "175000000996016",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T16",
+          "received": "3130597693139",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T16",
+          "received": "0",
+          "sent": "180000000926157",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T17",
+          "received": "5350587486765",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T17",
+          "received": "0",
+          "sent": "185000000113878",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-13T18",
+          "received": "6159025344539",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T18",
+          "received": "0",
+          "sent": "190000000199441",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T19",
+          "received": "5692195564040",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T19",
+          "received": "0",
+          "sent": "195000000125985",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-13T20",
+          "received": "6637293182632",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T20",
+          "received": "0",
+          "sent": "200000000850275",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T21",
+          "received": "3257380411109",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T21",
+          "received": "0",
+          "sent": "205000000573972",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-13T22",
+          "received": "5245457123024",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T22",
+          "received": "0",
+          "sent": "210000000198523",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-13T23",
+          "received": "5548249165288",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-13T23",
+          "received": "0",
+          "sent": "215000000956813",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-14T00",
+          "received": "2550353505698",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T00",
+          "received": "0",
+          "sent": "220000000424705",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-14T01",
+          "received": "3259354482996",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T01",
+          "received": "0",
+          "sent": "225000000365581",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T02",
+          "received": "5382549675094",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T02",
+          "received": "0",
+          "sent": "230000000111016",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-14T03",
+          "received": "2435893151086",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T03",
+          "received": "0",
+          "sent": "235000000430717",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T04",
+          "received": "2275799122682",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T04",
+          "received": "0",
+          "sent": "240000000094836",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x5555555555555555555555555555555555555555",
+          "hour": "2023-03-14T05",
+          "received": "5694414260669",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T05",
+          "received": "0",
+          "sent": "245000000581797",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x6666666666666666666666666666666666666666",
+          "hour": "2023-03-14T06",
+          "received": "2968997192047",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T06",
+          "received": "0",
+          "sent": "250000000634750",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T07",
+          "received": "2506020943447",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T07",
+          "received": "0",
+          "sent": "255000000619794",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T08",
+          "received": "6970629346464",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T08",
+          "received": "0",
+          "sent": "260000000889064",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-14T09",
+          "received": "3542069670535",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T09",
+          "received": "0",
+          "sent": "265000000601847",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-14T10",
+          "received": "6185725998974",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T10",
+          "received": "0",
+          "sent": "270000000706815",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-14T11",
+          "received": "4082377113796",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T11",
+          "received": "0",
+          "sent": "275000000038524",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T12",
+          "received": "6605316904965",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T12",
+          "received": "0",
+          "sent": "280000000731293",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-14T13",
+          "received": "6485926569665",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T13",
+          "received": "0",
+          "sent": "285000000403590",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T14",
+          "received": "4058383117250",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T14",
+          "received": "0",
+          "sent": "290000000816054",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x4444444444444444444444444444444444444444",
+          "hour": "2023-03-14T15",
+          "received": "6724062945476",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T15",
+          "received": "0",
+          "sent": "295000000956271",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x2222222222222222222222222222222222222222",
+          "hour": "2023-03-14T16",
+          "received": "4026312503644",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T16",
+          "received": "0",
+          "sent": "300000000753436",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T17",
+          "received": "4976198308293",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T17",
+          "received": "0",
+          "sent": "305000000876020",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T18",
+          "received": "5519847827043",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T18",
+          "received": "0",
+          "sent": "310000000315573",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T19",
+          "received": "5288021996239",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T19",
+          "received": "0",
+          "sent": "315000000709782",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x3333333333333333333333333333333333333333",
+          "hour": "2023-03-14T20",
+          "received": "4018543388001",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T20",
+          "received": "0",
+          "sent": "320000000607913",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T21",
+          "received": "4292195292319",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T21",
+          "received": "0",
+          "sent": "325000000131761",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T22",
+          "received": "3472720229809",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T22",
+          "received": "0",
+          "sent": "330000000735232",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x1111111111111111111111111111111111111111",
+          "hour": "2023-03-14T23",
+          "received": "3991557660755",
+          "sent": "0",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        },
+        {
+          "counterparty": "0x55fe002aeff02f77364de339a1292923a15844b8",
+          "hour": "2023-03-14T23",
+          "received": "0",
+          "sent": "335000000015685",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "transfers": "1"
+        }
+      ],
+      "usdc-usd-feed": [
+        {
+          "hour": "2023-03-10T00",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99965887"
+        },
+        {
+          "hour": "2023-03-10T01",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100032486"
+        },
+        {
+          "hour": "2023-03-10T02",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100022412"
+        },
+        {
+          "hour": "2023-03-10T03",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99993035"
+        },
+        {
+          "hour": "2023-03-10T04",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99985677"
+        },
+        {
+          "hour": "2023-03-10T05",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100003665"
+        },
+        {
+          "hour": "2023-03-10T06",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100025566"
+        },
+        {
+          "hour": "2023-03-10T07",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100038501"
+        },
+        {
+          "hour": "2023-03-10T08",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99989629"
+        },
+        {
+          "hour": "2023-03-10T09",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100024863"
+        },
+        {
+          "hour": "2023-03-10T10",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99967532"
+        },
+        {
+          "hour": "2023-03-10T11",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100020018"
+        },
+        {
+          "hour": "2023-03-10T12",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100015597"
+        },
+        {
+          "hour": "2023-03-10T13",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100018649"
+        },
+        {
+          "hour": "2023-03-10T14",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99982639"
+        },
+        {
+          "hour": "2023-03-10T15",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100001418"
+        },
+        {
+          "hour": "2023-03-10T16",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100006781"
+        },
+        {
+          "hour": "2023-03-10T17",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99965675"
+        },
+        {
+          "hour": "2023-03-10T18",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100032087"
+        },
+        {
+          "hour": "2023-03-10T19",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99968207"
+        },
+        {
+          "hour": "2023-03-10T20",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100008626"
+        },
+        {
+          "hour": "2023-03-10T21",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99981879"
+        },
+        {
+          "hour": "2023-03-10T22",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99994947"
+        },
+        {
+          "hour": "2023-03-10T23",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100028081"
+        },
+        {
+          "hour": "2023-03-11T00",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100002988"
+        },
+        {
+          "hour": "2023-03-11T01",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99960122"
+        },
+        {
+          "hour": "2023-03-11T02",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99977057"
+        },
+        {
+          "hour": "2023-03-11T03",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99964011"
+        },
+        {
+          "hour": "2023-03-11T04",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100005813"
+        },
+        {
+          "hour": "2023-03-11T05",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100037543"
+        },
+        {
+          "hour": "2023-03-11T06",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100034048"
+        },
+        {
+          "hour": "2023-03-11T07",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100011170"
+        },
+        {
+          "hour": "2023-03-11T08",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100034585"
+        },
+        {
+          "hour": "2023-03-11T09",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99969857"
+        },
+        {
+          "hour": "2023-03-11T10",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99964773"
+        },
+        {
+          "hour": "2023-03-11T11",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "100028923"
+        },
+        {
+          "hour": "2023-03-11T12",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99971787"
+        },
+        {
+          "hour": "2023-03-11T13",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99448404"
+        },
+        {
+          "hour": "2023-03-11T14",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "98920458"
+        },
+        {
+          "hour": "2023-03-11T15",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "98382790"
+        },
+        {
+          "hour": "2023-03-11T16",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "97828809"
+        },
+        {
+          "hour": "2023-03-11T17",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "97292114"
+        },
+        {
+          "hour": "2023-03-11T18",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "96689476"
+        },
+        {
+          "hour": "2023-03-11T19",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "96183990"
+        },
+        {
+          "hour": "2023-03-11T20",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "95625650"
+        },
+        {
+          "hour": "2023-03-11T21",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "95102886"
+        },
+        {
+          "hour": "2023-03-11T22",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "94559437"
+        },
+        {
+          "hour": "2023-03-11T23",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "94001440"
+        },
+        {
+          "hour": "2023-03-12T00",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "93474466"
+        },
+        {
+          "hour": "2023-03-12T01",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "92876574"
+        },
+        {
+          "hour": "2023-03-12T02",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "92332863"
+        },
+        {
+          "hour": "2023-03-12T03",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "91846567"
+        },
+        {
+          "hour": "2023-03-12T04",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "91311419"
+        },
+        {
+          "hour": "2023-03-12T05",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "90707163"
+        },
+        {
+          "hour": "2023-03-12T06",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "90187217"
+        },
+        {
+          "hour": "2023-03-12T07",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "89614901"
+        },
+        {
+          "hour": "2023-03-12T08",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "89093962"
+        },
+        {
+          "hour": "2023-03-12T09",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "88509041"
+        },
+        {
+          "hour": "2023-03-12T10",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "88031922"
+        },
+        {
+          "hour": "2023-03-12T11",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "88467934"
+        },
+        {
+          "hour": "2023-03-12T12",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "88917941"
+        },
+        {
+          "hour": "2023-03-12T13",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "89344414"
+        },
+        {
+          "hour": "2023-03-12T14",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "89862105"
+        },
+        {
+          "hour": "2023-03-12T15",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "90285670"
+        },
+        {
+          "hour": "2023-03-12T16",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "90715579"
+        },
+        {
+          "hour": "2023-03-12T17",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "91193057"
+        },
+        {
+          "hour": "2023-03-12T18",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "91622383"
+        },
+        {
+          "hour": "2023-03-12T19",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "92145359"
+        },
+        {
+          "hour": "2023-03-12T20",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "92552061"
+        },
+        {
+          "hour": "2023-03-12T21",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "93064325"
+        },
+        {
+          "hour": "2023-03-12T22",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "93462812"
+        },
+        {
+          "hour": "2023-03-12T23",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "93960627"
+        },
+        {
+          "hour": "2023-03-13T00",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "94446976"
+        },
+        {
+          "hour": "2023-03-13T01",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "94869737"
+        },
+        {
+          "hour": "2023-03-13T02",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "95357384"
+        },
+        {
+          "hour": "2023-03-13T03",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "95813563"
+        },
+        {
+          "hour": "2023-03-13T04",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "96235390"
+        },
+        {
+          "hour": "2023-03-13T05",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "96693115"
+        },
+        {
+          "hour": "2023-03-13T06",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "97184238"
+        },
+        {
+          "hour": "2023-03-13T07",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "97615073"
+        },
+        {
+          "hour": "2023-03-13T08",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "98059981"
+        },
+        {
+          "hour": "2023-03-13T09",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "98505820"
+        },
+        {
+          "hour": "2023-03-13T10",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "98951279"
+        },
+        {
+          "hour": "2023-03-13T11",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99415318"
+        },
+        {
+          "hour": "2023-03-13T12",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99914187"
+        },
+        {
+          "hour": "2023-03-13T13",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99927508"
+        },
+        {
+          "hour": "2023-03-13T14",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99888038"
+        },
+        {
+          "hour": "2023-03-13T15",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99862397"
+        },
+        {
+          "hour": "2023-03-13T16",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99891854"
+        },
+        {
+          "hour": "2023-03-13T17",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99869021"
+        },
+        {
+          "hour": "2023-03-13T18",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99881589"
+        },
+        {
+          "hour": "2023-03-13T19",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99868227"
+        },
+        {
+          "hour": "2023-03-13T20",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99883472"
+        },
+        {
+          "hour": "2023-03-13T21",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99927141"
+        },
+        {
+          "hour": "2023-03-13T22",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99875824"
+        },
+        {
+          "hour": "2023-03-13T23",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99910558"
+        },
+        {
+          "hour": "2023-03-14T00",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99937564"
+        },
+        {
+          "hour": "2023-03-14T01",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99898604"
+        },
+        {
+          "hour": "2023-03-14T02",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99890362"
+        },
+        {
+          "hour": "2023-03-14T03",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99936222"
+        },
+        {
+          "hour": "2023-03-14T04",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99861169"
+        },
+        {
+          "hour": "2023-03-14T05",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99916929"
+        },
+        {
+          "hour": "2023-03-14T06",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99912245"
+        },
+        {
+          "hour": "2023-03-14T07",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99888399"
+        },
+        {
+          "hour": "2023-03-14T08",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99911817"
+        },
+        {
+          "hour": "2023-03-14T09",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99885630"
+        },
+        {
+          "hour": "2023-03-14T10",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99895143"
+        },
+        {
+          "hour": "2023-03-14T11",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99873768"
+        },
+        {
+          "hour": "2023-03-14T12",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99918024"
+        },
+        {
+          "hour": "2023-03-14T13",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99882124"
+        },
+        {
+          "hour": "2023-03-14T14",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99937697"
+        },
+        {
+          "hour": "2023-03-14T15",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99898494"
+        },
+        {
+          "hour": "2023-03-14T16",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99874551"
+        },
+        {
+          "hour": "2023-03-14T17",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99933597"
+        },
+        {
+          "hour": "2023-03-14T18",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99937258"
+        },
+        {
+          "hour": "2023-03-14T19",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99864280"
+        },
+        {
+          "hour": "2023-03-14T20",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99878676"
+        },
+        {
+          "hour": "2023-03-14T21",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99906070"
+        },
+        {
+          "hour": "2023-03-14T22",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99875259"
+        },
+        {
+          "hour": "2023-03-14T23",
+          "feed": "0x8fffffd4afb6115b954bd326cbe7b4ba576818f6",
+          "answer": "99895764"
+        }
+      ]
+    },
+    "reads": {}
+  },
+  "report": {
+    "view": {
+      "hourWindow": {
+        "first": "2023-03-10T00",
+        "last": "2023-03-14T23"
+      },
+      "lowest": {
+        "price": "$0.8803",
+        "hour": "03-12 10:00"
+      },
+      "peakBurn": {
+        "amount": "+$743.96M",
+        "hour": "03-12 08:00"
+      },
+      "minted": "$11.25B",
+      "burned": "$11.08B",
+      "net": "−$173.04M",
+      "timeline": [
+        {
+          "hour": "2023-03-10T00",
+          "label": "03-10 00:00",
+          "price": "$0.9997",
+          "priceValue": 0.99965887,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T01",
+          "label": "03-10 01:00",
+          "price": "$1.0003",
+          "priceValue": 1.00032486,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T02",
+          "label": "03-10 02:00",
+          "price": "$1.0002",
+          "priceValue": 1.00022412,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T03",
+          "label": "03-10 03:00",
+          "price": "$0.9999",
+          "priceValue": 0.99993035,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T04",
+          "label": "03-10 04:00",
+          "price": "$0.9999",
+          "priceValue": 0.99985677,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T05",
+          "label": "03-10 05:00",
+          "price": "$1.0000",
+          "priceValue": 1.00003665,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T06",
+          "label": "03-10 06:00",
+          "price": "$1.0003",
+          "priceValue": 1.00025566,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T07",
+          "label": "03-10 07:00",
+          "price": "$1.0004",
+          "priceValue": 1.00038501,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T08",
+          "label": "03-10 08:00",
+          "price": "$0.9999",
+          "priceValue": 0.99989629,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T09",
+          "label": "03-10 09:00",
+          "price": "$1.0002",
+          "priceValue": 1.00024863,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T10",
+          "label": "03-10 10:00",
+          "price": "$0.9997",
+          "priceValue": 0.99967532,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T11",
+          "label": "03-10 11:00",
+          "price": "$1.0002",
+          "priceValue": 1.00020018,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T12",
+          "label": "03-10 12:00",
+          "price": "$1.0002",
+          "priceValue": 1.00015597,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T13",
+          "label": "03-10 13:00",
+          "price": "$1.0002",
+          "priceValue": 1.00018649,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T14",
+          "label": "03-10 14:00",
+          "price": "$0.9998",
+          "priceValue": 0.99982639,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T15",
+          "label": "03-10 15:00",
+          "price": "$1.0000",
+          "priceValue": 1.00001418,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T16",
+          "label": "03-10 16:00",
+          "price": "$1.0001",
+          "priceValue": 1.00006781,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T17",
+          "label": "03-10 17:00",
+          "price": "$0.9997",
+          "priceValue": 0.99965675,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T18",
+          "label": "03-10 18:00",
+          "price": "$1.0003",
+          "priceValue": 1.00032087,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T19",
+          "label": "03-10 19:00",
+          "price": "$0.9997",
+          "priceValue": 0.99968207,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T20",
+          "label": "03-10 20:00",
+          "price": "$1.0001",
+          "priceValue": 1.00008626,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T21",
+          "label": "03-10 21:00",
+          "price": "$0.9998",
+          "priceValue": 0.99981879,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T22",
+          "label": "03-10 22:00",
+          "price": "$0.9999",
+          "priceValue": 0.99994947,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-10T23",
+          "label": "03-10 23:00",
+          "price": "$1.0003",
+          "priceValue": 1.00028081,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T00",
+          "label": "03-11 00:00",
+          "price": "$1.0000",
+          "priceValue": 1.00002988,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T01",
+          "label": "03-11 01:00",
+          "price": "$0.9996",
+          "priceValue": 0.99960122,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T02",
+          "label": "03-11 02:00",
+          "price": "$0.9998",
+          "priceValue": 0.99977057,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T03",
+          "label": "03-11 03:00",
+          "price": "$0.9996",
+          "priceValue": 0.99964011,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T04",
+          "label": "03-11 04:00",
+          "price": "$1.0001",
+          "priceValue": 1.00005813,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T05",
+          "label": "03-11 05:00",
+          "price": "$1.0004",
+          "priceValue": 1.00037543,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T06",
+          "label": "03-11 06:00",
+          "price": "$1.0003",
+          "priceValue": 1.00034048,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T07",
+          "label": "03-11 07:00",
+          "price": "$1.0001",
+          "priceValue": 1.0001117,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T08",
+          "label": "03-11 08:00",
+          "price": "$1.0003",
+          "priceValue": 1.00034585,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T09",
+          "label": "03-11 09:00",
+          "price": "$0.9997",
+          "priceValue": 0.99969857,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T10",
+          "label": "03-11 10:00",
+          "price": "$0.9996",
+          "priceValue": 0.99964773,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T11",
+          "label": "03-11 11:00",
+          "price": "$1.0003",
+          "priceValue": 1.00028923,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T12",
+          "label": "03-11 12:00",
+          "price": "$0.9997",
+          "priceValue": 0.99971787,
+          "netBurn": "+$2.00M",
+          "netBurnMillions": 2
+        },
+        {
+          "hour": "2023-03-11T13",
+          "label": "03-11 13:00",
+          "price": "$0.9945",
+          "priceValue": 0.99448404,
+          "netBurn": "+$17.35M",
+          "netBurnMillions": 17.349254
+        },
+        {
+          "hour": "2023-03-11T14",
+          "label": "03-11 14:00",
+          "price": "$0.9892",
+          "priceValue": 0.98920458,
+          "netBurn": "+$42.74M",
+          "netBurnMillions": 42.743391
+        },
+        {
+          "hour": "2023-03-11T15",
+          "label": "03-11 15:00",
+          "price": "$0.9838",
+          "priceValue": 0.9838279,
+          "netBurn": "+$76.55M",
+          "netBurnMillions": 76.547211
+        },
+        {
+          "hour": "2023-03-11T16",
+          "label": "03-11 16:00",
+          "price": "$0.9783",
+          "priceValue": 0.97828809,
+          "netBurn": "+$94.48M",
+          "netBurnMillions": 94.478181
+        },
+        {
+          "hour": "2023-03-11T17",
+          "label": "03-11 17:00",
+          "price": "$0.9729",
+          "priceValue": 0.97292114,
+          "netBurn": "+$131.85M",
+          "netBurnMillions": 131.845134
+        },
+        {
+          "hour": "2023-03-11T18",
+          "label": "03-11 18:00",
+          "price": "$0.9669",
+          "priceValue": 0.96689476,
+          "netBurn": "+$41.00M",
+          "netBurnMillions": 41.00147
+        },
+        {
+          "hour": "2023-03-11T19",
+          "label": "03-11 19:00",
+          "price": "$0.9618",
+          "priceValue": 0.9618399,
+          "netBurn": "+$178.48M",
+          "netBurnMillions": 178.476557
+        },
+        {
+          "hour": "2023-03-11T20",
+          "label": "03-11 20:00",
+          "price": "$0.9563",
+          "priceValue": 0.9562565,
+          "netBurn": "+$124.69M",
+          "netBurnMillions": 124.693956
+        },
+        {
+          "hour": "2023-03-11T21",
+          "label": "03-11 21:00",
+          "price": "$0.9510",
+          "priceValue": 0.95102886,
+          "netBurn": "+$102.42M",
+          "netBurnMillions": 102.420472
+        },
+        {
+          "hour": "2023-03-11T22",
+          "label": "03-11 22:00",
+          "price": "$0.9456",
+          "priceValue": 0.94559437,
+          "netBurn": "+$211.50M",
+          "netBurnMillions": 211.50152
+        },
+        {
+          "hour": "2023-03-11T23",
+          "label": "03-11 23:00",
+          "price": "$0.9400",
+          "priceValue": 0.9400144,
+          "netBurn": "+$198.66M",
+          "netBurnMillions": 198.660145
+        },
+        {
+          "hour": "2023-03-12T00",
+          "label": "03-12 00:00",
+          "price": "$0.9347",
+          "priceValue": 0.93474466,
+          "netBurn": "+$265.75M",
+          "netBurnMillions": 265.749122
+        },
+        {
+          "hour": "2023-03-12T01",
+          "label": "03-12 01:00",
+          "price": "$0.9288",
+          "priceValue": 0.92876574,
+          "netBurn": "+$276.20M",
+          "netBurnMillions": 276.204279
+        },
+        {
+          "hour": "2023-03-12T02",
+          "label": "03-12 02:00",
+          "price": "$0.9233",
+          "priceValue": 0.92332863,
+          "netBurn": "+$162.61M",
+          "netBurnMillions": 162.606669
+        },
+        {
+          "hour": "2023-03-12T03",
+          "label": "03-12 03:00",
+          "price": "$0.9185",
+          "priceValue": 0.91846567,
+          "netBurn": "+$340.84M",
+          "netBurnMillions": 340.837916
+        },
+        {
+          "hour": "2023-03-12T04",
+          "label": "03-12 04:00",
+          "price": "$0.9131",
+          "priceValue": 0.91311419,
+          "netBurn": "+$489.43M",
+          "netBurnMillions": 489.434114
+        },
+        {
+          "hour": "2023-03-12T05",
+          "label": "03-12 05:00",
+          "price": "$0.9071",
+          "priceValue": 0.90707163,
+          "netBurn": "+$458.39M",
+          "netBurnMillions": 458.389891
+        },
+        {
+          "hour": "2023-03-12T06",
+          "label": "03-12 06:00",
+          "price": "$0.9019",
+          "priceValue": 0.90187217,
+          "netBurn": "+$182.89M",
+          "netBurnMillions": 182.890321
+        },
+        {
+          "hour": "2023-03-12T07",
+          "label": "03-12 07:00",
+          "price": "$0.8961",
+          "priceValue": 0.89614901,
+          "netBurn": "+$213.50M",
+          "netBurnMillions": 213.50126
+        },
+        {
+          "hour": "2023-03-12T08",
+          "label": "03-12 08:00",
+          "price": "$0.8909",
+          "priceValue": 0.89093962,
+          "netBurn": "+$743.96M",
+          "netBurnMillions": 743.96427
+        },
+        {
+          "hour": "2023-03-12T09",
+          "label": "03-12 09:00",
+          "price": "$0.8851",
+          "priceValue": 0.88509041,
+          "netBurn": "+$410.05M",
+          "netBurnMillions": 410.054115
+        },
+        {
+          "hour": "2023-03-12T10",
+          "label": "03-12 10:00",
+          "price": "$0.8803",
+          "priceValue": 0.88031922,
+          "netBurn": "+$590.22M",
+          "netBurnMillions": 590.223259
+        },
+        {
+          "hour": "2023-03-12T11",
+          "label": "03-12 11:00",
+          "price": "$0.8847",
+          "priceValue": 0.88467934,
+          "netBurn": "+$549.67M",
+          "netBurnMillions": 549.673246
+        },
+        {
+          "hour": "2023-03-12T12",
+          "label": "03-12 12:00",
+          "price": "$0.8892",
+          "priceValue": 0.88917941,
+          "netBurn": "+$240.81M",
+          "netBurnMillions": 240.81314
+        },
+        {
+          "hour": "2023-03-12T13",
+          "label": "03-12 13:00",
+          "price": "$0.8934",
+          "priceValue": 0.89344414,
+          "netBurn": "+$478.30M",
+          "netBurnMillions": 478.298645
+        },
+        {
+          "hour": "2023-03-12T14",
+          "label": "03-12 14:00",
+          "price": "$0.8986",
+          "priceValue": 0.89862105,
+          "netBurn": "+$507.32M",
+          "netBurnMillions": 507.317011
+        },
+        {
+          "hour": "2023-03-12T15",
+          "label": "03-12 15:00",
+          "price": "$0.9029",
+          "priceValue": 0.9028567,
+          "netBurn": "+$376.90M",
+          "netBurnMillions": 376.902844
+        },
+        {
+          "hour": "2023-03-12T16",
+          "label": "03-12 16:00",
+          "price": "$0.9072",
+          "priceValue": 0.90715579,
+          "netBurn": "+$217.14M",
+          "netBurnMillions": 217.136125
+        },
+        {
+          "hour": "2023-03-12T17",
+          "label": "03-12 17:00",
+          "price": "$0.9119",
+          "priceValue": 0.91193057,
+          "netBurn": "+$421.51M",
+          "netBurnMillions": 421.506579
+        },
+        {
+          "hour": "2023-03-12T18",
+          "label": "03-12 18:00",
+          "price": "$0.9162",
+          "priceValue": 0.91622383,
+          "netBurn": "+$165.65M",
+          "netBurnMillions": 165.647461
+        },
+        {
+          "hour": "2023-03-12T19",
+          "label": "03-12 19:00",
+          "price": "$0.9215",
+          "priceValue": 0.92145359,
+          "netBurn": "+$263.62M",
+          "netBurnMillions": 263.615273
+        },
+        {
+          "hour": "2023-03-12T20",
+          "label": "03-12 20:00",
+          "price": "$0.9255",
+          "priceValue": 0.92552061,
+          "netBurn": "+$241.74M",
+          "netBurnMillions": 241.73747
+        },
+        {
+          "hour": "2023-03-12T21",
+          "label": "03-12 21:00",
+          "price": "$0.9306",
+          "priceValue": 0.93064325,
+          "netBurn": "+$207.79M",
+          "netBurnMillions": 207.792533
+        },
+        {
+          "hour": "2023-03-12T22",
+          "label": "03-12 22:00",
+          "price": "$0.9346",
+          "priceValue": 0.93462812,
+          "netBurn": "+$125.35M",
+          "netBurnMillions": 125.347107
+        },
+        {
+          "hour": "2023-03-12T23",
+          "label": "03-12 23:00",
+          "price": "$0.9396",
+          "priceValue": 0.93960627,
+          "netBurn": "+$197.00M",
+          "netBurnMillions": 196.997016
+        },
+        {
+          "hour": "2023-03-13T00",
+          "label": "03-13 00:00",
+          "price": "$0.9445",
+          "priceValue": 0.94446976,
+          "netBurn": "+$160.36M",
+          "netBurnMillions": 160.36439
+        },
+        {
+          "hour": "2023-03-13T01",
+          "label": "03-13 01:00",
+          "price": "$0.9487",
+          "priceValue": 0.94869737,
+          "netBurn": "−$28.48M",
+          "netBurnMillions": -28.483471
+        },
+        {
+          "hour": "2023-03-13T02",
+          "label": "03-13 02:00",
+          "price": "$0.9536",
+          "priceValue": 0.95357384,
+          "netBurn": "−$97.53M",
+          "netBurnMillions": -97.529259
+        },
+        {
+          "hour": "2023-03-13T03",
+          "label": "03-13 03:00",
+          "price": "$0.9581",
+          "priceValue": 0.95813563,
+          "netBurn": "−$108.11M",
+          "netBurnMillions": -108.114174
+        },
+        {
+          "hour": "2023-03-13T04",
+          "label": "03-13 04:00",
+          "price": "$0.9624",
+          "priceValue": 0.9623539,
+          "netBurn": "−$45.00M",
+          "netBurnMillions": -45.002238
+        },
+        {
+          "hour": "2023-03-13T05",
+          "label": "03-13 05:00",
+          "price": "$0.9669",
+          "priceValue": 0.96693115,
+          "netBurn": "−$19.47M",
+          "netBurnMillions": -19.465477
+        },
+        {
+          "hour": "2023-03-13T06",
+          "label": "03-13 06:00",
+          "price": "$0.9718",
+          "priceValue": 0.97184238,
+          "netBurn": "−$109.85M",
+          "netBurnMillions": -109.85254
+        },
+        {
+          "hour": "2023-03-13T07",
+          "label": "03-13 07:00",
+          "price": "$0.9762",
+          "priceValue": 0.97615073,
+          "netBurn": "−$83.20M",
+          "netBurnMillions": -83.202865
+        },
+        {
+          "hour": "2023-03-13T08",
+          "label": "03-13 08:00",
+          "price": "$0.9806",
+          "priceValue": 0.98059981,
+          "netBurn": "−$136.22M",
+          "netBurnMillions": -136.221792
+        },
+        {
+          "hour": "2023-03-13T09",
+          "label": "03-13 09:00",
+          "price": "$0.9851",
+          "priceValue": 0.9850582,
+          "netBurn": "−$123.79M",
+          "netBurnMillions": -123.792141
+        },
+        {
+          "hour": "2023-03-13T10",
+          "label": "03-13 10:00",
+          "price": "$0.9895",
+          "priceValue": 0.98951279,
+          "netBurn": "−$116.73M",
+          "netBurnMillions": -116.731399
+        },
+        {
+          "hour": "2023-03-13T11",
+          "label": "03-13 11:00",
+          "price": "$0.9942",
+          "priceValue": 0.99415318,
+          "netBurn": "−$142.07M",
+          "netBurnMillions": -142.066229
+        },
+        {
+          "hour": "2023-03-13T12",
+          "label": "03-13 12:00",
+          "price": "$0.9991",
+          "priceValue": 0.99914187,
+          "netBurn": "−$153.69M",
+          "netBurnMillions": -153.687277
+        },
+        {
+          "hour": "2023-03-13T13",
+          "label": "03-13 13:00",
+          "price": "$0.9993",
+          "priceValue": 0.99927508,
+          "netBurn": "−$162.22M",
+          "netBurnMillions": -162.219828
+        },
+        {
+          "hour": "2023-03-13T14",
+          "label": "03-13 14:00",
+          "price": "$0.9989",
+          "priceValue": 0.99888038,
+          "netBurn": "−$165.56M",
+          "netBurnMillions": -165.555718
+        },
+        {
+          "hour": "2023-03-13T15",
+          "label": "03-13 15:00",
+          "price": "$0.9986",
+          "priceValue": 0.99862397,
+          "netBurn": "−$170.17M",
+          "netBurnMillions": -170.172811
+        },
+        {
+          "hour": "2023-03-13T16",
+          "label": "03-13 16:00",
+          "price": "$0.9989",
+          "priceValue": 0.99891854,
+          "netBurn": "−$176.87M",
+          "netBurnMillions": -176.869403
+        },
+        {
+          "hour": "2023-03-13T17",
+          "label": "03-13 17:00",
+          "price": "$0.9987",
+          "priceValue": 0.99869021,
+          "netBurn": "−$179.65M",
+          "netBurnMillions": -179.649412
+        },
+        {
+          "hour": "2023-03-13T18",
+          "label": "03-13 18:00",
+          "price": "$0.9988",
+          "priceValue": 0.99881589,
+          "netBurn": "−$183.84M",
+          "netBurnMillions": -183.840974
+        },
+        {
+          "hour": "2023-03-13T19",
+          "label": "03-13 19:00",
+          "price": "$0.9987",
+          "priceValue": 0.99868227,
+          "netBurn": "−$189.31M",
+          "netBurnMillions": -189.307804
+        },
+        {
+          "hour": "2023-03-13T20",
+          "label": "03-13 20:00",
+          "price": "$0.9988",
+          "priceValue": 0.99883472,
+          "netBurn": "−$193.36M",
+          "netBurnMillions": -193.362707
+        },
+        {
+          "hour": "2023-03-13T21",
+          "label": "03-13 21:00",
+          "price": "$0.9993",
+          "priceValue": 0.99927141,
+          "netBurn": "−$201.74M",
+          "netBurnMillions": -201.74262
+        },
+        {
+          "hour": "2023-03-13T22",
+          "label": "03-13 22:00",
+          "price": "$0.9988",
+          "priceValue": 0.99875824,
+          "netBurn": "−$204.75M",
+          "netBurnMillions": -204.754543
+        },
+        {
+          "hour": "2023-03-13T23",
+          "label": "03-13 23:00",
+          "price": "$0.9991",
+          "priceValue": 0.99910558,
+          "netBurn": "−$209.45M",
+          "netBurnMillions": -209.451751
+        },
+        {
+          "hour": "2023-03-14T00",
+          "label": "03-14 00:00",
+          "price": "$0.9994",
+          "priceValue": 0.99937564,
+          "netBurn": "−$217.45M",
+          "netBurnMillions": -217.449646
+        },
+        {
+          "hour": "2023-03-14T01",
+          "label": "03-14 01:00",
+          "price": "$0.9990",
+          "priceValue": 0.99898604,
+          "netBurn": "−$221.74M",
+          "netBurnMillions": -221.740645
+        },
+        {
+          "hour": "2023-03-14T02",
+          "label": "03-14 02:00",
+          "price": "$0.9989",
+          "priceValue": 0.99890362,
+          "netBurn": "−$224.62M",
+          "netBurnMillions": -224.61745
+        },
+        {
+          "hour": "2023-03-14T03",
+          "label": "03-14 03:00",
+          "price": "$0.9994",
+          "priceValue": 0.99936222,
+          "netBurn": "−$232.56M",
+          "netBurnMillions": -232.564107
+        },
+        {
+          "hour": "2023-03-14T04",
+          "label": "03-14 04:00",
+          "price": "$0.9986",
+          "priceValue": 0.99861169,
+          "netBurn": "−$237.72M",
+          "netBurnMillions": -237.7242
+        },
+        {
+          "hour": "2023-03-14T05",
+          "label": "03-14 05:00",
+          "price": "$0.9992",
+          "priceValue": 0.99916929,
+          "netBurn": "−$239.31M",
+          "netBurnMillions": -239.305586
+        },
+        {
+          "hour": "2023-03-14T06",
+          "label": "03-14 06:00",
+          "price": "$0.9991",
+          "priceValue": 0.99912245,
+          "netBurn": "−$247.03M",
+          "netBurnMillions": -247.031003
+        },
+        {
+          "hour": "2023-03-14T07",
+          "label": "03-14 07:00",
+          "price": "$0.9989",
+          "priceValue": 0.99888399,
+          "netBurn": "−$252.49M",
+          "netBurnMillions": -252.493979
+        },
+        {
+          "hour": "2023-03-14T08",
+          "label": "03-14 08:00",
+          "price": "$0.9991",
+          "priceValue": 0.99911817,
+          "netBurn": "−$253.03M",
+          "netBurnMillions": -253.029371
+        },
+        {
+          "hour": "2023-03-14T09",
+          "label": "03-14 09:00",
+          "price": "$0.9989",
+          "priceValue": 0.9988563,
+          "netBurn": "−$261.46M",
+          "netBurnMillions": -261.45793
+        },
+        {
+          "hour": "2023-03-14T10",
+          "label": "03-14 10:00",
+          "price": "$0.9990",
+          "priceValue": 0.99895143,
+          "netBurn": "−$263.81M",
+          "netBurnMillions": -263.814274
+        },
+        {
+          "hour": "2023-03-14T11",
+          "label": "03-14 11:00",
+          "price": "$0.9987",
+          "priceValue": 0.99873768,
+          "netBurn": "−$270.92M",
+          "netBurnMillions": -270.917622
+        },
+        {
+          "hour": "2023-03-14T12",
+          "label": "03-14 12:00",
+          "price": "$0.9992",
+          "priceValue": 0.99918024,
+          "netBurn": "−$273.39M",
+          "netBurnMillions": -273.394683
+        },
+        {
+          "hour": "2023-03-14T13",
+          "label": "03-14 13:00",
+          "price": "$0.9988",
+          "priceValue": 0.99882124,
+          "netBurn": "−$278.51M",
+          "netBurnMillions": -278.514073
+        },
+        {
+          "hour": "2023-03-14T14",
+          "label": "03-14 14:00",
+          "price": "$0.9994",
+          "priceValue": 0.99937697,
+          "netBurn": "−$285.94M",
+          "netBurnMillions": -285.941617
+        },
+        {
+          "hour": "2023-03-14T15",
+          "label": "03-14 15:00",
+          "price": "$0.9990",
+          "priceValue": 0.99898494,
+          "netBurn": "−$288.28M",
+          "netBurnMillions": -288.275938
+        },
+        {
+          "hour": "2023-03-14T16",
+          "label": "03-14 16:00",
+          "price": "$0.9987",
+          "priceValue": 0.99874551,
+          "netBurn": "−$295.97M",
+          "netBurnMillions": -295.973688
+        },
+        {
+          "hour": "2023-03-14T17",
+          "label": "03-14 17:00",
+          "price": "$0.9993",
+          "priceValue": 0.99933597,
+          "netBurn": "−$300.02M",
+          "netBurnMillions": -300.023802
+        },
+        {
+          "hour": "2023-03-14T18",
+          "label": "03-14 18:00",
+          "price": "$0.9994",
+          "priceValue": 0.99937258,
+          "netBurn": "−$304.48M",
+          "netBurnMillions": -304.480152
+        },
+        {
+          "hour": "2023-03-14T19",
+          "label": "03-14 19:00",
+          "price": "$0.9986",
+          "priceValue": 0.9986428,
+          "netBurn": "−$309.71M",
+          "netBurnMillions": -309.711978
+        },
+        {
+          "hour": "2023-03-14T20",
+          "label": "03-14 20:00",
+          "price": "$0.9988",
+          "priceValue": 0.99878676,
+          "netBurn": "−$315.98M",
+          "netBurnMillions": -315.981457
+        },
+        {
+          "hour": "2023-03-14T21",
+          "label": "03-14 21:00",
+          "price": "$0.9991",
+          "priceValue": 0.9990607,
+          "netBurn": "−$320.71M",
+          "netBurnMillions": -320.707804
+        },
+        {
+          "hour": "2023-03-14T22",
+          "label": "03-14 22:00",
+          "price": "$0.9988",
+          "priceValue": 0.99875259,
+          "netBurn": "−$326.53M",
+          "netBurnMillions": -326.52728
+        },
+        {
+          "hour": "2023-03-14T23",
+          "label": "03-14 23:00",
+          "price": "$0.9990",
+          "priceValue": 0.99895764,
+          "netBurn": "−$331.01M",
+          "netBurnMillions": -331.008442
+        }
+      ],
+      "burners": [
+        {
+          "address": "0x1111…1111",
+          "amount": "$5,116,971,226.77",
+          "share": "46.1%"
+        },
+        {
+          "address": "0x5555…5555",
+          "amount": "$1,900,058,044.36",
+          "share": "17.1%"
+        },
+        {
+          "address": "0x2222…2222",
+          "amount": "$1,603,548,546.93",
+          "share": "14.4%"
+        },
+        {
+          "address": "0x3333…3333",
+          "amount": "$1,132,483,220.10",
+          "share": "10.2%"
+        },
+        {
+          "address": "0x6666…6666",
+          "amount": "$956,274,871.68",
+          "share": "8.6%"
+        },
+        {
+          "address": "0x4444…4444",
+          "amount": "$367,622,322.04",
+          "share": "3.3%"
+        }
+      ]
+    },
+    "checks": {
+      "ok": true,
+      "passed": [
+        "USDC supply and the Chainlink answer are present for all 120 hours",
+        "USDC supply change equals mints minus burns from the zero address's transfers in each of the 119 hours after the first",
+        "The Chainlink USDC/USD answer stays between $0.80 and $1.02 in every hour"
+      ]
+    }
+  }
+}
