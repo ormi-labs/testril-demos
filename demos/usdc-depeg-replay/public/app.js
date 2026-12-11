@@ -175,6 +175,61 @@ const discard = document.querySelector("#discard");
 const status = document.querySelector("#fetch-status");
 const evidence = document.querySelector("#payment-status");
 
+const panel = document.querySelector("#run-panel");
+const tabs = [...document.querySelectorAll(".tabs [role=tab]")];
+const exportLink = document.querySelector("#run-export");
+const recordingPath = exportLink.getAttribute("href");
+let mode = "recorded";
+let recording;
+let recordingFailed = false;
+let liveRun;
+let liveExport;
+
+function selectMode(next) {
+  mode = next;
+  const live = mode === "live";
+  const run = live ? liveRun : recording;
+  panel.setAttribute("aria-labelledby", mode);
+  for (const tab of tabs) {
+    const selected = tab.id === mode;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  document.querySelector("#live-controls").hidden = !live;
+  document.querySelector("#recorded-note").hidden =
+    live || recording?.metadata.kind !== "fixture";
+  document.querySelector("#recorded-error").hidden = live || !recordingFailed;
+  for (const id of ["report", "burner-details", "check-details"])
+    document.getElementById(id).hidden = !run;
+  document.querySelector("#run-details").hidden =
+    !run && (!live || !evidence.textContent);
+  evidence.hidden = !live || !evidence.textContent;
+  exportLink.hidden = !run;
+  exportLink.href = live && liveExport ? liveExport : recordingPath;
+  if (run) renderRun(run);
+  else {
+    document.querySelector("#run-metadata").textContent = "";
+    document.querySelector("#fetch-binds").replaceChildren();
+  }
+}
+
+for (const tab of tabs) tab.addEventListener("click", () => selectMode(tab.id));
+
+document.querySelector(".tabs").addEventListener("keydown", (event) => {
+  if (tabs[0].disabled) return;
+  const destinations = {
+    Home: "recorded",
+    End: "live",
+    ArrowLeft: mode === "recorded" ? "live" : "recorded",
+    ArrowRight: mode === "recorded" ? "live" : "recorded",
+  };
+  if (!Object.hasOwn(destinations, event.key)) return;
+  event.preventDefault();
+  const next = destinations[event.key];
+  selectMode(next);
+  document.getElementById(next).focus();
+});
+
 function message(text = "") {
   status.textContent = text;
   status.hidden = !text;
@@ -184,8 +239,13 @@ function checkSaved() {
   const { pending, payments } = savedStatus();
   discard.hidden = !pending;
   button.disabled = Boolean(pending);
-  evidence.hidden = !pending && !payments.length;
-  evidence.textContent = JSON.stringify({ pending, payments }, null, 2);
+  const hasEvidence = Boolean(pending || payments.length);
+  evidence.hidden = mode !== "live" || !hasEvidence;
+  if (mode === "live")
+    document.querySelector("#run-details").hidden = !liveRun && !hasEvidence;
+  evidence.textContent = hasEvidence
+    ? JSON.stringify({ pending, payments }, null, 2)
+    : "";
   if (pending)
     message(
       "Payment status is unknown. Check your wallet before discarding this attempt.",
@@ -240,18 +300,18 @@ async function runWithWallet() {
   });
   message(run.error);
   if (run.state === "done") {
-    renderRun(run);
+    liveRun = run;
     const seconds =
       (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
     document.querySelector("#cost").textContent =
-      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s`;
-    const link = document.querySelector("#run-export");
-    if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
-    link.href = URL.createObjectURL(
+      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · max $0.25`;
+    if (liveExport) URL.revokeObjectURL(liveExport);
+    liveExport = URL.createObjectURL(
       new Blob([JSON.stringify({ ...run, payments }, null, 2)], {
         type: "application/json",
       }),
     );
+    selectMode(mode);
   }
   checkSaved();
 }
@@ -268,7 +328,13 @@ async function withLock(action) {
           message("A replay is running in another tab.");
           return;
         }
-        await action();
+        if (mode !== "live") return;
+        for (const tab of tabs) tab.disabled = true;
+        try {
+          await action();
+        } finally {
+          for (const tab of tabs) tab.disabled = false;
+        }
       },
     );
   } catch {
@@ -289,14 +355,11 @@ discard.addEventListener("click", () =>
 try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
-  const run = await response.json();
-  renderRun(run);
-  if (run.metadata.kind !== "fixture")
-    document.querySelector("#cost").textContent =
-      "Recorded run · about $0.11 · max $0.25";
+  recording = await response.json();
 } catch {
-  message("The recorded replay could not load.");
+  recordingFailed = true;
 }
+selectMode(mode);
 try {
   checkSaved();
 } catch (error) {

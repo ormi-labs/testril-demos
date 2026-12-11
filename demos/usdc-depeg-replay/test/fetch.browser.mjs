@@ -7,6 +7,34 @@ const account = privateKeyToAccount(`0x${"0".repeat(63)}1`);
 const runButton = (page) =>
   page.getByRole("button", { name: "Run it with my wallet" });
 
+const recordedTab = (page) => page.getByRole("tab", { name: "Historical Run" });
+const walletTab = (page) =>
+  page.getByRole("tab", { name: "Run with your Wallet" });
+
+async function openWallet(page) {
+  await walletTab(page).click();
+  await expect(walletTab(page)).toHaveAttribute("aria-selected", "true");
+}
+
+const visibleWords = () =>
+  document.body.innerText
+    .split(/\s+/u)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+
+async function screenshot(page, name, fullPage) {
+  if (!process.env.DEPEG_SCREENSHOTS) return;
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    scrollTo(0, 0);
+  });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.screenshot({
+    path: `${process.env.DEPEG_SCREENSHOTS}/${name}.png`,
+    scale: "css",
+    fullPage,
+  });
+}
+
 async function installWallet(page, cancel) {
   await page.exposeFunction("signTestData", (data) =>
     account.signTypedData(data),
@@ -62,40 +90,118 @@ test("recording renders without a wallet, fits the viewport and uses at most 100
     if (request.url().endsWith("/mcp")) mcp++;
   });
   await page.goto("/");
-  await expect(page.locator("#cost")).toContainText("Recorded fixture");
+  await expect(recordedTab(page)).toHaveAttribute("aria-selected", "true");
+  await expect(walletTab(page)).toHaveAttribute("tabindex", "-1");
+  await expect(
+    page.getByRole("tabpanel", { name: "Historical Run" }),
+  ).toBeVisible();
+  await expect(page.locator("#recorded-note")).toHaveText("· Recorded fixture");
+  await expect(runButton(page)).toBeHidden();
+  await expect(page.locator("#cost")).toBeHidden();
   await expect(page.locator("#headline > div")).toHaveCount(4);
   await expect(page.locator("#timeline svg")).toBeVisible();
   await expect(page.locator("details[open], input")).toHaveCount(0);
-  await expect(page.locator("button:visible")).toHaveCount(1);
+  const about = page
+    .locator("details.method")
+    .filter({ has: page.getByText("About", { exact: true }) });
+  const costs = page
+    .locator("details.method")
+    .filter({ has: page.getByText("Costs", { exact: true }) });
+  await expect(about.locator("summary")).toBeVisible();
+  await expect(costs.locator("summary")).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Spending limits" }),
+  ).toHaveCount(0);
+  await expect(about.locator("p").first()).toBeHidden();
+  await expect(
+    costs.getByRole("heading", {
+      name: "Initial materializations",
+      includeHidden: true,
+    }),
+  ).toBeHidden();
   const result = await page.evaluate(() => ({
-    words: document.body.innerText
-      .split(/\s+/u)
-      .filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
     width: innerWidth,
     pageWidth: document.documentElement.scrollWidth,
     chartHeight: document.querySelector("#timeline svg").getBoundingClientRect()
       .height,
   }));
-  expect(result.words).toBeLessThanOrEqual(100);
+  const historicalWords = await page.evaluate(visibleWords);
+  expect(historicalWords).toBeLessThanOrEqual(100);
   expect(result.pageWidth).toBe(result.width);
   expect(result.chartHeight).toBeGreaterThan(220);
   expect(mcp).toBe(0);
-  console.info(
-    `${info.project.name}: ${result.words} visible words at ${result.width}px`,
+  const desktop = info.project.name === "desktop";
+  expect(page.viewportSize()).toEqual(
+    desktop ? { width: 1280, height: 800 } : { width: 390, height: 844 },
   );
-  if (process.env.DEPEG_SCREENSHOTS)
-    await page.screenshot({
-      path: `${process.env.DEPEG_SCREENSHOTS}/${info.project.name}.png`,
-      scale: "css",
-      fullPage: info.project.name === "mobile",
-    });
+  console.info(
+    `${info.project.name} Historical Run: ${historicalWords} visible words at ${result.width}px`,
+  );
+  if (desktop) {
+    const layout = await page.evaluate(() => ({
+      top: scrollY,
+      wordmark: document.querySelector(".masthead img").getBoundingClientRect()
+        .top,
+      footer: document.querySelector("footer").getBoundingClientRect().bottom,
+      height: innerHeight,
+    }));
+    expect(layout.top).toBe(0);
+    expect(layout.wordmark).toBeGreaterThan(0);
+    expect(layout.footer).toBeLessThanOrEqual(layout.height);
+  }
+  await screenshot(page, `${info.project.name}-v3`, !desktop);
+
+  await recordedTab(page).focus();
+  await recordedTab(page).press("ArrowRight");
+  await expect(walletTab(page)).toBeFocused();
+  await expect(walletTab(page)).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("tabpanel", { name: "Run with your Wallet" }),
+  ).toBeVisible();
+  await expect(page.locator("#report")).toBeHidden();
+  await expect(runButton(page)).toBeVisible();
+  await expect(page.locator("#cost")).toHaveText(
+    "About $0.11 per live run · max $0.25",
+  );
+  const walletWords = await page.evaluate(visibleWords);
+  expect(walletWords).toBeLessThanOrEqual(100);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    result.width,
+  );
+  expect(mcp).toBe(0);
+  console.info(
+    `${info.project.name} Run with your Wallet: ${walletWords} visible words at ${result.width}px`,
+  );
+  await screenshot(page, `wallet-tab-${info.project.name}-v3`, !desktop);
+  await walletTab(page).press("Home");
+  await expect(recordedTab(page)).toBeFocused();
+  await expect(page.locator("#timeline svg")).toBeVisible();
+
+  await about.locator("summary").click();
+  await costs.locator("summary").click();
+  await expect(about).toHaveJSProperty("open", true);
+  await expect(costs).toHaveJSProperty("open", true);
+  await expect(costs).toContainText("modelled at about $4.30");
+  await expect(costs).toContainText("indicative cost for three reads");
+  await expect(costs).toContainText(
+    "The model puts 89 extra days at about $3.20",
+  );
+  await expect(about).toContainText("cross-checks hourly supply changes");
+  await expect(
+    costs.getByRole("heading", { name: "Initial materializations" }),
+  ).toBeVisible();
+  await expect(
+    costs.getByRole("heading", { name: "Reads to build the demo" }),
+  ).toBeVisible();
+  await screenshot(page, `about-costs-${info.project.name}-v3`, true);
 });
 
-test("one wallet signature replaces the recording with a checked live result", async ({
+test("one wallet signature shows a checked live result in the shared panel", async ({
   page,
-}) => {
+}, info) => {
   await installWallet(page);
   await page.goto("/");
+  await openWallet(page);
   await runButton(page).click();
   await expect(page.locator("#cost")).toContainText("Live run");
   await expect(page.locator("#burners tr")).not.toHaveCount(0);
@@ -105,6 +211,23 @@ test("one wallet signature replaces the recording with a checked live result", a
     /^blob:/,
   );
   expect(await page.evaluate(() => window.walletSignatures)).toBe(1);
+  const words = await page.evaluate(visibleWords);
+  expect(words).toBeLessThanOrEqual(100);
+  console.info(
+    `${info.project.name} completed wallet run: ${words} visible words`,
+  );
+  await recordedTab(page).click();
+  await expect(page.locator("#recorded-note")).toBeVisible();
+  await expect(page.getByText("Download this run")).toHaveAttribute(
+    "href",
+    "recordings/historical-run.json",
+  );
+  await openWallet(page);
+  await expect(page.locator("#timeline svg")).toBeVisible();
+  await expect(page.getByText("Download this run")).toHaveAttribute(
+    "href",
+    /^blob:/,
+  );
 });
 
 for (const [field, value] of [
@@ -130,6 +253,7 @@ for (const [field, value] of [
       return route.fulfill({ response, json });
     });
     await page.goto("/");
+    await openWallet(page);
     await runButton(page).click();
     await expect(page.getByRole("status")).toContainText(
       field === "amount" ? "needs to re-index" : "Unsupported payment terms",
@@ -168,13 +292,16 @@ test("checks a saved intent after reload and blocks signing until discard", asyn
     await route.abort();
   });
   await page.goto("/");
+  await openWallet(page);
   await runButton(page).click();
   await expect(page.getByRole("status")).toContainText(
     "Payment status is unknown",
   );
   expect(paid).toBe(1);
   await page.reload();
+  await expect(recordedTab(page)).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#timeline svg")).toBeVisible();
+  await openWallet(page);
   await expect(page.getByRole("status")).toContainText(
     "Payment status is unknown",
   );
@@ -193,6 +320,7 @@ test("wallet cancellation spends nothing", async ({ page }) => {
     if (request.url().endsWith("/mcp")) mcp++;
   });
   await page.goto("/");
+  await openWallet(page);
   await runButton(page).click();
   await expect(page.getByRole("status")).toHaveText(
     "Wallet request cancelled.",
@@ -215,6 +343,7 @@ test("declining the deposit signs nothing and forwards no payment", async ({
       payments.push(request);
   });
   await page.goto("/");
+  await openWallet(page);
   await runButton(page).click();
   await expect(page.getByRole("status")).toHaveText(
     "Wallet request cancelled.",

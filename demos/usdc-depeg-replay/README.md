@@ -6,8 +6,8 @@ burn, and total burned and minted. It checks the hourly supply change against
 zero-address transfers wherever a previous supply snapshot exists.
 
 The page opens on **FIXTURE** data from the synthetic test fixture. Its values
-and addresses are examples. A successful wallet run replaces the fixture in
-the same layout. **Download this run** exports the displayed data, scope,
+and addresses are examples. Historical Run opens by default. Select
+**Run with your Wallet** to produce a live result in the shared report layout. **Download this run** exports the displayed data, scope,
 report and checks, with payment evidence for live runs. **Download source
 (ZIP)** contains the standalone project.
 
@@ -28,13 +28,26 @@ local server uses `PORT` (default `4180`) and `TESTRIL_MCP_URL` (default
 origin. Hosts can mount `createApi` from `src/api.mjs` with their own asset
 loader, admission control and failure handler.
 
-## Cost
+## Costs
 
-- **Measured warm read** in the prior production run: $0.11 and about 5 seconds
-  for three reads of the indexed window.
-- **Modelled one-off pre-index**: about $4.30, based on the uncovered-block
-  pricing model. Paul must approve that work and the subsequent ~$0.11 recording
-  run before either is performed. Visitor runs stop at the cap if coverage lapses.
+### Initial materializations
+
+Pricing and cache length are still being finalized. The one-off cost to
+index the five-day Ethereum window is modelled at about $4.30. The target is
+a 90-day cache. The server currently allows
+`extra_cache_days` up to six beyond the included day, for about seven days
+total. [The pricing model](https://github.com/ormi-labs/testril-demos/blob/main/docs/demo-strategy.md#8-costs-and-earnings)
+estimates 7,200 Ethereum blocks per day. Using the same roughly 36,000 billable
+blocks as the initial estimate, 89 extra days × 36,000 blocks × $0.000001 per
+block-day gives a modelled extra-retention cost of about $3.20 if 90-day
+retention were available.
+
+### Reads to build the demo
+
+About $0.11 is the indicative cost for three reads of the indexed window,
+based on a prior production run that took about five seconds. Paul must
+approve the pre-index and a new recording run before either is performed. Visitor runs stop at the cap
+if coverage lapses.
 
 ## Limits and recovery
 

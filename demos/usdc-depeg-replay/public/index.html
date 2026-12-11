@@ -21,61 +21,135 @@
         <p class="subtitle">
           Chainlink USDC/USD alongside hourly USDC burns and mints
         </p>
-        <p class="report-window">10–14 Mar 2023 (UTC)</p>
       </section>
-      <div id="report" hidden>
-        <section
-          id="headline"
-          class="metrics"
-          aria-label="Headline numbers"
-        ></section>
-        <div id="timeline" class="flow"></div>
-      </div>
-      <section class="controls" aria-label="Run the replay">
-        <span id="cost"
-          >Recorded fixture · about $0.11 per live run · max $0.25</span
+      <div class="tabs" role="tablist" aria-label="Run mode">
+        <button
+          id="recorded"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="true"
         >
-        <button id="fetch" type="button" disabled>Run it with my wallet</button>
-      </section>
-      <p id="fetch-status" role="status" hidden></p>
-      <button id="discard" type="button" hidden>Discard this attempt</button>
+          Historical Run
+        </button>
+        <button
+          id="live"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Run with your Wallet
+        </button>
+      </div>
+      <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
+        <p class="report-window">
+          10–14 Mar 2023 (UTC)<span id="recorded-note" hidden>
+            · Recorded fixture</span
+          >
+        </p>
+        <p id="recorded-error" role="status" hidden>
+          The recorded replay could not load.
+        </p>
+        <div id="live-controls" hidden>
+          <section class="controls" aria-label="Run the replay">
+            <span id="cost">About $0.11 per live run · max $0.25</span>
+            <button id="fetch" type="button" disabled>
+              Run it with my wallet
+            </button>
+          </section>
+          <p id="fetch-status" role="status" hidden></p>
+          <button id="discard" type="button" hidden>
+            Discard this attempt
+          </button>
+        </div>
+        <div id="report" hidden>
+          <section
+            id="headline"
+            class="metrics"
+            aria-label="Headline numbers"
+          ></section>
+          <div id="timeline" class="flow"></div>
+        </div>
+        <details id="burner-details" class="method" hidden>
+          <summary>Biggest burning addresses</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Address</th>
+                  <th>Share of burned</th>
+                  <th>USDC</th>
+                </tr>
+              </thead>
+              <tbody id="burners"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="check-details" class="method" hidden>
+          <summary id="checks-summary">Cross-check</summary>
+          <ul id="checks"></ul>
+        </details>
+        <details id="run-details" class="method" hidden>
+          <summary>Run details</summary>
+          <p id="run-metadata"></p>
+          <ol id="fetch-binds"></ol>
+          <pre id="payment-status" hidden></pre>
+        </details>
+      </div>
       <details class="method">
-        <summary>Biggest burning addresses</summary>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Address</th>
-                <th>Share of burned</th>
-                <th>USDC</th>
-              </tr>
-            </thead>
-            <tbody id="burners"></tbody>
-          </table>
+        <summary>About</summary>
+        <div class="disclosure-copy">
+          <p>
+            After Silicon Valley Bank failed in March 2023, Circle disclosed
+            that about $3.3 billion of its USDC reserves were held there. USDC
+            dipped to roughly $0.87–$0.88 over 11–12 March and recovered to near
+            $1 after U.S. regulators announced on 12 March that SVB depositors
+            would be made whole. The replay covers 10–14 March 2023 UTC.
+          </p>
+          <p>
+            The demo queries three historical Ethereum datasets through
+            Testril's MCP server. The datasets cover the Chainlink USDC/USD
+            price, hourly USDC supply, and mints and burns recorded by transfers
+            to or from the zero address. Each paid query uses x402 to pay in
+            USDC without an API key, account, or subscription. The demo
+            cross-checks hourly supply changes against those zero-address
+            transfers.
+          </p>
+          <p>
+            Doing this yourself means operating an Ethereum indexer against an
+            archive RPC, or paying for a data-platform subscription and
+            maintaining custom pipelines to reconcile the datasets.
+          </p>
         </div>
       </details>
       <details class="method">
-        <summary id="checks-summary">Cross-check</summary>
-        <ul id="checks"></ul>
-      </details>
-      <details class="method">
-        <summary>Run details</summary>
-        <p id="run-metadata"></p>
-        <ol id="fetch-binds"></ol>
-        <pre id="payment-status" hidden></pre>
-      </details>
-      <details class="method">
-        <summary>Spending limits</summary>
-        <p>
-          Each run can pay Testril up to 0.25 USDC in service charges and
-          deposit up to 0.25 USDC into its Base escrow channel. Unspent deposit
-          stays in the escrow channel. This demo has no withdrawal control.
-        </p>
+        <summary>Costs</summary>
+        <div class="disclosure-copy">
+          <h2>Initial materializations</h2>
+          <p>
+            Pricing and cache length are still being finalized. Indexing the
+            five-day Ethereum window once is modelled at about $4.30. The target
+            is a 90-day cache. The server currently allows up to six extra days
+            beyond the included day, for about seven days total. Extra retention
+            costs $0.000001 per block per extra day. The model puts 89 extra
+            days at about $3.20 for roughly 36,000 billable blocks if 90-day
+            retention were available.
+          </p>
+          <h2>Reads to build the demo</h2>
+          <p>
+            About $0.11 is the indicative cost for three reads of the indexed
+            window, based on a prior production run that took about five
+            seconds.
+          </p>
+        </div>
       </details>
     </main>
     <footer class="wrap">
       <a
         id="run-export"
+        hidden
         href="recordings/historical-run.json"
         download="usdc-depeg-replay-run.json"
         >Download this run</a
