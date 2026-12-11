@@ -24,7 +24,7 @@ jobs:
       - name: Install, lint, build, and test each demo
         run: |
           set -euo pipefail
-          for demo in treasury-analysis pool-flows pool-volume; do
+          for demo in treasury-analysis pool-flows pool-volume usdc-depeg-replay; do
             echo "::group::$demo"
             (
               cd "demos/$demo"
