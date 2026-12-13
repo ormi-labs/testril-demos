@@ -49,7 +49,7 @@ to download the resulting recording.
 
 ## Subjects and window
 
-All domain addresses below are Ethereum mainnet. The start for the reserve
+The domain addresses below are Ethereum mainnet. The payment token is on Base. The start for the reserve
 list is the provider deployment at block 16,291,071, 2022-12-29 14:40:11 UTC.
 The previous 16,291,000 marker was 2022-12-29 14:25:47 UTC and had no provider
 bytecode. The Pool proxy was created separately at 16,291,127. The bind uses
@@ -71,6 +71,7 @@ scope. The two MetaMorpho v1 factories are both included.
 | `0x6b175474e89094c44da98b954eedeac495271d0f` | DAI reserve asset             | Aave, `decimals()` = 18 and listed by Pool          | [8,928,158](https://eth.blockscout.com/tx/0x495402df7d45fe36329b0bd94487f49baee62026d50f654600f6771bd2a596ab)  | Unchanged                          |
 | `0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0` | wstETH reserve asset          | Aave, `decimals()` = 18 and listed by Pool          | [11,888,477](https://eth.blockscout.com/tx/0xaf2c1a501d2b290ef1e84ddcfc7beb3406f8ece2c46dee14e212e8233654ff05) | Unchanged                          |
 | `0x514910771af9ca656af840dff83e8264ecf986ca` | LINK reserve asset            | Aave, `decimals()` = 18 and listed by Pool          | [4,281,611](https://eth.blockscout.com/tx/0x5488510df045770efbff57f25d0c6d2c1404d58c1199b21eb8dc5072b22d91d7)  | Unchanged                          |
+| `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` | Base USDC payment token       | Circle, Base RPC `decimals()` = 6                   | [2,797,221](https://basescan.org/block/2797221) (Base)                                                         | Unchanged from template            |
 
 Official references: [Aave address book][aave], [Morpho deployment list][morpho],
 [MetaMorpho factory source][metamorpho], [Morpho governance][morpho-dao] and
@@ -78,7 +79,8 @@ Official references: [Aave address book][aave], [Morpho deployment list][morpho]
 (`ethereum-rpc.publicnode.com`, fallback `eth.drpc.org`) confirmed nonempty
 `eth_getCode` at each listed block and empty code at the preceding block.
 `eth_getBlockByNumber` confirmed timestamps and `eth_call` ran the views
-listed above. Explorer creation records are linked in the table.
+listed above. Base RPC confirmed the payment token bytecode boundary (`base.drpc.org`)
+and six decimals (`base-rpc.publicnode.com`). Explorer creation records are linked in the table.
 
 [aave]: https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Ethereum.sol
 [morpho]: https://docs.morpho.org/developers/contracts/addresses/
