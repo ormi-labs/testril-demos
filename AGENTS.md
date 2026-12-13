@@ -34,6 +34,18 @@ Use descriptive names, mostly pure functions, and consistent language-appropriat
 
 Prefer clearer code over comments. Keep files readable; 1,500 lines is an absolute ceiling.
 
+## Demo Pages
+
+A page shows results, not narration. Before handover:
+
+- Open with the demo's short name as the `h1` and a one-line subtitle; no intro paragraph.
+- State the page's context (window, pool, day) in one line, not a block of labelled cells.
+- No caption that narrates a chart or a step; titles and axes carry it.
+- Tables, methodology, per-step progress and counts sit behind a closed `<details>`; cards show the result.
+- Say a note once, not in every cell or section.
+- Enforce spending limits in code; do not display them.
+- Measure the visible words (`document.body.innerText` tokens containing a letter or digit, disclosures closed), empty and loaded, and check desktop and phone-width screenshots.
+
 ## Testing Guidelines
 
 Test behavior a demo user would notice, including meaningful failure cases. Prefer realistic scenarios with peers faked at HTTP where appropriate; use values that distinguish competing interpretations. Document manual verification for visual demos. No framework or coverage threshold is prescribed yet. Do not run tests for documentation-only or string-only changes, or when no code has changed, unless Paul explicitly requests them.
