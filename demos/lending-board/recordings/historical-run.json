@@ -1,0 +1,1997 @@
+{
+  "metadata": {
+    "kind": "fixture",
+    "label": "FIXTURE — synthetic test data pending a recorded live run"
+  },
+  "state": "done",
+  "scope": [
+    {
+      "name": "reserves",
+      "function_slug": "aave_v3.reserve_list",
+      "chain_id": 1,
+      "params": {
+        "proxy_list": {
+          "pool_addresses_provider": "0x2f39d218133afab8f2b819b1066c7e434ad94e9e"
+        }
+      },
+      "window": {
+        "from_time": "2022-12-29T14:40:11Z",
+        "to_time": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "reserve-state",
+      "function_slug": "aave_v3.reserve_state",
+      "chain_id": 1,
+      "params": {
+        "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2",
+        "assets": [
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "0x514910771af9ca656af840dff83e8264ecf986ca"
+        ],
+        "by": "hour"
+      },
+      "window": {
+        "from_time": "2026-10-25T00:00:00Z",
+        "to_time": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "reserve-totals",
+      "function_slug": "aave_v3.reserve_totals",
+      "chain_id": 1,
+      "params": {
+        "proxy_list": {
+          "pool_addresses_provider": "0x2f39d218133afab8f2b819b1066c7e434ad94e9e"
+        }
+      },
+      "window": {
+        "from_time": "2026-10-31T00:00:00Z",
+        "to_time": "2026-11-01T00:00:00Z"
+      }
+    },
+    {
+      "name": "morpho-holdings",
+      "function_slug": "morpho_blue.token_holdings",
+      "chain_id": 1,
+      "params": {
+        "morpho_blue": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+        "market_list": {
+          "morpho_blue": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb"
+        },
+        "vault_list": {
+          "factories": [
+            "0xa9c3d3a366466fa809d1ae982fb2c46e5fc41101",
+            "0x1897a8997241c1cd4bd0698647e4eb7213535c24"
+          ]
+        },
+        "by": "day"
+      },
+      "window": {
+        "from_time": "2026-10-25T00:00:00Z",
+        "to_time": "2026-11-01T00:00:00Z"
+      }
+    }
+  ],
+  "data": {
+    "rows": {
+      "reserves": [
+        {
+          "block": 16219117,
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "a_token": "0x000000000000000000000000000000000000a000",
+          "variable_debt_token": "0x000000000000000000000000000000000000d000",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005000",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 16259117,
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "a_token": "0x000000000000000000000000000000000000a001",
+          "variable_debt_token": "0x000000000000000000000000000000000000d001",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005001",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 16299117,
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "a_token": "0x000000000000000000000000000000000000a002",
+          "variable_debt_token": "0x000000000000000000000000000000000000d002",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005002",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 16339117,
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "a_token": "0x000000000000000000000000000000000000a003",
+          "variable_debt_token": "0x000000000000000000000000000000000000d003",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005003",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 16379117,
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "a_token": "0x000000000000000000000000000000000000a004",
+          "variable_debt_token": "0x000000000000000000000000000000000000d004",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005004",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 25419117,
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "a_token": "0x000000000000000000000000000000000000a005",
+          "variable_debt_token": "0x000000000000000000000000000000000000d005",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005005",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        },
+        {
+          "block": 25459117,
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "a_token": "0x000000000000000000000000000000000000a006",
+          "variable_debt_token": "0x000000000000000000000000000000000000d006",
+          "stable_debt_token": "0x0000000000000000000000000000000000000000",
+          "interest_rate_strategy": "0x0000000000000000000000000000000000005006",
+          "pool": "0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2"
+        }
+      ],
+      "reserve-state": [
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "39986299079999987917488971",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "58123000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "2597673606584000",
+          "variable_debt": "1985661704872809",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41452607250000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "61045000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "2604838144546000",
+          "variable_debt": "1965350380059957",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "38506928580000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "56662000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "2607464269160000",
+          "variable_debt": "1968896269642716",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "39575131920000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "57646000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "2610792159300000",
+          "variable_debt": "1991512259114040",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41046959520000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "59108000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "2608893142810000",
+          "variable_debt": "2013021948992196",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41780643749999989856449308",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "58875000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "2611881263859000",
+          "variable_debt": "2059468376552821",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "40388489819999992179433760",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "56798000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "2614552370474000",
+          "variable_debt": "2065757827911507",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "40204825200000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "56262000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "2621037869013000",
+          "variable_debt": "2081104067996322",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41101849619999991821770181",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "59449000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "2616903715797000",
+          "variable_debt": "2010305434475255",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41679905400000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "61502000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "2621959374449000",
+          "variable_debt": "1974335408960097",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "44376109919999987312022594",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "61757000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "2628376370439000",
+          "variable_debt": "2098495694158497",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41075327519999995846219478",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "60626000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "2627168176994000",
+          "variable_debt": "1977732203641083",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "liquidity_rate": "41361191909999997906997669",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "61121000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "2628229275549000",
+          "variable_debt": "1976165592285293",
+          "scaled_accrued_to_treasury": "26000000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "50694275519999982116115625",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "69488000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "2098175050501000",
+          "variable_debt": "1700780695936110",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "52102615500000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "68511000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "2105778887317000",
+          "variable_debt": "1779383159782865",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "49256749619999976856720358",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "67626000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "2103881591326000",
+          "variable_debt": "1702671371860131",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "49064223779999988826590106",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "65351000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "2105566718102000",
+          "variable_debt": "1756463756240688",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "48185587800000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "63966000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "2108025870332000",
+          "variable_debt": "1764417653467884",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "48615573600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "63888000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "2107453786886000",
+          "variable_debt": "1781852176812113",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "51162021900000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "67554000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "2111764967490000",
+          "variable_debt": "1777050220142835",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "47494632959999989022909049",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "64608000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "2118856453413000",
+          "variable_debt": "1730681951147738",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "48914234459999974274755637",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "67106000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "2112938529701000",
+          "variable_debt": "1711268915204839",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "50390716679999997086059126",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "68556000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "2117421137723000",
+          "variable_debt": "1729297843178374",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "50302041659999982850003978",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "67282000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "2118500782968000",
+          "variable_debt": "1759838600411517",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "48382271369999991581437072",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "66229000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "2124095306319000",
+          "variable_debt": "1724128160139132",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "liquidity_rate": "49749616800000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "68328000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "2121572081934000",
+          "variable_debt": "1716351814284606",
+          "scaled_accrued_to_treasury": "21000000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15572539170000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23417000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "2195835870000000000000000",
+          "variable_debt": "1622503124343000000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "14925241800000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23620000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "2204814328000000000000000",
+          "variable_debt": "1548000139688800000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15177950370000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "24123000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "2208584353000000000000000",
+          "variable_debt": "1544021321182300000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "14872192380000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22881000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "2209628208000000000000000",
+          "variable_debt": "1595793491817600000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15003368640000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23192000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "2207758932000000000000000",
+          "variable_debt": "1586937120321600000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15166969200000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23965000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "2214483213000000000000000",
+          "variable_debt": "1557224595381600000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "16585785000000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "24988000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "2214211999000000000000000",
+          "variable_debt": "1632981349262500000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "14916492360000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23892000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "2216342422000000000000000",
+          "variable_debt": "1537476738141400000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "14573845800000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23588000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "2219214918000000000000000",
+          "variable_debt": "1523491041207000000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15241186620000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "24398000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "2220001088000000000000000",
+          "variable_debt": "1540902755180800000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "15924701610000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "24967000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "2222983117000000000000000",
+          "variable_debt": "1575428135017900000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "14879643480000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23036000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "2224663786000000000000000",
+          "variable_debt": "1596641199212200000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "liquidity_rate": "16060517550000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "24563000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "2228275342000000000000000",
+          "variable_debt": "1618842035963000000000000",
+          "scaled_accrued_to_treasury": "22000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1209348720000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "3944000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "3099175400000",
+          "variable_debt": "1055889058780",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1149838560000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "3824000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "3096908200000",
+          "variable_debt": "1034677029620",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1258527600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4168000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "3107198300000",
+          "variable_debt": "1042465029650",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1336013010000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4171000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "3107879300000",
+          "variable_debt": "1106094242870",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1311916950000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4105000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "3117418600000",
+          "variable_debt": "1106995344860",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1293834600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4061000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "3111164700000",
+          "variable_debt": "1101352303800",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1246867020000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "3858000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "3117037700000",
+          "variable_debt": "1119328238070",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1258514550000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4001000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "3121896300000",
+          "variable_debt": "1091102756850",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1289369970000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4039000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "3126436800000",
+          "variable_debt": "1108947132960",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1243897740000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "3998000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "3127856900000",
+          "variable_debt": "1081300130330",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1353723480000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4084000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "3133145400000",
+          "variable_debt": "1153937450820",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1320449490000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "3901000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "3137217100000",
+          "variable_debt": "1179907351310",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "liquidity_rate": "1221137910000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "4049000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "3139892000000",
+          "variable_debt": "1052177809200",
+          "scaled_accrued_to_treasury": "31000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "30088398150000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "51985000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "599538403747000000000000000",
+          "variable_debt": "385563147449695700000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "27182960640000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "49159000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "601434797295000000000000000",
+          "variable_debt": "369521539458048000000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "30924953280000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "52572000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "602313929423000000000000000",
+          "variable_debt": "393672384270872800000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "29247535530000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "52781000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "602954288384000000000000000",
+          "variable_debt": "371238955358028800000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "27996334920000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "49883000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "602172539858000000000000000",
+          "variable_debt": "375514795855448800000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "30750536700000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "51034000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "602122852856000000000000000",
+          "variable_debt": "403121249987092000000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "29529955620000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "52998000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "603967625103000000000000000",
+          "variable_debt": "373916356701267300000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "30494869740000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "52467000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "603206948483000000000000000",
+          "variable_debt": "389551047330321400000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "29545699140000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "53519000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "603622352695000000000000000",
+          "variable_debt": "370261951143113000000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "29228520420000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "50578000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "604537749949000000000000000",
+          "variable_debt": "388173689242252900000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "28202601600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "51270000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "605165502928000000000000000",
+          "variable_debt": "369877155389593600000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "27773135550000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "49845000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "605888884751000000000000000",
+          "variable_debt": "375105808549344100000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "liquidity_rate": "29418795000000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "51885000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "606318024331000000000000000",
+          "variable_debt": "381980355328530000000000000",
+          "scaled_accrued_to_treasury": "6000000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "101703600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "1935000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "1899858232000000000000000",
+          "variable_debt": "110951720748800000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "74701440000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2096000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "1903345833000000000000000",
+          "variable_debt": "75372494986800000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "115706070000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2031000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "1901573637000000000000000",
+          "variable_debt": "120369611222100000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "119437920000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "1904000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "1903369144000000000000000",
+          "variable_debt": "132664829336800000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "39171600000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2015000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "1908766272000000000000000",
+          "variable_debt": "41229351475200000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "93863160000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2053000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "1910263016000000000000000",
+          "variable_debt": "97041361212800000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "132913710000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "1977000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "1912390563000000000000000",
+          "variable_debt": "142855575056100000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "111812400000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2040000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "1915361019000000000000000",
+          "variable_debt": "116645486057100000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "51138720000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2089000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "1915275292000000000000000",
+          "variable_debt": "52095487942400000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "43675380000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2039000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "1915022900000000000000000",
+          "variable_debt": "45577545020000000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "130625280000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "1972000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "1921830777000000000000000",
+          "variable_debt": "141446745187200000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "40426740000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "2099000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "1922231134000000000000000",
+          "variable_debt": "41135746267600000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "liquidity_rate": "136626120000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "1987000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "1926150720000000000000000",
+          "variable_debt": "147157915008000000000000",
+          "scaled_accrued_to_treasury": "19000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "9984296520000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "21972000000000000000000000",
+          "liquidity_index": "1074234577000000000000000000",
+          "variable_borrow_index": "1124365765000000000000000000",
+          "a_token_supply": "10992201101000000000000000",
+          "variable_debt": "5549962335894900000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-25T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10451761920000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "21928000000000000000000000",
+          "liquidity_index": "1074234577001000000000000000",
+          "variable_borrow_index": "1124365765001000000000000000",
+          "a_token_supply": "11005862921000000000000000",
+          "variable_debt": "5828705002961600000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10316492640000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22146000000000000000000000",
+          "liquidity_index": "1074234577002000000000000000",
+          "variable_borrow_index": "1124365765002000000000000000",
+          "a_token_supply": "11032895337000000000000000",
+          "variable_debt": "5710626626431200000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-26T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10176037200000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22310000000000000000000000",
+          "liquidity_index": "1074234577003000000000000000",
+          "variable_borrow_index": "1124365765003000000000000000",
+          "a_token_supply": "11038406775000000000000000",
+          "variable_debt": "5594264553570000000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "9555008400000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "20965000000000000000000000",
+          "liquidity_index": "1074234577004000000000000000",
+          "variable_borrow_index": "1124365765004000000000000000",
+          "a_token_supply": "11065603591000000000000000",
+          "variable_debt": "5603621658482400000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-27T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10091133360000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "21414000000000000000000000",
+          "liquidity_index": "1074234577005000000000000000",
+          "variable_borrow_index": "1124365765005000000000000000",
+          "a_token_supply": "11068865131000000000000000",
+          "variable_debt": "5795657782591600000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "11135411820000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22989000000000000000000000",
+          "liquidity_index": "1074234577006000000000000000",
+          "variable_borrow_index": "1124365765006000000000000000",
+          "a_token_supply": "11047325042000000000000000",
+          "variable_debt": "5945670337604400000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-28T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10055436930000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "21029000000000000000000000",
+          "liquidity_index": "1074234577007000000000000000",
+          "variable_borrow_index": "1124365765007000000000000000",
+          "a_token_supply": "11096554272000000000000000",
+          "variable_debt": "5895599284713600000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10520815500000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23075000000000000000000000",
+          "liquidity_index": "1074234577008000000000000000",
+          "variable_borrow_index": "1124365765008000000000000000",
+          "a_token_supply": "11086183834000000000000000",
+          "variable_debt": "5616260730304400000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-29T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10056214800000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22104000000000000000000000",
+          "liquidity_index": "1074234577009000000000000000",
+          "variable_borrow_index": "1124365765009000000000000000",
+          "a_token_supply": "11093507387000000000000000",
+          "variable_debt": "5607767984128500000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T00",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10819890900000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22834000000000000000000000",
+          "liquidity_index": "1074234577010000000000000000",
+          "variable_borrow_index": "1124365765010000000000000000",
+          "a_token_supply": "11111351784000000000000000",
+          "variable_debt": "5850126714276000000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-30T12",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "10289850300000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "23074000000000000000000000",
+          "liquidity_index": "1074234577011000000000000000",
+          "variable_borrow_index": "1124365765011000000000000000",
+          "a_token_supply": "11119586767000000000000000",
+          "variable_debt": "5509755243048500000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        },
+        {
+          "hour": "2026-10-31T23",
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "liquidity_rate": "11299461120000000000000000",
+          "stable_borrow_rate": "0",
+          "variable_borrow_rate": "22944000000000000000000000",
+          "liquidity_index": "1074234577012000000000000000",
+          "variable_borrow_index": "1124365765012000000000000000",
+          "a_token_supply": "11120471755000000000000000",
+          "variable_debt": "6085122144336000000000000",
+          "scaled_accrued_to_treasury": "110000000000000000000"
+        }
+      ],
+      "reserve-totals": [
+        {
+          "block": 26218989,
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "supplied": "23406651458176000",
+          "withdrawn": "21329185717932000",
+          "borrowed": "24345653894160000",
+          "repaid": "23326861863930000",
+          "flash_loaned": "7803162013372000",
+          "flash_premium": "3901164355000",
+          "liquidated_collateral": "52001510778000",
+          "minted_to_treasury": "10402791943000"
+        },
+        {
+          "block": 26310789,
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "supplied": "23456590468610000",
+          "withdrawn": "21370681324866000",
+          "borrowed": "24390343445799000",
+          "repaid": "23371763675761000",
+          "flash_loaned": "7818769861340000",
+          "flash_premium": "3908033455000",
+          "liquidated_collateral": "52128219227000",
+          "minted_to_treasury": "10424984749000"
+        },
+        {
+          "block": 26315789,
+          "asset": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "supplied": "23498320061494000",
+          "withdrawn": "21412404402990000",
+          "borrowed": "24433827252428000",
+          "repaid": "23425650243659000",
+          "flash_loaned": "7835040648468000",
+          "flash_premium": "3917406088000",
+          "liquidated_collateral": "52220314106000",
+          "minted_to_treasury": "10445184117000"
+        },
+        {
+          "block": 26218289,
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "supplied": "18905969515160000",
+          "withdrawn": "17227747068430000",
+          "borrowed": "20919304441781000",
+          "repaid": "20050319145309000",
+          "flash_loaned": "6300457284924000",
+          "flash_premium": "3150040871000",
+          "liquidated_collateral": "42002483856000",
+          "minted_to_treasury": "8401596487000"
+        },
+        {
+          "block": 26310879,
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "supplied": "18943805020658000",
+          "withdrawn": "17261721424489000",
+          "borrowed": "20967002951141000",
+          "repaid": "20093428968547000",
+          "flash_loaned": "6313943104473000",
+          "flash_premium": "3156858287000",
+          "liquidated_collateral": "42090451206000",
+          "minted_to_treasury": "8420005335000"
+        },
+        {
+          "block": 26315739,
+          "asset": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "supplied": "18978403539248000",
+          "withdrawn": "17290881865125000",
+          "borrowed": "21000246440923000",
+          "repaid": "20126568248569000",
+          "flash_loaned": "6326219674737000",
+          "flash_premium": "3163242760000",
+          "liquidated_collateral": "42183580397000",
+          "minted_to_treasury": "8436522174000"
+        },
+        {
+          "block": 26217589,
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "supplied": "19808370768000000000000000",
+          "withdrawn": "18045926589000000000000000",
+          "borrowed": "18753087088000000000000000",
+          "repaid": "17964661226000000000000000",
+          "flash_loaned": "6601011815000000000000000",
+          "flash_premium": "3300316000000000000000",
+          "liquidated_collateral": "44015362000000000000000",
+          "minted_to_treasury": "8800416000000000000000"
+        },
+        {
+          "block": 26310969,
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "supplied": "19839629704000000000000000",
+          "withdrawn": "18080049783000000000000000",
+          "borrowed": "18787260558000000000000000",
+          "repaid": "17999723082000000000000000",
+          "flash_loaned": "6616475496000000000000000",
+          "flash_premium": "3307386000000000000000",
+          "liquidated_collateral": "44096872000000000000000",
+          "minted_to_treasury": "8821279000000000000000"
+        },
+        {
+          "block": 26315689,
+          "asset": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "supplied": "19885990427000000000000000",
+          "withdrawn": "18119307590000000000000000",
+          "borrowed": "18819258442000000000000000",
+          "repaid": "18041204346000000000000000",
+          "flash_loaned": "6629315273000000000000000",
+          "flash_premium": "3313820000000000000000",
+          "liquidated_collateral": "44186444000000000000000",
+          "minted_to_treasury": "8837266000000000000000"
+        },
+        {
+          "block": 26216889,
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "supplied": "27903829300000",
+          "withdrawn": "25423726200000",
+          "borrowed": "13395391400000",
+          "repaid": "12835967700000",
+          "flash_loaned": "9303088200000",
+          "flash_premium": "4650500000",
+          "liquidated_collateral": "62013100000",
+          "minted_to_treasury": "12404600000"
+        },
+        {
+          "block": 26311059,
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "supplied": "27961974100000",
+          "withdrawn": "25479496400000",
+          "borrowed": "13424685300000",
+          "repaid": "12861550700000",
+          "flash_loaned": "9318898400000",
+          "flash_premium": "4661100000",
+          "liquidated_collateral": "62130700000",
+          "minted_to_treasury": "12430600000"
+        },
+        {
+          "block": 26315639,
+          "asset": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "supplied": "28019273000000",
+          "withdrawn": "25533853500000",
+          "borrowed": "13451451900000",
+          "repaid": "12889883600000",
+          "flash_loaned": "9338508300000",
+          "flash_premium": "4670400000",
+          "liquidated_collateral": "62276000000",
+          "minted_to_treasury": "12449700000"
+        },
+        {
+          "block": 26216189,
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "supplied": "5401614334981000000000000000",
+          "withdrawn": "4921977933378000000000000000",
+          "borrowed": "4609195191633000000000000000",
+          "repaid": "4417180954817000000000000000",
+          "flash_loaned": "1800871315781000000000000000",
+          "flash_premium": "900256767000000000000000",
+          "liquidated_collateral": "12001876468000000000000000",
+          "minted_to_treasury": "2400744518000000000000000"
+        },
+        {
+          "block": 26311149,
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "supplied": "5412814186086000000000000000",
+          "withdrawn": "4930597812497000000000000000",
+          "borrowed": "4618571024515000000000000000",
+          "repaid": "4426630681211000000000000000",
+          "flash_loaned": "1804302391372000000000000000",
+          "flash_premium": "902055851000000000000000",
+          "liquidated_collateral": "12028758325000000000000000",
+          "minted_to_treasury": "2405725637000000000000000"
+        },
+        {
+          "block": 26315589,
+          "asset": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "supplied": "5422660969334000000000000000",
+          "withdrawn": "4939696281922000000000000000",
+          "borrowed": "4626831540884000000000000000",
+          "repaid": "4434950624861000000000000000",
+          "flash_loaned": "1807640105115000000000000000",
+          "flash_premium": "903789420000000000000000",
+          "liquidated_collateral": "12048209946000000000000000",
+          "minted_to_treasury": "2410238446000000000000000"
+        },
+        {
+          "block": 26215489,
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "supplied": "17107000899000000000000000",
+          "withdrawn": "15581858527000000000000000",
+          "borrowed": "1140146362000000000000000",
+          "repaid": "1092833208000000000000000",
+          "flash_loaned": "5701861663000000000000000",
+          "flash_premium": "2851275000000000000000",
+          "liquidated_collateral": "38017970000000000000000",
+          "minted_to_treasury": "7601411000000000000000"
+        },
+        {
+          "block": 26311239,
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "supplied": "17137535603000000000000000",
+          "withdrawn": "15617476587000000000000000",
+          "borrowed": "1142493255000000000000000",
+          "repaid": "1095209465000000000000000",
+          "flash_loaned": "5713843590000000000000000",
+          "flash_premium": "2857018000000000000000",
+          "liquidated_collateral": "38087190000000000000000",
+          "minted_to_treasury": "7616657000000000000000"
+        },
+        {
+          "block": 26315539,
+          "asset": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "supplied": "17171199965000000000000000",
+          "withdrawn": "15649930653000000000000000",
+          "borrowed": "1144751450000000000000000",
+          "repaid": "1097065925000000000000000",
+          "flash_loaned": "5724252615000000000000000",
+          "flash_premium": "2861401000000000000000",
+          "liquidated_collateral": "38155541000000000000000",
+          "minted_to_treasury": "7631596000000000000000"
+        },
+        {
+          "block": 26214789,
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "supplied": "99001763015000000000000000",
+          "withdrawn": "90232835688000000000000000",
+          "borrowed": "68640346064000000000000000",
+          "repaid": "65792327073000000000000000",
+          "flash_loaned": "33003354972000000000000000",
+          "flash_premium": "16507089000000000000000",
+          "liquidated_collateral": "220020071000000000000000",
+          "minted_to_treasury": "44008787000000000000000"
+        },
+        {
+          "block": 26311329,
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "supplied": "99247301859000000000000000",
+          "withdrawn": "90398276427000000000000000",
+          "borrowed": "68783052914000000000000000",
+          "repaid": "65925220841000000000000000",
+          "flash_loaned": "33076568627000000000000000",
+          "flash_premium": "16537128000000000000000",
+          "liquidated_collateral": "220480863000000000000000",
+          "minted_to_treasury": "44088267000000000000000"
+        },
+        {
+          "block": 26315489,
+          "asset": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "supplied": "99406983314000000000000000",
+          "withdrawn": "90586565631000000000000000",
+          "borrowed": "68928057780000000000000000",
+          "repaid": "66060602079000000000000000",
+          "flash_loaned": "33133959126000000000000000",
+          "flash_premium": "16570163000000000000000",
+          "liquidated_collateral": "220889540000000000000000",
+          "minted_to_treasury": "44178848000000000000000"
+        }
+      ],
+      "morpho-holdings": [
+        {
+          "day": "2026-10-25",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5387899659037000",
+          "in_vaults": "59950171922000"
+        },
+        {
+          "day": "2026-10-25",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "895955956034000",
+          "in_vaults": "11445642818000"
+        },
+        {
+          "day": "2026-10-25",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "900715896000000000000000",
+          "in_vaults": "31527604000000000000000"
+        },
+        {
+          "day": "2026-10-25",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1399336200000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-25",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "401400781681000000000000000",
+          "in_vaults": "8214311031000000000000000"
+        },
+        {
+          "day": "2026-10-25",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1098032501000000000000000",
+          "in_vaults": "4177873000000000000000"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5395677736331000",
+          "in_vaults": "63803146888000"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "903590886725000",
+          "in_vaults": "11713420350000"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "905479569000000000000000",
+          "in_vaults": "32156882000000000000000"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1399954200000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "401464982558000000000000000",
+          "in_vaults": "8207401296000000000000000"
+        },
+        {
+          "day": "2026-10-26",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1102621642000000000000000",
+          "in_vaults": "4112659000000000000000"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5415827226708000",
+          "in_vaults": "62048654335000"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "900349624146000",
+          "in_vaults": "12300812285000"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "905492371000000000000000",
+          "in_vaults": "30852310000000000000000"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1407069400000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "401555571664000000000000000",
+          "in_vaults": "8173513795000000000000000"
+        },
+        {
+          "day": "2026-10-27",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1102189021000000000000000",
+          "in_vaults": "3962032000000000000000"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5438247373044000",
+          "in_vaults": "59798430632000"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "909513886312000",
+          "in_vaults": "12098489879000"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "905012350000000000000000",
+          "in_vaults": "32167780000000000000000"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1412628100000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "404169309365000000000000000",
+          "in_vaults": "8123073144000000000000000"
+        },
+        {
+          "day": "2026-10-28",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1108154557000000000000000",
+          "in_vaults": "3817125000000000000000"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5417563271184000",
+          "in_vaults": "60628903693000"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "908025093541000",
+          "in_vaults": "11993472954000"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "903095838000000000000000",
+          "in_vaults": "30800403000000000000000"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1408673000000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "402577263282000000000000000",
+          "in_vaults": "8021890306000000000000000"
+        },
+        {
+          "day": "2026-10-29",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1113629495000000000000000",
+          "in_vaults": "3828907000000000000000"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5479959976384000",
+          "in_vaults": "63986533549000"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "913124199993000",
+          "in_vaults": "11482337918000"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "909041483000000000000000",
+          "in_vaults": "32017318000000000000000"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1419782700000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "402419290707000000000000000",
+          "in_vaults": "7761816900000000000000000"
+        },
+        {
+          "day": "2026-10-30",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1111889610000000000000000",
+          "in_vaults": "4153467000000000000000"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "in_markets": "5471100594132000",
+          "in_vaults": "61812781835000"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "in_markets": "914523751778000",
+          "in_vaults": "11740285135000"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "in_markets": "907780561000000000000000",
+          "in_vaults": "32403113000000000000000"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "in_markets": "1410946000000",
+          "in_vaults": "0"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "in_markets": "404614927277000000000000000",
+          "in_vaults": "7754055737000000000000000"
+        },
+        {
+          "day": "2026-10-31",
+          "token": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "in_markets": "1110648220000000000000000",
+          "in_vaults": "3911761000000000000000"
+        }
+      ]
+    },
+    "reads": {
+      "reserves": [
+        {
+          "from_time": "2022-12-29T14:40:11Z",
+          "to_time": "2026-11-01T00:00:00Z",
+          "from_block": 16218990,
+          "to_block": 26316189,
+          "count": 7
+        }
+      ],
+      "reserve-state": [
+        {
+          "from_time": "2026-10-25T00:00:00Z",
+          "to_time": "2026-11-01T00:00:00Z",
+          "from_block": 26265789,
+          "to_block": 26316189,
+          "count": 91
+        }
+      ],
+      "reserve-totals": [
+        {
+          "from_time": "2026-10-31T00:00:00Z",
+          "to_time": "2026-11-01T00:00:00Z",
+          "from_block": 26308989,
+          "to_block": 26316189,
+          "count": 21
+        }
+      ],
+      "morpho-holdings": [
+        {
+          "from_time": "2026-10-25T00:00:00Z",
+          "to_time": "2026-11-01T00:00:00Z",
+          "from_block": 26265789,
+          "to_block": 26316189,
+          "count": 42
+        }
+      ]
+    }
+  },
+  "report": {
+    "view": {
+      "stateHours": {
+        "first": "2026-10-25T00",
+        "last": "2026-10-31T23"
+      },
+      "totalsDay": "2026-10-31",
+      "holdingDays": {
+        "first": "2026-10-25",
+        "last": "2026-10-31"
+      },
+      "reserveCount": 7,
+      "headline": {
+        "usdcUtilization": "75.18%",
+        "usdcBorrowApr": "6.11%",
+        "usdcLiquidated": "52.22M",
+        "usdcFlashPremium": "3.92M"
+      },
+      "board": [
+        {
+          "symbol": "USDC",
+          "supplyApr": "4.13%",
+          "borrowApr": "6.11%",
+          "utilization": "75.18%",
+          "supplied": "2.63B",
+          "borrowed": "1.98B",
+          "borrowSeries": [
+            5.81, 6.1, 5.66, 5.76, 5.91, 5.88, 5.67, 5.62, 5.94, 6.15, 6.17,
+            6.06, 6.11
+          ]
+        },
+        {
+          "symbol": "USDT",
+          "supplyApr": "4.97%",
+          "borrowApr": "6.83%",
+          "utilization": "80.90%",
+          "supplied": "2.12B",
+          "borrowed": "1.72B",
+          "borrowSeries": [
+            6.94, 6.85, 6.76, 6.53, 6.39, 6.38, 6.75, 6.46, 6.71, 6.85, 6.72,
+            6.62, 6.83
+          ]
+        },
+        {
+          "symbol": "WETH",
+          "supplyApr": "1.60%",
+          "borrowApr": "2.45%",
+          "utilization": "72.65%",
+          "supplied": "2.23M",
+          "borrowed": "1.62M",
+          "borrowSeries": [
+            2.34, 2.36, 2.41, 2.28, 2.31, 2.39, 2.49, 2.38, 2.35, 2.43, 2.49,
+            2.3, 2.45
+          ]
+        },
+        {
+          "symbol": "WBTC",
+          "supplyApr": "0.12%",
+          "borrowApr": "0.40%",
+          "utilization": "33.51%",
+          "supplied": "31.40K",
+          "borrowed": "10.52K",
+          "borrowSeries": [
+            0.39, 0.38, 0.41, 0.41, 0.41, 0.4, 0.38, 0.4, 0.4, 0.39, 0.4, 0.39,
+            0.4
+          ]
+        },
+        {
+          "symbol": "DAI",
+          "supplyApr": "2.94%",
+          "borrowApr": "5.18%",
+          "utilization": "63.00%",
+          "supplied": "606.32M",
+          "borrowed": "381.98M",
+          "borrowSeries": [
+            5.19, 4.91, 5.25, 5.27, 4.98, 5.1, 5.29, 5.24, 5.35, 5.05, 5.12,
+            4.98, 5.18
+          ]
+        },
+        {
+          "symbol": "wstETH",
+          "supplyApr": "0.01%",
+          "borrowApr": "0.19%",
+          "utilization": "7.64%",
+          "supplied": "1.93M",
+          "borrowed": "147.16K",
+          "borrowSeries": [
+            0.19, 0.2, 0.2, 0.19, 0.2, 0.2, 0.19, 0.2, 0.2, 0.2, 0.19, 0.2, 0.19
+          ]
+        },
+        {
+          "symbol": "LINK",
+          "supplyApr": "1.12%",
+          "borrowApr": "2.29%",
+          "utilization": "54.72%",
+          "supplied": "11.12M",
+          "borrowed": "6.09M",
+          "borrowSeries": [
+            2.19, 2.19, 2.21, 2.23, 2.09, 2.14, 2.29, 2.1, 2.3, 2.21, 2.28, 2.3,
+            2.29
+          ]
+        }
+      ],
+      "totals": [
+        {
+          "symbol": "USDC",
+          "liquidated": "52.22M",
+          "flashLoaned": "7.84B",
+          "flashPremium": "3.92M"
+        },
+        {
+          "symbol": "USDT",
+          "liquidated": "42.18M",
+          "flashLoaned": "6.33B",
+          "flashPremium": "3.16M"
+        },
+        {
+          "symbol": "WETH",
+          "liquidated": "44.19K",
+          "flashLoaned": "6.63M",
+          "flashPremium": "3.31K"
+        },
+        {
+          "symbol": "WBTC",
+          "liquidated": "622.76",
+          "flashLoaned": "93.39K",
+          "flashPremium": "46.70"
+        },
+        {
+          "symbol": "DAI",
+          "liquidated": "12.05M",
+          "flashLoaned": "1.81B",
+          "flashPremium": "903.79K"
+        },
+        {
+          "symbol": "wstETH",
+          "liquidated": "38.16K",
+          "flashLoaned": "5.72M",
+          "flashPremium": "2.86K"
+        },
+        {
+          "symbol": "LINK",
+          "liquidated": "220.89K",
+          "flashLoaned": "33.13M",
+          "flashPremium": "16.57K"
+        }
+      ],
+      "byVenue": [
+        {
+          "day": "2026-10-25",
+          "aaveIdle": 639.48776448,
+          "markets": 5387.899659029999,
+          "vaults": 59.95017192
+        },
+        {
+          "day": "2026-10-26",
+          "aaveIdle": 619.2799001799999,
+          "markets": 5395.67773633,
+          "vaults": 63.80314688
+        },
+        {
+          "day": "2026-10-27",
+          "aaveIdle": 552.4128873,
+          "markets": 5415.8272267,
+          "vaults": 62.04865433
+        },
+        {
+          "day": "2026-10-28",
+          "aaveIdle": 539.93380101,
+          "markets": 5438.24737304,
+          "vaults": 59.798430630000006
+        },
+        {
+          "day": "2026-10-29",
+          "aaveIdle": 647.62396548,
+          "markets": 5417.56327118,
+          "vaults": 60.628903689999994
+        },
+        {
+          "day": "2026-10-30",
+          "aaveIdle": 649.43597335,
+          "markets": 5479.95997638,
+          "vaults": 63.986533539999996
+        },
+        {
+          "day": "2026-10-31",
+          "aaveIdle": 652.06368326,
+          "markets": 5471.10059413,
+          "vaults": 61.81278183
+        }
+      ],
+      "byVenueLatest": {
+        "aaveIdle": "652.06M",
+        "markets": "5.47B",
+        "vaults": "61.81M"
+      }
+    },
+    "checks": {
+      "ok": true,
+      "passed": [
+        "Every Aave reserve with state is in the reserve list, and all 91 hourly rows lie inside the window",
+        "Variable debt never exceeds aToken supply (utilization within 0–100%); supply rates never exceed borrow rates; borrow rates read as ray stay between 0.001% and 1000%",
+        "Lifetime totals only grow between blocks, and flash-loan premiums never exceed flash-loaned amounts",
+        "Morpho holdings are non-negative integers, Morpho holds USDC every day, and USDC is present in Aave and Morpho for all 7 days"
+      ]
+    }
+  }
+}

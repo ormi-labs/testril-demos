@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lending Board · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+      <span class="identity">A Testril demo</span>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Lending Board</h1>
+        <p class="subtitle">Aave rates and idle USDC on Ethereum</p>
+      </section>
+      <div class="tabs" role="tablist" aria-label="Run mode">
+        <button
+          id="recorded"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="true"
+        >
+          Historical Run
+        </button>
+        <button
+          id="live"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Run with your Wallet
+        </button>
+      </div>
+      <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
+        <p class="report-window">
+          <span id="window"></span
+          ><span id="recorded-note" hidden> · FIXTURE</span>
+        </p>
+        <p id="recorded-error" role="status" hidden>
+          The historical run could not load.
+        </p>
+        <div id="live-controls" hidden>
+          <section class="controls" aria-label="Run the demo">
+            <span id="cost">About $10.50 on cached data</span>
+            <button id="fetch" type="button" disabled>
+              Run it with my wallet
+            </button>
+          </section>
+          <p id="fetch-status" role="status" hidden></p>
+          <button id="discard" type="button" hidden>
+            Discard this attempt
+          </button>
+        </div>
+        <div id="report" hidden>
+          <section
+            id="headline"
+            class="metrics"
+            aria-label="Headline numbers"
+          ></section>
+          <div id="timeline" class="flow"></div>
+        </div>
+        <details id="lending-details" class="method" hidden>
+          <summary>Rates and lifetime totals</summary>
+          <div class="table-wrap">
+            <table aria-label="Latest Aave rates and balances">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Supply APR</th>
+                  <th>Variable APR</th>
+                  <th>Utilisation</th>
+                  <th>Supplied</th>
+                  <th>Variable debt</th>
+                </tr>
+              </thead>
+              <tbody id="rates"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Aave lifetime totals">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Liquidated</th>
+                  <th>Flash-loaned</th>
+                  <th>Flash premiums</th>
+                </tr>
+              </thead>
+              <tbody id="totals"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Idle USDC by venue">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Aave (M)</th>
+                  <th>Morpho markets (M)</th>
+                  <th>MetaMorpho v1 (M)</th>
+                </tr>
+              </thead>
+              <tbody id="holdings"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="check-details" class="method" hidden>
+          <summary id="checks-summary">Cross-check</summary>
+          <ul id="checks"></ul>
+        </details>
+        <details id="run-details" class="method" hidden>
+          <summary>Run details</summary>
+          <p id="run-metadata"></p>
+          <ol id="fetch-binds"></ol>
+          <pre id="payment-status" hidden></pre>
+        </details>
+      </div>
+      <details class="method">
+        <summary>About</summary>
+        <div class="disclosure-copy">
+          <p>
+            Lending Board shows Aave v3 USDC supply and variable borrow APR,
+            utilisation, lifetime liquidations and flash loans alongside idle
+            USDC in Aave, Morpho Blue markets and MetaMorpho v1 vaults on
+            Ethereum. Aave idle USDC is aToken supply minus variable debt.
+          </p>
+          <p>
+            Testril's MCP server combines Ethereum event history and snapshots.
+            Each paid query uses x402 with Base USDC. The demo needs no API key,
+            account, archive node or custom subgraphs.
+          </p>
+          <p>
+            Rebuilding this directly requires historical RPC access, event
+            indexing and reserve and vault accounting. Hosted indexers can
+            provide data, with usage or subscription charges and queries to
+            maintain across both protocols.
+          </p>
+        </div>
+      </details>
+      <details class="method">
+        <summary>Costs</summary>
+        <div class="disclosure-copy">
+          <h2>Initial materializations</h2>
+          <p>
+            Indicative model. Production dynamic pricing and cache length are
+            pending. The reserve list scans about 10.4 million Ethereum blocks
+            from Aave v3 deployment, or about $1,246 to prepare without
+            coverage. Freshness and the coverage already retained determine what
+            has to be prepared at the next UTC day.
+          </p>
+          <h2>Reads to build the demo</h2>
+          <p>
+            Four reads cost about $10.50 when fully cached in the full-range
+            model. The reserve list makes up most of that amount. Any unused
+            deposit stays in the run's escrow channel. Run details show
+            confirmed charges and any unresolved payment attempt.
+          </p>
+        </div>
+      </details>
+    </main>
+    <footer class="wrap">
+      <a
+        id="run-export"
+        hidden
+        href="recordings/historical-run.json"
+        download="lending-board-run.json"
+        >Download this run</a
+      >
+      <a href="source.zip" download>Download source (ZIP)</a>
+    </footer>
+  </body>
+</html>
