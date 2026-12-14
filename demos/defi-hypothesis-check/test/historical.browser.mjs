@@ -7,27 +7,27 @@ import { asOf, sources } from "../public/alt-costs.js";
 const expectedRows = [
   [
     "Subgraph on The Graph",
-    "≈ $0 estimate for the hourly-state slice only",
+    "≈ $0 estimate, hourly state only",
     "Minutes",
-    "Morpho's subgraph does not record curator moves (only Public Allocator calls), so it cannot answer this as published.",
+    "Tracks Public Allocator moves only. Curator moves are missing.",
   ],
   [
     "Dune",
     "$75/month estimate (Analyst)",
     "Hourly-state SQL",
-    "Decoded Morpho and vault tables listed. Study credit use unknown.",
+    "Decoded event listings. Credit use unknown.",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy ≈ $3.5 (range ≈ $0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
-    "Hours fetching + code",
-    "Free tiers limit log ranges. QuickNode’s trial cannot run this scan.",
+    "Alchemy ≈ $3.5 ($0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
+    "Hours plus code",
+    "Log limits rule out QuickNode’s trial.",
   ],
   [
     "DIY (free public RPCs)",
     "$0 estimate",
-    "Two passes, ~3,900 Python lines, 1.3 GB cache",
-    "Repeated 429 rate-limit retries across five free RPCs.",
+    "2 passes, ~3,900 Python lines, 1.3 GB cache",
+    "429 retries across five free RPCs.",
   ],
 ];
 const expectedWorkload =
@@ -66,37 +66,41 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   await page.goto("/");
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("tab")).toHaveCount(0);
-  await expect(page.locator(".intro strong")).toHaveText([
-    "What Morpho is.",
-    "What a freeze is.",
-    "The idea.",
-    "How we tested it fairly.",
+  await expect(page).toHaveTitle("DeFi Hypothesis Check");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "DeFi Hypothesis Check",
+  );
+  await expect(page.locator("#hypothesis")).toHaveText(
+    "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage. We used Testril to test this hypothesis. It was quick, and it was cheap. In the end, we found our hypothesis was wrong.",
+  );
+  const background = page.getByRole("region", { name: "Background" });
+  await expect(background.getByRole("heading", { level: 3 })).toHaveText([
+    "What is Morpho?",
+    "What is a freeze?",
+    "How we tested our hypothesis",
   ]);
   await expect(
-    page.getByText("A pre-registered test on MetaMorpho"),
-  ).toBeVisible();
-  await expect(
     page.getByRole("heading", {
-      name: "No: watching curators did not beat a simple utilisation alarm.",
+      name: "Conclusion: watching curators was not a better signal than utilization percentage.",
       exact: true,
     }),
   ).toBeVisible();
   for (const [label, curator, alarm] of [
-    ["Right when it fires", "10.1%", "25.7%"],
+    ["Alerts that were right", "10.1%", "25.7%"],
     ["Freezes caught", "20.0%", "37.8%"],
     ["Edge over chance", "2.04×", "5.22×"],
-    ["Alerts in quiet markets, per market-month", "1.37", "1.16"],
+    ["Quiet alerts per market-month", "1.37", "1.16"],
   ]) {
     await expect(
       page.getByRole("img", {
-        name: `${label}. Curator signal ${curator}. Simple alarm (utilisation ≥ 95%) ${alarm}.`,
+        name: `${label}. Curators ${curator}. Utilization ≥ 95% ${alarm}.`,
       }),
     ).toBeVisible();
   }
   for (const sentence of [
-    "It caught 20.0% of freezes (we needed 30%). When it fired it was right 10.1% of the time, against 25.7% for the simple alarm. Its edge over chance was 2.04× against 5.22× (0.39× as good; we needed 1.5×). It also fired more often in quiet markets: 1.37 vs 1.16 alerts per market-month.",
-    "Computed from public-RPC data (Stage 0b study, 14 Dec 2026), pending a Testril-recorded run.",
-    "45 freezes cluster in a few events; the Aave side was not tested.",
+    "Curators caught 20.0% of freezes (needed 30%). Alerts were right 10.1% vs 25.7%. The edge over chance was 2.04× vs 5.22× (0.39×, needed 1.5×). Quiet-market alerts: 1.37 vs 1.16 per market-month.",
+    "Stage 0b (14 Dec 2026) used public-RPC data. Testril recording pending.",
+    "45 freezes cluster in a few events. Aave was outside scope.",
   ]) {
     await expect(page.getByText(sentence, { exact: true })).toBeVisible();
   }
@@ -134,8 +138,8 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   });
   expect(width).toBeLessThanOrEqual(page.viewportSize().width);
   console.log(`${testInfo.project.name}: ${words} visible words`);
-  expect(words).toBeLessThanOrEqual(440);
-  const screenshots = process.env.SQUEEZE_SCREENSHOTS;
+  expect(words).toBeLessThanOrEqual(366);
+  const screenshots = process.env.HYPOTHESIS_SCREENSHOTS;
   if (screenshots) {
     const suffix = testInfo.project.name === "mobile" ? "-mobile" : "";
     await page.screenshot({
@@ -160,8 +164,8 @@ test("the study shows its intro, recorded results, and cost comparison", async (
         `${label} · checked ${asOf}${date ? ` (${date})` : ""}`,
     ),
   );
-  if (process.env.SQUEEZE_ALT_COSTS) {
-    const notes = await readFile(process.env.SQUEEZE_ALT_COSTS, "utf8");
+  if (process.env.HYPOTHESIS_ALT_COSTS) {
+    const notes = await readFile(process.env.HYPOTHESIS_ALT_COSTS, "utf8");
     const urls = new Set(notes.match(/https:\/\/[^\s,)]+/g));
     expect(new Set(links)).toEqual(urls);
     const summaryRows = notes
@@ -201,7 +205,7 @@ test("the source ZIP and recorded run download from the page", async ({
   const source = page.waitForEvent("download");
   await page.getByRole("link", { name: "Source ZIP" }).click();
   const zip = await source;
-  expect(zip.suggestedFilename()).toBe("squeeze-null-result.zip");
+  expect(zip.suggestedFilename()).toBe("defi-hypothesis-check.zip");
   const files = unzipSync(await readFile(await zip.path()));
   for (const path of [
     "README.md",
@@ -209,15 +213,15 @@ test("the source ZIP and recorded run download from the page", async ({
     "public/alt-costs.js",
     "recordings/historical-run.json",
   ]) {
-    expect(files[`squeeze-null-result/${path}`]).toBeDefined();
+    expect(files[`defi-hypothesis-check/${path}`]).toBeDefined();
   }
   const recording = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download run" }).click();
   const run = await recording;
-  expect(run.suggestedFilename()).toBe("squeeze-null-result-run.json");
+  expect(run.suggestedFilename()).toBe("defi-hypothesis-check-run.json");
   const json = await readFile(await run.path());
   expect(json).toEqual(
-    Buffer.from(files["squeeze-null-result/recordings/historical-run.json"]),
+    Buffer.from(files["defi-hypothesis-check/recordings/historical-run.json"]),
   );
   expect(JSON.parse(json).metadata.kind).toBe("public-rpc");
 });

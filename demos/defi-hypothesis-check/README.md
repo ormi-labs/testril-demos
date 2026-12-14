@@ -1,8 +1,8 @@
-# Squeeze Null Result
+# DeFi Hypothesis Check
 
 Can withdrawals by MetaMorpho vault curators warn lenders about a Morpho
 market freeze? This page compares the Stage 0b public-RPC study's result
-with a simple utilisation alarm. It shows estimated fees for Testril and
+with a simple utilization alarm. It shows estimated fees for Testril and
 four alternative approaches.
 
 ## Run locally
@@ -32,9 +32,9 @@ npm run test:browser
 ```
 
 The browser checks the chart, page copy and both downloads on desktop and
-mobile. Set `SQUEEZE_ALT_COSTS` to the path to the project's `ALT-COSTS.md`
+mobile. Set `HYPOTHESIS_ALT_COSTS` to the path to the project's `ALT-COSTS.md`
 to verify the disclosure links, fees, and workload against the original notes. Set
-`SQUEEZE_SCREENSHOTS` to an output directory to capture the page.
+`HYPOTHESIS_SCREENSHOTS` to an output directory to capture the page.
 
 With the Stage 0b CSVs available locally, regenerate and verify the
 recording with Python 3 and Node:

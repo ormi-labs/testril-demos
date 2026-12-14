@@ -57,9 +57,22 @@ h1 {
 p {
   margin: 5px 0 0;
 }
-.subtitle {
-  color: var(--muted);
-  margin-bottom: 10px;
+.background {
+  background: #eceeed;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.background h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.background h3 {
+  font-size: inherit;
+  margin: 6px 0 0;
+}
+.background p {
+  margin: 0;
 }
 .registration {
   margin-top: 12px;
@@ -227,9 +240,6 @@ a {
   }
   .intro {
     padding: 9px 0 7px;
-  }
-  .subtitle {
-    font-size: 13px;
   }
   .registration {
     margin-top: 6px;

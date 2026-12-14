@@ -3,27 +3,27 @@ export const asOf = "14 Dec 2026";
 export const alternatives = [
   [
     "Subgraph on The Graph",
-    "≈ $0 estimate for the hourly-state slice only",
+    "≈ $0 estimate, hourly state only",
     "Minutes",
-    "Morpho's subgraph does not record curator moves (only Public Allocator calls), so it cannot answer this as published.",
+    "Tracks Public Allocator moves only. Curator moves are missing.",
   ],
   [
     "Dune",
     "$75/month estimate (Analyst)",
     "Hourly-state SQL",
-    "Decoded Morpho and vault tables listed. Study credit use unknown.",
+    "Decoded event listings. Credit use unknown.",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy ≈ $3.5 (range ≈ $0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
-    "Hours fetching + code",
-    "Free tiers limit log ranges. QuickNode’s trial cannot run this scan.",
+    "Alchemy ≈ $3.5 ($0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
+    "Hours plus code",
+    "Log limits rule out QuickNode’s trial.",
   ],
   [
     "DIY (free public RPCs)",
     "$0 estimate",
-    "Two passes, ~3,900 Python lines, 1.3 GB cache",
-    "Repeated 429 rate-limit retries across five free RPCs.",
+    "2 passes, ~3,900 Python lines, 1.3 GB cache",
+    "429 retries across five free RPCs.",
   ],
 ];
 

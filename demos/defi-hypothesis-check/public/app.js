@@ -20,7 +20,7 @@ function plot(label, a, b, format) {
   const chart = svg("svg", {
     viewBox: "0 0 144 62",
     role: "img",
-    "aria-label": `${label}. Curator signal ${format(a)}. Simple alarm (utilisation ≥ 95%) ${format(b)}.`,
+    "aria-label": `${label}. Curators ${format(a)}. Utilization ≥ 95% ${format(b)}.`,
   });
   const max = Math.max(a, b);
   for (const [index, value] of [a, b].entries()) {
@@ -49,10 +49,10 @@ function plot(label, a, b, format) {
 function renderRecording(recording) {
   const { "L2-curator": curator, "naive-0.95": naive } = recording.metrics;
   for (const [label, field, format] of [
-    ["Right when it fires", "precision", percent],
+    ["Alerts that were right", "precision", percent],
     ["Freezes caught", "recall", percent],
     ["Edge over chance", "lift", multiple],
-    ["Alerts in quiet markets, per market-month", "controlRate", decimal],
+    ["Quiet alerts per market-month", "controlRate", decimal],
   ])
     $("chart").append(plot(label, curator[field], naive[field], format));
   $("windows").textContent = recording.windows

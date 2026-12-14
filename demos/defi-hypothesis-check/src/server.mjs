@@ -9,15 +9,19 @@ const assets = new Map([
   ["/assets/favicon.svg", ["public/assets/favicon.svg", "image/svg+xml"]],
   ["/assets/wordmark.svg", ["public/assets/wordmark.svg", "image/svg+xml"]],
   [
-    "/source.zip",
-    ["public/source.zip", "application/zip", "squeeze-null-result.zip"],
+    "/defi-hypothesis-check.zip",
+    [
+      "public/defi-hypothesis-check.zip",
+      "application/zip",
+      "defi-hypothesis-check.zip",
+    ],
   ],
   [
     "/recordings/historical-run.json",
     [
       "recordings/historical-run.json",
       "application/json",
-      "squeeze-null-result-run.json",
+      "defi-hypothesis-check-run.json",
     ],
   ],
 ]);

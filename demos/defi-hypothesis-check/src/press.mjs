@@ -7,7 +7,7 @@ const excluded = new Set([
   "node_modules",
   "playwright-report",
   "test-results",
-  "public/source.zip",
+  "public/defi-hypothesis-check.zip",
   "public/build",
 ]);
 
@@ -25,7 +25,7 @@ async function collect(directory = "") {
       continue;
     if (entry.isDirectory()) await collect(path + "/");
     else if (entry.isFile()) {
-      files[`squeeze-null-result/${path}`] = await readFile(
+      files[`defi-hypothesis-check/${path}`] = await readFile(
         new URL(path, root),
       );
     }
@@ -34,6 +34,6 @@ async function collect(directory = "") {
 
 await collect();
 await writeFile(
-  new URL("public/source.zip", root),
+  new URL("public/defi-hypothesis-check.zip", root),
   zipSync(files, { level: 6 }),
 );
