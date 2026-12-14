@@ -264,9 +264,9 @@ export function paymentSession({ wallet, authorizer, salt, saveIntent }) {
       try {
         const { answer, receipt } = await submit(payment);
         if (
-          operation === "materialize" &&
-          answer?.x402Version === 2 &&
-          answer.error === "materialize_holes_taken" &&
+          operation === "read" &&
+          answer?.kind === "range_unavailable" &&
+          answer.outcome === "error" &&
           !receipt
         ) {
           await saveIntent(null, { ...intent, status: "refused" });

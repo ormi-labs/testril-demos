@@ -1,4 +1,5 @@
 const messages = {
+  INDEX_LAPSED: "The index has lapsed; this run would need re-indexing.",
   LIMIT_EXCEEDED: "The quote exceeds the run limit. Run stopped.",
   INVALID_PAYMENT_TERMS:
     "Unsupported payment terms. Switch to Base if your wallet is on another network.",
@@ -9,7 +10,7 @@ const messages = {
   TESTRIL_BINDING_REJECTED: "Testril refused the demo's binding.",
   PROVIDER_REFUSED: "Testril refused this operation.",
   PROVIDER_UNAVAILABLE: "Testril could not complete this request.",
-  PROVIDER_INVALID_RESPONSE: "Testril answered more rows than one read holds.",
+  PROVIDER_INVALID_RESPONSE: "Testril returned an incomplete response.",
   PAYMENT_UNCERTAIN:
     "Payment status is unknown. Check your wallet before discarding this attempt.",
 };
@@ -48,7 +49,7 @@ export function refusal(answer, operation, functionSlug) {
     kind: [
       "invalid_params",
       "state",
-      "materialize_holes_taken",
+      "range_unavailable",
       "payment_required",
     ].includes(answer.kind ?? answer.error)
       ? (answer.kind ?? answer.error)

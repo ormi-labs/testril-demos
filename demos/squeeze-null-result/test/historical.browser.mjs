@@ -44,6 +44,7 @@ test("Historical Run fits the viewport and the wallet run ships disabled", async
     };
   });
   expect(sizes.width).toBeLessThanOrEqual(page.viewportSize().width);
+  expect(sizes.words).toBeLessThanOrEqual(120);
   console.log(`${testInfo.project.name}: ${sizes.words} visible words`);
   if (process.env.SQUEEZE_SCREENSHOTS) {
     const suffix = testInfo.project.name === "mobile" ? "-mobile" : "";

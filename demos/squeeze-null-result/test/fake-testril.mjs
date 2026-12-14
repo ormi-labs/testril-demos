@@ -2,7 +2,6 @@ import { createServer } from "node:http";
 import { recoverTypedDataAddress } from "viem";
 
 const network = "eip155:8453";
-const materializeRate = 120;
 const readRate = 20;
 
 // x402 batch-settlement voucher domain, as Testril's escrow verifies it.
@@ -20,7 +19,6 @@ const voucherTypes = {
 };
 
 const blocksIn = ({ from_block, to_block }) => to_block - from_block;
-const key = (id, range) => `${id} ${JSON.stringify(range)}`;
 const rangeOf = ({ from_block, to_block }) => ({ from_block, to_block });
 
 function quote(amount, tool) {
@@ -53,15 +51,18 @@ export function fakeTestril({
   indexed = [],
   readAmount = readRate,
   maxReadBlocks = Infinity,
+  inventory = (bind) =>
+    indexed.includes(bind.function_slug)
+      ? [{ from_block: 0, to_block: 30_000_000 }]
+      : [],
+  readRefusal = () => undefined,
+  readBounds = (window) => window,
 } = {}) {
   const bound = new Map();
   const calls = [];
   const charges = [];
   const payments = [];
   const channels = new Map();
-  const covered = new Set();
-  const jobs = new Map();
-  const polls = new Map();
 
   async function pay(payment, amount) {
     const { type, channelConfig, voucher, deposit } = payment.payload;
@@ -110,30 +111,14 @@ export function fakeTestril({
       bound.set(id, args);
       return { outcome: "success", bound_function_id: id };
     }
-    if (tool === "inspect") {
-      const job = jobs.get(args.job_id);
-      const poll = (polls.get(args.job_id) ?? 0) + 1;
-      polls.set(args.job_id, poll);
-      const finished = poll > 1;
-      if (finished && job.key) covered.add(job.key);
-      return {
-        outcome: "success",
-        state: finished ? "done" : "running",
-        [`${job.unit}_done`]: finished ? job.total : Math.floor(job.total / 2),
-        [`${job.unit}_total`]: job.total,
-      };
-    }
     const id = args.bound_function_id;
     const bind = bound.get(id);
+    if (tool === "inspect" && args.subject === "bound_function")
+      return { bound_function_id: id, materialized: inventory(bind) };
+    if (tool !== "read") return { outcome: "error", kind: "invalid_params" };
     const window = rangeOf(args);
-    if (tool === "materialize") {
-      if (indexed.includes(bind.function_slug) || covered.has(key(id, window)))
-        return {
-          outcome: "error",
-          kind: "state",
-          remedy: [{ call: { tool: "read", arguments: args } }],
-        };
-    }
+    const refusal = readRefusal(bind, window, Boolean(payment));
+    if (refusal) return refusal;
     if (tool === "read" && blocksIn(window) > maxReadBlocks) {
       return {
         outcome: "error",
@@ -141,8 +126,7 @@ export function fakeTestril({
         message: `invalid request: end the window at \`to_block\` ${window.from_block + maxReadBlocks}`,
       };
     }
-    const amount =
-      tool === "materialize" ? blocksIn(window) * materializeRate : readAmount;
+    const amount = readAmount;
     if (!payment) return quote(amount, tool);
     const settled = await pay(payment, amount);
     charges.push({ tool, amount });
@@ -150,19 +134,10 @@ export function fakeTestril({
       state: "paid",
       amount: { atoms: String(amount), currency: "usage_credits" },
     };
-    if (tool === "materialize") {
-      const jobId = `job:${jobs.size + 1}`;
-      jobs.set(jobId, {
-        key: key(id, window),
-        unit: "blocks",
-        total: blocksIn(window),
-      });
-      return { outcome: "success", job: { job_id: jobId }, receipt, settled };
-    }
     return {
       outcome: "success",
       values: rows(bind, window),
-      ...window,
+      ...readBounds(window),
       receipt,
       settled,
     };

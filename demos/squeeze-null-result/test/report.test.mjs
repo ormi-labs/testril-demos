@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { windows } from "./fixture.mjs";
 import recording from "../recordings/historical-run.json" with { type: "json" };
-import { conditions, metrics, signals } from "../src/report.mjs";
+import {
+  conditions,
+  metrics,
+  recompute,
+  signals,
+  usdc,
+} from "../src/report.mjs";
 
 test("the committed counts reproduce Stage 0b's reported comparison", () => {
   // Published values from /workspace/squeeze-backtest/stage0b/REPORT.md,
@@ -101,4 +108,31 @@ test("the committed counts reproduce Stage 0b's reported comparison", () => {
     888305,
   );
   assert.equal(windows.at(-1).lastBlock - 18883124, 7720125);
+});
+
+test("late first state leaves eligible hours missing and cannot re-arm the naive alert", () => {
+  const [window] = windows;
+  const [market] = window.markets;
+  const data = {
+    [window.id]: {
+      flowCovered: true,
+      flows: [],
+      state: [{ block: 145, utilization: "960000000000000000" }].map((row) => ({
+        ...row,
+        market_id: market,
+        loan_token: usdc,
+        total_supply_assets: "1000000",
+      })),
+    },
+  };
+  const missing = recompute(windows, data);
+  assert.deepEqual(missing.coverage, [{ state: 75 / 120, flow: 1 }]);
+  assert.equal(missing.conditions.coverage, false);
+  assert.equal(missing.summary["naive-0.95"].episodes, 0);
+  const preCreation = recompute(
+    [{ ...window, firstEligibleHour: { [market]: 45 } }],
+    data,
+  );
+  assert.deepEqual(preCreation.coverage, [{ state: 1, flow: 1 }]);
+  assert.equal(preCreation.summary["naive-0.95"].episodes, 1);
 });

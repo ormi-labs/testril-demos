@@ -76,6 +76,7 @@ test("the Request/Response relay enforces the caps and receiver independently", 
   const { wallet, session } = fixture();
   let sent = 0;
   const api = createApi({
+    walletRunEnabled: true,
     fetcher: async () => {
       sent++;
       return new Response("stream");
@@ -130,6 +131,7 @@ test("the Request/Response relay enforces the caps and receiver independently", 
 test("the relay refuses upstream redirects without forwarding a second request", async () => {
   let calls = 0;
   const relay = createApi({
+    walletRunEnabled: true,
     fetcher: async (_url, options) => {
       calls++;
       assert.equal(options.redirect, "manual");

@@ -1,5 +1,6 @@
 import { describeFailure, failure } from "./errors.mjs";
 import { validatePayment } from "./payments.mjs";
+import { WALLET_RUN_ENABLED } from "./release.mjs";
 import { csp } from "./security.mjs";
 
 const assets = new Map([
@@ -61,12 +62,11 @@ async function validatedBody(request) {
     throw failure("INVALID_REQUEST");
   if (input.method === "tools/call") {
     const tool = input.params?.name;
-    if (!["bind", "inspect", "materialize", "read"].includes(tool))
+    if (!["bind", "inspect", "read"].includes(tool))
       throw failure("INVALID_REQUEST");
     const meta = input.params._meta;
     if (meta && Object.hasOwn(meta, "x402/payment")) {
-      if (!["materialize", "read"].includes(tool))
-        throw failure("INVALID_REQUEST");
+      if (tool !== "read") throw failure("INVALID_REQUEST");
       validatePayment(meta["x402/payment"]);
     }
   }
@@ -75,6 +75,7 @@ async function validatedBody(request) {
 
 export function createApi({
   base = "",
+  walletRunEnabled = WALLET_RUN_ENABLED,
   assetResponse,
   testrilUrl = "https://api.testril.si/mcp",
   fetcher = fetch,
@@ -101,7 +102,11 @@ export function createApi({
       return Response.redirect(url.origin + base + "/", 308);
     if (path === "/mcp" && url.pathname === base + path) {
       const origin = request.headers.get("origin");
-      if (
+      if (!walletRunEnabled)
+        response = new Response("Available once dynamic pricing is live.", {
+          status: 503,
+        });
+      else if (
         (origin !== null && origin !== url.origin) ||
         request.headers.get("sec-fetch-site") === "cross-site"
       )

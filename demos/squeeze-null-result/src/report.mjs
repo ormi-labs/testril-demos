@@ -75,7 +75,7 @@ function marketRows(rows, markets, accept) {
 
 // Use the last state at or before each hour. Reallocations are netted by
 // vault in the right-closed hour (previous block, current block].
-function foldMarket(blocks, states, flows) {
+function foldMarket(blocks, states, flows, firstEligibleHour) {
   const vaultFlows = Array.from({ length: blocks.length }, () => new Map());
   for (const row of flows) {
     const hour = lowerBound(blocks, row.block);
@@ -89,10 +89,15 @@ function foldMarket(blocks, states, flows) {
   return blocks.slice(0, -1).map((block, hour) => {
     while (index < states.length && states[index].block <= block)
       state = states[index++];
-    const supply = state ? Number(state.total_supply_assets) / 1e6 : null;
+    const eligible = hour >= firstEligibleHour;
+    const observed =
+      eligible &&
+      typeof state?.total_supply_assets === "string" &&
+      typeof state.utilization === "string";
     return {
-      supply,
-      utilization: state ? Number(state.utilization) / 1e18 : 0,
+      eligible,
+      supply: observed ? Number(state.total_supply_assets) / 1e6 : null,
+      utilization: observed ? Number(state.utilization) / 1e18 : null,
       vaults: vaultFlows[hour],
       net:
         Number([...vaultFlows[hour].values()].reduce((a, b) => a + b, 0n)) /
@@ -103,13 +108,14 @@ function foldMarket(blocks, states, flows) {
 
 function retreats(hours) {
   const vaults = new Map();
-  return hours.map(({ supply, vaults: additions }, hour) => {
+  return hours.map(({ eligible, supply, vaults: additions }, hour) => {
     const removals = hours[hour - rearm]?.vaults ?? [];
     for (const [vault, delta] of removals)
       vaults.set(vault, vaults.get(vault) - delta);
     for (const [vault, delta] of additions)
       vaults.set(vault, (vaults.get(vault) ?? 0n) + delta);
-    if (supply === null) return false;
+    if (!eligible) return false;
+    if (supply === null) return null;
     // The first bucket ends one hour after the window starts.
     if (hour < rearm) return null;
     const net = Number([...vaults.values()].reduce((a, b) => a + b, 0n)) / 1e6;
@@ -134,13 +140,15 @@ function retreats(hours) {
 }
 
 function freezeHours(hours) {
-  const freezing = hours.map(({ utilization }) => utilization >= 0.99);
+  const freezing = hours.map(({ eligible, utilization }) =>
+    eligible && utilization === null ? null : utilization >= 0.99,
+  );
   if (freezing.slice(0, 6).every(Boolean)) return null;
   const onsets = [];
   let last = -Infinity;
   for (let hour = 0; hour <= freezing.length - 6; hour++) {
     if (
-      !freezing[hour - 1] &&
+      (hour === 0 || freezing[hour - 1] === false) &&
       hour - last >= 7 * 24 &&
       freezing.slice(hour, hour + 6).every(Boolean)
     ) {
@@ -217,7 +225,8 @@ export function recompute(windows, data) {
   const raw = Object.fromEntries(signals.map((signal) => [signal, counters()]));
   const coverage = [];
   for (const window of windows) {
-    const { state, flows } = data[window.id];
+    const { state, flows, flowCovered } = data[window.id];
+    const complete = window.blocks.slice(0, -1).map(() => true);
     const states = marketRows(
       state,
       window.markets,
@@ -233,9 +242,12 @@ export function recompute(windows, data) {
         window.blocks,
         states.get(market),
         curatorFlows.get(market),
+        window.firstEligibleHour?.[market] ?? 0,
       );
       const freezes = freezeHours(hours);
       if (!freezes) continue;
+      for (const [hour, entry] of hours.entries())
+        if (entry.eligible && entry.supply === null) complete[hour] = false;
       const eligible = hours.flatMap((entry, hour) =>
         entry.supply === null ? [] : [hour],
       );
@@ -243,7 +255,7 @@ export function recompute(windows, data) {
         raw[signals[0]],
         window,
         eligible,
-        retreats(hours),
+        flowCovered ? retreats(hours) : hours.map(() => null),
         freezes,
         hours.length,
       );
@@ -251,16 +263,16 @@ export function recompute(windows, data) {
         raw[signals[1]],
         window,
         eligible,
-        hours.map(({ utilization }) => utilization >= 0.95),
+        hours.map(({ eligible, utilization }) =>
+          eligible && utilization === null ? null : utilization >= 0.95,
+        ),
         freezes,
         hours.length,
       );
     }
     coverage.push({
-      state:
-        [...states.values()].filter((entries) => entries.length).length /
-        window.markets.length,
-      flow: 1,
+      state: complete.filter(Boolean).length / complete.length,
+      flow: flowCovered ? 1 : 0,
     });
   }
   const summary = Object.fromEntries(
@@ -276,6 +288,7 @@ export function recompute(windows, data) {
   );
   return {
     summary,
+    coverage,
     conditions: verdict,
     usable: Object.values(verdict).every(Boolean),
   };

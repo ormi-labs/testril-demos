@@ -7,12 +7,13 @@ import { zipSync } from "fflate";
 const demo = "squeeze-null-result";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const notShipped =
-  /^(?:node_modules|test-results|playwright-report|live-smoke-payments\.jsonl|live-smoke-run\.json)(?:\/|$)|^public\/build(?:\/|$)|^public\/source\.zip$|^\.env(?!\.example$)|\.DS_Store$/;
+  /^(?:node_modules|test-results|playwright-report)(?:\/|$)|^public\/build(?:\/|$)|^public\/source\.zip$|^\.env(?!\.example$)|\.DS_Store$/;
 
 await mkdir(resolve(root, "public/build"), { recursive: true });
 await build({
   entryPoints: [resolve(root, "public/app.js")],
   bundle: true,
+  define: { __SQUEEZE_TEST_WALLET__: "false" },
   format: "esm",
   platform: "browser",
   outfile: resolve(root, "public/build/app.js"),

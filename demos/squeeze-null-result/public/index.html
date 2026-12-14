@@ -13,29 +13,39 @@
       <a href="https://testril.si"
         ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
       /></a>
-      <span class="identity">A Testril demo</span>
     </header>
     <main class="wrap">
       <section class="intro">
         <h1 id="demo-title">Can curators warn of a Morpho lock-up?</h1>
-        <p class="subtitle">
-          MetaMorpho curators withdrew USDC from Morpho Blue. Was there time to
-          act?
-        </p>
-        <p class="registration">
-          <strong>Rules fixed before the data.</strong>
-          Freeze ≥99% utilisation for ≥6 h. L2, curators only: ≥2 vaults
-          withdrawing net ≥max(10% of supply, $500k) in 24 h, beyond 3σ. Beat a
-          utilisation alert at matched fire rates.
-        </p>
-        <p class="scope">
-          5 windows · 25 markets each ·
-          <strong id="freeze-count">45 freezes</strong>
-        </p>
+        <p class="subtitle">MetaMorpho USDC withdrawals vs. utilisation.</p>
       </section>
-
+      <div class="tabs" role="tablist" aria-label="Run mode">
+        <button
+          id="recorded"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="true"
+        >
+          Historical Run
+        </button>
+        <button
+          id="live"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Run with your Wallet
+        </button>
+      </div>
       <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
         <div id="historical">
+          <p class="registration">
+            Preregistered · Freeze ≥99%/6h · L2 curators ≥2 vaults, ≥max(10%,
+            $500k)/24h, &gt;3σ · 45 freezes
+          </p>
           <p id="recorded-error" role="status" hidden>
             The recording could not load.
           </p>
@@ -43,24 +53,24 @@
             <figure class="comparison" aria-label="Signal comparison">
               <figcaption>
                 <span class="legend curator">L2 curator</span
-                ><span class="legend naive">Matched naive (u ≥95%)</span>
+                ><span class="legend naive">Matched naive ≥95%</span>
               </figcaption>
               <div id="chart" class="chart"></div>
             </figure>
             <section class="verdict">
-              <h2>NO: curator retreat is not a usable leading signal.</h2>
-              <p id="failed-conditions"></p>
+              <h2>No usable lead.</h2>
               <p>
-                45 freezes cluster in a few events. The Aave side was not
-                tested.
+                Needs ≥30% recall, ≥1.5× matched lift, higher precision, control
+                fires ≤ naive.
               </p>
               <p>
-                Our own two free passes cost $0 in fees but took about 3,900
-                lines of Python glue, 1.3 GB of scraped responses and repeated
-                429 retries across five free RPCs.
+                Two $0 passes used ~3,900 Python lines, 1.3 GB scraped, and five
+                RPCs with 429 retries.
               </p>
             </section>
-            <p id="recorded-note"></p>
+            <p id="recorded-note">
+              Stage 0b public RPCs · 14 Dec 2026 · Testril recording pending.
+            </p>
           </div>
         </div>
         <div id="live-controls" hidden>
@@ -99,41 +109,30 @@
             <tr>
               <th scope="row">Cold index (once)</th>
               <td>≈ $1,033 estimate</td>
-              <td>≈ $1 estimate <small>$0.1–$8 estimate</small></td>
+              <td>≈ $1 estimate</td>
             </tr>
             <tr>
               <th scope="row">Each run</th>
               <td>≈ $1.78 estimate</td>
-              <td>≈ $0.10 estimate <small>$0.03–$0.30 estimate</small></td>
+              <td>≈ $0.10 estimate</td>
             </tr>
           </tbody>
         </table>
-        <p>Real figures come from the receipts of a Testril-recorded run.</p>
       </section>
-      <div class="tabs" role="tablist" aria-label="Run mode">
-        <button
-          id="recorded"
-          type="button"
-          role="tab"
-          aria-controls="run-panel"
-          aria-selected="true"
-        >
-          Historical Run
-        </button>
-        <button
-          id="live"
-          type="button"
-          role="tab"
-          aria-controls="run-panel"
-          aria-selected="false"
-          tabindex="-1"
-        >
-          Run with your Wallet
-        </button>
-      </div>
       <details class="method">
         <summary>About the method</summary>
         <p id="windows"></p>
+        <p>
+          Five windows, 25 markets each. The 45 freezes cluster in a few events.
+          The Aave side was not tested.
+        </p>
+        <p>
+          Freeze means at least 99% utilisation for six hours. L2 demands net
+          withdrawals from two or more vaults in 24 hours of at least 10% of
+          market supply or $500,000, whichever is greater. The 3σ threshold uses
+          the market’s prior hourly curator flow. MetaMorpho v1.0 and v1.1
+          vaults only. V2 vaults are excluded.
+        </p>
         <p>
           L2 caught 9 of 45 freezes, with a median lead of 59 h. Six alerts came
           too late. Curator flow excludes PublicAllocator calls. We used the
@@ -143,7 +142,8 @@
         <p>
           Testril lets you test the same rules rigorously with a quote up front.
           The wallet run replays the study’s five windows from Ethereum and
-          compares its result with the recording.
+          compares its result with the recording. The replay checks only the
+          freeze, L2 and naive verdict. It uses no APR or oracle inputs.
         </p>
       </details>
       <details class="method">
@@ -152,7 +152,9 @@
           Flat cold-index estimate: $926.42 for market state (7,720,125 blocks
           from deployment) and $106.60 for vault reallocations (888,305 blocks
           across five windows). The wallet run caps service charges and new
-          deposits at 0.50 USDC each.
+          deposits at 0.50 USDC each. Dynamic estimates range from $0.1 to $8
+          cold and $0.03 to $0.30 per run. Real figures come from the receipts
+          of a Testril-recorded run.
         </p>
       </details>
     </main>

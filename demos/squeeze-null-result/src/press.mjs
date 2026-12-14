@@ -3,7 +3,8 @@ import { describeFailure } from "./errors.mjs";
 import { fetchRows } from "./fetch.mjs";
 import { matchesRecording, recompute } from "./report.mjs";
 
-export const WALLET_RUN_ENABLED = false;
+import { WALLET_RUN_ENABLED } from "./release.mjs";
+
 export const binds = [
   {
     name: "state",
@@ -21,7 +22,6 @@ export async function runPress({
   connect,
   enabled = WALLET_RUN_ENABLED,
   windows = recording.windows,
-  pollMs,
 }) {
   if (!enabled)
     return {
@@ -32,7 +32,7 @@ export async function runPress({
   let testril;
   try {
     testril = await connect();
-    const data = await fetchRows({ binds, windows, testril, run, pollMs });
+    const data = await fetchRows({ binds, windows, testril, run });
     const report = recompute(windows, data);
     return {
       ...run,

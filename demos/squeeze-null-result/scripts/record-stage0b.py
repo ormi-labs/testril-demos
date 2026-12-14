@@ -40,6 +40,7 @@ for times in targets.values():
 
 hour_blocks = defaultdict(dict)
 markets = defaultdict(set)
+creation = defaultdict(dict)
 eligible = defaultdict(int)
 base_followed = 0
 data = {window: {"state": [], "flows": []} for window in WINDOWS}
@@ -50,6 +51,8 @@ for row in rows("samples"):
     previous = hour_blocks[window].setdefault(hour, (row["hour_utc"], block))
     assert previous == (row["hour_utc"], block)
     markets[window].add(market)
+    if row["pre_creation"] == "False":
+        creation[window][market] = min(hour, creation[window].get(market, hour))
     if row["eligible"] == "True":
         eligible[window] += 1
         onsets = targets[window, market]
@@ -89,6 +92,9 @@ for window, label in WINDOWS.items():
         firstBlock=blocks[0], lastBlock=blocks[-1], blockCount=blocks[-1] - blocks[0],
         freezes=sum(len(onsets) for (name, _), onsets in targets.items() if name == window),
         markets=sorted(markets[window]), blocks=blocks,
+        firstEligibleHour={market: (creation[window].get(market, grid[-1][0]) - grid[0][0]) // 3600
+                           for market in sorted(markets[window])
+                           if creation[window].get(market) != grid[0][0]},
         coverage=dict(state=float(cov["state_fraction"]), flow=float(cov["flow_fraction"])),
     ))
 
@@ -132,5 +138,7 @@ payload = dict(
 )
 # Compute metrics and gate results with the same module used by the browser.
 if VERIFY:
+    for window in windows:
+        data[window["id"]]["flowCovered"] = window["coverage"]["flow"] == 1
     payload["verificationRows"] = data
 subprocess.run(["node", "scripts/write-recording.mjs"], cwd=DEMO, input=json.dumps(payload), text=True, check=True)

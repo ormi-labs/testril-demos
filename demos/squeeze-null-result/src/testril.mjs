@@ -60,7 +60,7 @@ export async function connectTestril({
           delete unpaid.receipt;
           return unpaid;
         }
-        if (!["read", "materialize"].includes(tool))
+        if (tool !== "read")
           throw failure("INVALID_PAYMENT_TERMS", { field: "operation" });
         return await session.pay(answer, tool, call);
       } catch (error) {

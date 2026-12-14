@@ -5,9 +5,13 @@ import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { createApi } from "./api.mjs";
 
-export function createApp({ testrilUrl = process.env.TESTRIL_MCP_URL } = {}) {
+export function createApp({
+  testrilUrl = process.env.TESTRIL_MCP_URL,
+  walletRunEnabled,
+} = {}) {
   const api = createApi({
     testrilUrl,
+    walletRunEnabled,
     async assetResponse(path, request) {
       const directory = path.startsWith("/recordings/") ? "../" : "../public/";
       try {

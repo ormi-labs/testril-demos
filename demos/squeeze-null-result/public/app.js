@@ -1,4 +1,5 @@
-import { WALLET_RUN_ENABLED, runPress } from "../src/press.mjs";
+import { runPress } from "../src/press.mjs";
+import { WALLET_RUN_ENABLED } from "../src/release.mjs";
 import { signals } from "../src/report.mjs";
 import { connectTestril } from "../src/testril.mjs";
 import { connectWallet, runIdentity } from "../src/wallet.mjs";
@@ -8,6 +9,11 @@ import {
   savedStatus,
   saveIntent,
 } from "./run-journal.js";
+
+// The fake-wallet browser suite builds an in-memory bundle with this override.
+const walletRunEnabled =
+  WALLET_RUN_ENABLED ||
+  (typeof __SQUEEZE_TEST_WALLET__ !== "undefined" && __SQUEEZE_TEST_WALLET__);
 
 const $ = (id) => document.getElementById(id);
 const tabs = [...document.querySelectorAll(".tabs button")];
@@ -69,13 +75,11 @@ function renderRecording() {
     ["Control false fires / market-month", "controlRate", decimal],
   ])
     $("chart").append(plot(label, curator[field], naive[field], format));
-  $("freeze-count").textContent =
-    `${recording.summary[signals[0]].freezes} freezes`;
-  $("failed-conditions").textContent =
-    `Recall ${percent(curator.recall)} < 30% · Lift ${multiple(curator.lift / naive.lift)} matched (needs ≥1.5×) · Precision ${percent(curator.precision)} < ${percent(naive.precision)} · Control fires ${decimal(curator.controlRate)} > ${decimal(naive.controlRate)}`;
-  $("recorded-note").textContent = recording.metadata.label;
   $("windows").textContent = recording.windows
-    .map(({ id, label }) => `${id} ${label}`)
+    .map(
+      ({ id, label, firstBlock, lastBlock }) =>
+        `${id} ${label} (blocks ${firstBlock.toLocaleString("en-US")}–${lastBlock.toLocaleString("en-US")})`,
+    )
     .join(" · ");
   $("recorded-report").hidden = false;
 }
@@ -146,6 +150,7 @@ async function runWithWallet() {
   selectMode(mode);
   const payments = [];
   const run = await runPress({
+    enabled: walletRunEnabled,
     connect: async () => {
       const wallet = await connectWallet(window.ethereum);
       message("Reading the five windows…");
@@ -204,7 +209,7 @@ async function withLock(action) {
   }
 }
 
-if (WALLET_RUN_ENABLED) {
+if (walletRunEnabled) {
   $("availability").hidden = true;
   $("fetch").addEventListener("click", () => withLock(runWithWallet));
   $("discard").addEventListener("click", () =>
