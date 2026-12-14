@@ -24,7 +24,7 @@ jobs:
       - name: Install, lint, build, and test each demo
         run: |
           set -euo pipefail
-          for demo in treasury-analysis pool-flows pool-volume; do
+          for demo in treasury-analysis pool-flows pool-volume squeeze-null-result; do
             echo "::group::$demo"
             (
               cd "demos/$demo"
@@ -39,3 +39,8 @@ jobs:
             )
             echo "::endgroup::"
           done
+      - name: Check Squeeze Null Result in Chromium
+        working-directory: demos/squeeze-null-result
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser

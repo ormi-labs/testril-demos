@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import recording from "../recordings/historical-run.json" with { type: "json" };
+import { conditions, metrics, signals } from "../src/report.mjs";
+
+test("the committed counts reproduce Stage 0b's reported comparison", () => {
+  // Published values from /workspace/squeeze-backtest/stage0b/REPORT.md,
+  // Registered comparison and Coverage and target counts.
+  const expected = [
+    {
+      episodes: 189,
+      followed: 19,
+      falseEpisodes: 157,
+      unresolved: 13,
+      precision: "10.1",
+      recall: "20.0",
+      base: "4.9",
+      lift: "2.04",
+      caught: 9,
+      late: 6,
+      alwaysOn: 0,
+      median: 59,
+      control: "1.37",
+    },
+    {
+      episodes: 187,
+      followed: 48,
+      falseEpisodes: 125,
+      unresolved: 14,
+      precision: "25.7",
+      recall: "37.8",
+      base: "4.9",
+      lift: "5.22",
+      caught: 17,
+      late: 27,
+      alwaysOn: 0,
+      median: 18,
+      control: "1.16",
+    },
+  ];
+  const { summary, windows } = recording;
+  for (const [index, signal] of signals.entries()) {
+    const raw = summary[signal];
+    const m = metrics(raw);
+    assert.deepEqual(m, recording.metrics[signal]);
+    assert.equal(raw.freezes, 45);
+    assert.deepEqual(
+      {
+        episodes: raw.episodes,
+        followed: raw.followed,
+        falseEpisodes: raw.episodes - raw.followed - raw.unresolved,
+        unresolved: raw.unresolved,
+        precision: (m.precision * 100).toFixed(1),
+        recall: (m.recall * 100).toFixed(1),
+        base: (m.baseRate * 100).toFixed(1),
+        lift: m.lift.toFixed(2),
+        caught: raw.leads.length,
+        late: raw.late,
+        alwaysOn: raw.alwaysOn,
+        median: m.medianLead,
+        control: m.controlRate.toFixed(2),
+      },
+      expected[index],
+    );
+  }
+  assert.deepEqual(
+    conditions(
+      ...signals.map((s) => summary[s]),
+      windows.map((w) => w.coverage),
+    ),
+    recording.conditions,
+  );
+  assert.deepEqual(
+    Object.keys(recording.conditions).filter(
+      (key) => !recording.conditions[key],
+    ),
+    ["recall", "lift", "precision", "controlRate"],
+  );
+  assert.equal(
+    (
+      recording.metrics[signals[0]].lift / recording.metrics[signals[1]].lift
+    ).toFixed(2),
+    "0.39",
+  );
+  assert.deepEqual(
+    windows.map((w) => w.freezes),
+    [2, 20, 17, 2, 4],
+  );
+  assert.deepEqual(
+    windows.map((w) => [w.blocks[0], w.blocks.at(-1), w.blockCount]),
+    [
+      [23257401, 23400558, 143157],
+      [23622239, 23822302, 200063],
+      [24609015, 24859941, 250926],
+      [25634763, 25778250, 143487],
+      [26452577, 26603249, 150672],
+    ],
+  );
+  assert.equal(
+    windows.reduce((sum, w) => sum + w.blockCount, 0),
+    888305,
+  );
+  assert.equal(windows.at(-1).lastBlock - 18883124, 7720125);
+});
