@@ -268,10 +268,13 @@ a {
     font-size: 12px;
   }
   .alternatives th:first-child {
-    width: 22%;
+    width: 20%;
+  }
+  .alternatives th:nth-child(2) {
+    width: 36%;
   }
   .alternatives th:nth-child(3) {
-    width: 19%;
+    width: 17%;
   }
   th,
   td {

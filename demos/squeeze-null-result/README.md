@@ -33,7 +33,7 @@ npm run test:browser
 
 The browser checks the chart, page copy and both downloads on desktop and
 mobile. Set `SQUEEZE_ALT_COSTS` to the path to the project's `ALT-COSTS.md`
-to verify the disclosure's links against the original notes. Set
+to verify the disclosure links, fees, and workload against the original notes. Set
 `SQUEEZE_SCREENSHOTS` to an output directory to capture the page.
 
 With the Stage 0b CSVs available locally, regenerate and verify the

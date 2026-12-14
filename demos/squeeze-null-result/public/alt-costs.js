@@ -3,21 +3,21 @@ export const asOf = "14 Dec 2026";
 export const alternatives = [
   [
     "Subgraph on The Graph",
-    "≈$0 estimate (≈75 queries, 100,000/month free)",
+    "≈ $0 estimate for the hourly-state slice only",
     "Minutes",
     "Morpho's subgraph does not record curator moves (only Public Allocator calls), so it cannot answer this as published.",
   ],
   [
     "Dune",
-    "$75/month estimate (Analyst minimum)",
+    "$75/month estimate (Analyst)",
     "Hourly-state SQL",
-    "Morpho and vault reallocation tables are decoded; credit use of this study is unpublished.",
+    "Decoded Morpho and vault tables listed. Study credit use unknown.",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy PAYG ≈$3 ($0.6–$6). QuickNode ≈5.7M credits (10M trial/$49 plan), estimate.",
+    "Alchemy ≈ $3.5 (range ≈ $0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
     "Hours fetching + code",
-    "Cheapest way to the exact data; free tiers limit log ranges.",
+    "Free tiers limit log ranges. QuickNode’s trial cannot run this scan.",
   ],
   [
     "DIY (free public RPCs)",
@@ -28,7 +28,7 @@ export const alternatives = [
 ];
 
 export const workload =
-  "Workload estimate: 74,525 market-hours at 3 calls each, ~872 log calls, ~59,520 block lookups and 7.12M compute units.";
+  "Workload estimate: 74,525 sampled market-hours at 3 calls each, ~872 log calls, ~59,520 block lookups and 7.06M compute units.";
 
 export const sources = [
   [
@@ -44,7 +44,6 @@ export const sources = [
   [
     "Morpho subgraph handlers",
     "https://raw.githubusercontent.com/morpho-org/morpho-blue-subgraph/main/src/meta-morpho.ts",
-    "Latest commit 11 Mar 2025",
   ],
   [
     "Morpho on The Graph Explorer",
@@ -75,6 +74,10 @@ export const sources = [
   ["Alchemy log limits", "https://docs.alchemy.com/reference/eth-getlogs"],
   ["QuickNode credits", "https://www.quicknode.com/api-credits"],
   ["QuickNode pricing", "https://www.quicknode.com/pricing"],
+  [
+    "QuickNode Ethereum log limits",
+    "https://www.quicknode.com/docs/ethereum/eth_getLogs",
+  ],
   [
     "Alchemy archive data",
     "https://www.alchemy.com/docs/what-is-archive-data-on-ethereum.md",

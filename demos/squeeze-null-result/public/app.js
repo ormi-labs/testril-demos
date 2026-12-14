@@ -52,7 +52,7 @@ function renderRecording(recording) {
     ["Right when it fires", "precision", percent],
     ["Freezes caught", "recall", percent],
     ["Edge over chance", "lift", multiple],
-    ["False alarms per market-month", "controlRate", decimal],
+    ["Alerts in quiet markets, per market-month", "controlRate", decimal],
   ])
     $("chart").append(plot(label, curator[field], naive[field], format));
   $("windows").textContent = recording.windows

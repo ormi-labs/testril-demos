@@ -27,7 +27,9 @@ test("the committed counts reproduce Stage 0b's reported comparison", () => {
       late: 6,
       alwaysOn: 0,
       median: 59,
-      control: "1.37",
+      quietAlerts: 39,
+      quietMarketHours: 20479,
+      quietAlertsPerMarketMonth: "1.37",
     },
     {
       episodes: 187,
@@ -42,7 +44,9 @@ test("the committed counts reproduce Stage 0b's reported comparison", () => {
       late: 27,
       alwaysOn: 0,
       median: 18,
-      control: "1.16",
+      quietAlerts: 33,
+      quietMarketHours: 20479,
+      quietAlertsPerMarketMonth: "1.16",
     },
   ];
   const { summary, windows } = recording;
@@ -65,7 +69,9 @@ test("the committed counts reproduce Stage 0b's reported comparison", () => {
         late: raw.late,
         alwaysOn: raw.alwaysOn,
         median: m.medianLead,
-        control: m.controlRate.toFixed(2),
+        quietAlerts: raw.controlEpisodes,
+        quietMarketHours: raw.controlHours,
+        quietAlertsPerMarketMonth: m.controlRate.toFixed(2),
       },
       expected[index],
     );
