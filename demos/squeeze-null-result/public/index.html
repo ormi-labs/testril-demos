@@ -17,7 +17,7 @@
     <main class="wrap">
       <section class="intro">
         <h1 id="demo-title">Can curators warn of a Morpho lock-up?</h1>
-        <p class="subtitle">MetaMorpho USDC withdrawals vs. utilisation.</p>
+        <p class="subtitle">MetaMorpho USDC withdrawals</p>
       </section>
       <div class="tabs" role="tablist" aria-label="Run mode">
         <button
@@ -44,7 +44,7 @@
         <div id="historical">
           <p class="registration">
             Preregistered · Freeze ≥99%/6h · L2 curators ≥2 vaults, ≥max(10%,
-            $500k)/24h, &gt;3σ · 45 freezes
+            $500k)/24h, &gt;3σ
           </p>
           <p id="recorded-error" role="status" hidden>
             The recording could not load.
@@ -58,18 +58,25 @@
               <div id="chart" class="chart"></div>
             </figure>
             <section class="verdict">
-              <h2>No usable lead.</h2>
+              <h2>NO: curator retreat is not a usable leading signal.</h2>
               <p>
-                Needs ≥30% recall, ≥1.5× matched lift, higher precision, control
-                fires ≤ naive.
+                Failed: recall 20.0% &lt; 30% · lift 0.39× matched (needs ≥
+                1.5×) · precision 10.1% &lt; 25.7% · control fires 1.37 &gt;
+                1.16.
               </p>
               <p>
-                Two $0 passes used ~3,900 Python lines, 1.3 GB scraped, and five
-                RPCs with 429 retries.
+                45 freezes cluster in a few events; the Aave side was not
+                tested.
+              </p>
+              <p>
+                Our two free passes cost $0 in fees but took ~3,900 lines of
+                Python, 1.3 GB of scraped data and repeated 429 retries across
+                five free RPCs.
               </p>
             </section>
             <p id="recorded-note">
-              Stage 0b public RPCs · 14 Dec 2026 · Testril recording pending.
+              Computed from public-RPC data (Stage 0b study, 14 Dec 2026),
+              pending a Testril-recorded run.
             </p>
           </div>
         </div>
@@ -122,10 +129,7 @@
       <details class="method">
         <summary>About the method</summary>
         <p id="windows"></p>
-        <p>
-          Five windows, 25 markets each. The 45 freezes cluster in a few events.
-          The Aave side was not tested.
-        </p>
+        <p>Five windows, 25 markets each.</p>
         <p>
           Freeze means at least 99% utilisation for six hours. L2 demands net
           withdrawals from two or more vaults in 24 hours of at least 10% of
@@ -164,9 +168,9 @@
         hidden
         href="recordings/historical-run.json"
         download="squeeze-null-result-run.json"
-        >Download this run</a
+        >Download run</a
       >
-      <a href="source.zip" download>Download source (ZIP)</a>
+      <a href="source.zip" download>Source ZIP</a>
     </footer>
   </body>
 </html>
