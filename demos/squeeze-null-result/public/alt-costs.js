@@ -5,25 +5,25 @@ export const alternatives = [
     "Subgraph on The Graph",
     "≈$0 estimate (≈75 queries, 100,000/month free)",
     "Minutes",
-    "Public Allocator only. Empty curator handlers.",
+    "Morpho's subgraph does not record curator moves (only Public Allocator calls), so it cannot answer this as published.",
   ],
   [
     "Dune",
     "$75/month estimate (Analyst minimum)",
     "Hourly-state SQL",
-    "Decoded Morpho/vault events. Query credits unpublished.",
+    "Morpho and vault reallocation tables are decoded; credit use of this study is unpublished.",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
     "Alchemy PAYG ≈$3 ($0.6–$6). QuickNode ≈5.7M credits (10M trial/$49 plan), estimate.",
     "Hours fetching + code",
-    "Free-tier log limits.",
+    "Cheapest way to the exact data; free tiers limit log ranges.",
   ],
   [
     "DIY (free public RPCs)",
     "$0 estimate",
     "Two passes, ~3,900 Python lines, 1.3 GB cache",
-    "Repeated 429s, five RPCs.",
+    "Repeated 429 rate-limit retries across five free RPCs.",
   ],
 ];
 

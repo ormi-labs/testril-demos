@@ -19,22 +19,23 @@
         <h1 id="demo-title">Can curators warn of a Morpho lock-up?</h1>
         <p class="subtitle">A pre-registered test on MetaMorpho USDC vaults</p>
         <p>
-          <strong>What Morpho is.</strong> An Ethereum lending app. Borrowers
-          pledge collateral for lenders’ USDC. Utilisation is the share
-          borrowed.
+          <strong>What Morpho is.</strong> Morpho is an Ethereum lending app.
+          People lend USDC into pools. Borrowers put up other crypto as
+          collateral. Utilisation is the share lent out.
         </p>
         <p>
-          <strong>What a freeze is.</strong> Near 100% utilisation, withdrawals
-          wait for repayments. Morpho markets froze after Resolv’s March 2026
-          stablecoin breach.
+          <strong>What a freeze is.</strong> Near 100% utilisation, lenders
+          cannot withdraw until repayment. Several Morpho markets froze after
+          the Resolv stablecoin was compromised in March 2026.
         </p>
         <p>
-          <strong>The idea.</strong> Curators manage lending vaults. Could quiet
-          withdrawals warn of freezes?
+          <strong>The idea.</strong> Professional curators run vaults that lend
+          into pools. Their quiet withdrawals could warn others before a freeze.
         </p>
         <p>
-          <strong>How we tested it fairly.</strong> We set rules before seeing
-          data, comparing curator withdrawals with a 95% utilisation alarm.
+          <strong>How we tested it fairly.</strong> We fixed rules before seeing
+          data. The curator signal had to beat an alarm at 95% utilisation or
+          more.
         </p>
       </section>
 
@@ -70,13 +71,14 @@
         Testril-recorded run.
       </p>
 
-      <section class="bill" aria-label="Estimated Testril bill">
+      <section class="bill" aria-labelledby="bill-title">
+        <h2 id="bill-title">What this study costs on Testril (estimates)</h2>
         <table>
           <thead>
             <tr>
               <td></td>
-              <th scope="col">Flat estimate</th>
-              <th scope="col">Dynamic estimate</th>
+              <th scope="col">Flat pricing estimate</th>
+              <th scope="col">Dynamic pricing estimate</th>
             </tr>
           </thead>
           <tbody>
@@ -109,10 +111,7 @@
           </thead>
           <tbody id="alternative-rows"></tbody>
         </table>
-        <p>
-          Fees only; you still need the study logic. Testril's own estimate is
-          above.
-        </p>
+        <p>Fees only. Study logic still needed.</p>
       </section>
 
       <details>

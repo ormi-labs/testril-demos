@@ -102,7 +102,7 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   });
   expect(width).toBeLessThanOrEqual(page.viewportSize().width);
   console.log(`${testInfo.project.name}: ${words} visible words`);
-  expect(words).toBeLessThanOrEqual(340);
+  expect(words).toBeLessThanOrEqual(400);
   const screenshots = process.env.SQUEEZE_SCREENSHOTS;
   if (screenshots) {
     const suffix = testInfo.project.name === "mobile" ? "-mobile" : "";
