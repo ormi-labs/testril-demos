@@ -6,7 +6,7 @@
     <title>Morpho liquidity squeezes · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="build/app.js"></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <header class="wrap masthead">
@@ -15,157 +15,164 @@
       /></a>
     </header>
     <main class="wrap">
-      <section class="intro">
+      <section class="intro" aria-labelledby="demo-title">
         <h1 id="demo-title">Can curators warn of a Morpho lock-up?</h1>
-        <p class="subtitle">MetaMorpho USDC withdrawals</p>
+        <p class="subtitle">A pre-registered test on MetaMorpho USDC vaults</p>
+        <p>
+          <strong>What Morpho is.</strong> An Ethereum lending app. Borrowers
+          pledge collateral for lenders’ USDC. Utilisation is the share
+          borrowed.
+        </p>
+        <p>
+          <strong>What a freeze is.</strong> Near 100% utilisation, withdrawals
+          wait for repayments. Morpho markets froze after Resolv’s March 2026
+          stablecoin breach.
+        </p>
+        <p>
+          <strong>The idea.</strong> Curators manage lending vaults. Could quiet
+          withdrawals warn of freezes?
+        </p>
+        <p>
+          <strong>How we tested it fairly.</strong> We set rules before seeing
+          data, comparing curator withdrawals with a 95% utilisation alarm.
+        </p>
       </section>
-      <div class="tabs" role="tablist" aria-label="Run mode">
-        <button
-          id="recorded"
-          type="button"
-          role="tab"
-          aria-controls="run-panel"
-          aria-selected="true"
-        >
-          Historical Run
-        </button>
-        <button
-          id="live"
-          type="button"
-          role="tab"
-          aria-controls="run-panel"
-          aria-selected="false"
-          tabindex="-1"
-        >
-          Run with your Wallet
-        </button>
-      </div>
-      <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
-        <div id="historical">
-          <p class="registration">
-            Preregistered · Freeze ≥99%/6h · L2 curators ≥2 vaults, ≥max(10%,
-            $500k)/24h, &gt;3σ
-          </p>
-          <p id="recorded-error" role="status" hidden>
-            The recording could not load.
-          </p>
-          <div id="recorded-report" hidden>
-            <figure class="comparison" aria-label="Signal comparison">
-              <figcaption>
-                <span class="legend curator">L2 curator</span
-                ><span class="legend naive">Matched naive ≥95%</span>
-              </figcaption>
-              <div id="chart" class="chart"></div>
-            </figure>
-            <section class="verdict">
-              <h2>NO: curator retreat is not a usable leading signal.</h2>
-              <p>
-                Failed: recall 20.0% &lt; 30% · lift 0.39× matched (needs ≥
-                1.5×) · precision 10.1% &lt; 25.7% · control fires 1.37 &gt;
-                1.16.
-              </p>
-              <p>
-                45 freezes cluster in a few events; the Aave side was not
-                tested.
-              </p>
-              <p>
-                Our two free passes cost $0 in fees but took ~3,900 lines of
-                Python, 1.3 GB of scraped data and repeated 429 retries across
-                five free RPCs.
-              </p>
-            </section>
-            <p id="recorded-note">
-              Computed from public-RPC data (Stage 0b study, 14 Dec 2026),
-              pending a Testril-recorded run.
-            </p>
-          </div>
-        </div>
-        <div id="live-controls" hidden>
-          <div class="controls">
-            <button
-              id="fetch"
-              type="button"
-              disabled
-              aria-describedby="availability"
-            >
-              Run it with my wallet
-            </button>
-            <span id="availability"
-              >Available once dynamic pricing is live.</span
-            >
-          </div>
-          <p id="fetch-status" role="status" hidden></p>
-          <p id="live-result" hidden></p>
-          <button id="discard" type="button" hidden>
-            Discard this attempt
-          </button>
-          <pre id="payment-status" hidden></pre>
-        </div>
-      </div>
+
+      <section class="verdict">
+        <h2>No: watching curators did not beat a simple utilisation alarm.</h2>
+        <p>
+          It caught 20.0% of freezes (we needed 30%). When it fired it was right
+          10.1% of the time, against 25.7% for the simple alarm. Its edge over
+          chance was 2.04× against 5.22× (0.39× as good; we needed 1.5×). And it
+          false-alarmed more on quiet markets: 1.37 vs 1.16 per market-month.
+        </p>
+      </section>
+      <figure class="comparison" aria-label="Signal comparison">
+        <figcaption>
+          <span class="legend curator">Curator signal</span>
+          <span class="legend naive">Simple alarm (utilisation ≥ 95%)</span>
+        </figcaption>
+        <div id="chart" class="chart"></div>
+        <p id="recorded-error" role="status" hidden>
+          The recording could not load.
+        </p>
+      </figure>
+      <p class="registration">
+        Fixed before looking · Freeze = utilisation ≥ 99% for 6+ hours · Curator
+        signal = 2+ vaults pulling ≥ max(10%, $500k) of a market in 24 h, 3σ
+        above normal
+      </p>
+      <p class="study-note">
+        45 freezes cluster in a few events; the Aave side was not tested.
+      </p>
+      <p class="study-note">
+        Computed from public-RPC data (Stage 0b study, 14 Dec 2026), pending a
+        Testril-recorded run.
+      </p>
 
       <section class="bill" aria-label="Estimated Testril bill">
         <table>
           <thead>
             <tr>
               <td></td>
-              <th scope="col">Flat pricing</th>
-              <th scope="col">Dynamic pricing</th>
+              <th scope="col">Flat estimate</th>
+              <th scope="col">Dynamic estimate</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">Cold index (once)</th>
-              <td>≈ $1,033 estimate</td>
-              <td>≈ $1 estimate</td>
+              <td>≈ $1,033</td>
+              <td>≈ $1</td>
             </tr>
             <tr>
               <th scope="row">Each run</th>
-              <td>≈ $1.78 estimate</td>
-              <td>≈ $0.10 estimate</td>
+              <td>≈ $1.78</td>
+              <td>≈ $0.10</td>
             </tr>
           </tbody>
         </table>
       </section>
-      <details class="method">
+
+      <section class="alternatives" aria-labelledby="alternative-title">
+        <h2 id="alternative-title">
+          The same study another way (estimates, 14 Dec 2026)
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Approach</th>
+              <th scope="col">Fees</th>
+              <th scope="col">Effort</th>
+              <th scope="col">Catch</th>
+            </tr>
+          </thead>
+          <tbody id="alternative-rows"></tbody>
+        </table>
+        <p>
+          Fees only; you still need the study logic. Testril's own estimate is
+          above.
+        </p>
+      </section>
+
+      <details>
         <summary>About the method</summary>
         <p id="windows"></p>
-        <p>Five windows, 25 markets each.</p>
         <p>
-          Freeze means at least 99% utilisation for six hours. L2 demands net
-          withdrawals from two or more vaults in 24 hours of at least 10% of
-          market supply or $500,000, whichever is greater. The 3σ threshold uses
-          the market’s prior hourly curator flow. MetaMorpho v1.0 and v1.1
-          vaults only. V2 vaults are excluded.
+          We sampled 25 markets per window. Utilisation is the share of the
+          supplied funds lent out. A freeze is at least 99% utilisation for six
+          or more hours. A warning needed to arrive 6–72 hours before a freeze
+          to count as catching it.
         </p>
         <p>
-          L2 caught 9 of 45 freezes, with a median lead of 59 h. Six alerts came
-          too late. Curator flow excludes PublicAllocator calls. We used the
-          study’s fixed USDC market cohort and its 30-day prior-flow baseline,
-          with a size-only fallback below 168 prior hourly observations.
+          L2 is the curator retreat signal. Two or more MetaMorpho v1.0 or v1.1
+          vaults must each withdraw more than they add in 24 hours. Their
+          combined net withdrawals must reach 10% of market supply or $500,000,
+          whichever is larger. We also checked whether the outflow was at least
+          three standard deviations (3σ) beyond the market’s normal hourly
+          curator flow. We used up to 30 days of earlier flow and used the size
+          rule alone when fewer than 168 earlier hours were available. We
+          excluded Public Allocator calls and V2 vaults.
         </p>
         <p>
-          Testril lets you test the same rules rigorously with a quote up front.
-          The wallet run replays the study’s five windows from Ethereum and
-          compares its result with the recording. The replay checks only the
-          freeze, L2 and naive verdict. It uses no APR or oracle inputs.
+          We matched how often the alarms went off. Of the utilisation
+          thresholds tested, 95% fired at the closest rate to the curator signal
+          (187 vs 189 alerts). The curator signal caught 9 of 45 freezes, with a
+          median warning of 59 hours. Six alerts came too late.
+        </p>
+        <p>
+          In an exploratory check, we varied the withdrawal threshold (5%, 10%,
+          or 20% of supply), how unusual the flow had to be (2σ or 3σ) and the
+          window for counting a hit (24 or 72 hours). Across these settings, the
+          curator signal caught 2.2–24.4% of freezes. The 90% utilisation alarm
+          used in this check caught 6.7% within 24 hours and 28.9% within 72
+          hours, beating the curator signal at both horizons.
+        </p>
+        <p>
+          Flat cold-index estimates cover market state ($926.42 over 7,720,125
+          blocks from deployment) and vault reallocations ($106.60 over 888,305
+          blocks). Dynamic pricing estimates range from $0.1 to $8 for the cold
+          index and $0.03 to $0.30 per run.
         </p>
       </details>
-      <details class="method">
-        <summary>Costs</summary>
+      <details id="cost-sources">
+        <summary>Sources and assumptions</summary>
+        <p>Prices as published on 14 Dec 2026; estimates, not quotes.</p>
+        <p id="cost-workload"></p>
         <p>
-          Flat cold-index estimate: $926.42 for market state (7,720,125 blocks
-          from deployment) and $106.60 for vault reallocations (888,305 blocks
-          across five windows). The wallet run caps service charges and new
-          deposits at 0.50 USDC each. Dynamic estimates range from $0.1 to $8
-          cold and $0.03 to $0.30 per run. Real figures come from the receipts
-          of a Testril-recorded run.
+          Morpho’s subgraph leaves the curator reallocation handlers empty, so
+          its Public Allocator data alone cannot answer the study question. Dune
+          supplies both decoded event sets, making it the closest ready-made
+          option. The credit cost of this study is unknown. An archive RPC is
+          the cheapest paid route to the exact data. Our own two passes used
+          free public endpoints and repeatedly retried rate-limit responses.
         </p>
+        <ul id="source-links"></ul>
       </details>
     </main>
     <footer class="wrap">
       <a
         id="run-export"
-        hidden
         href="recordings/historical-run.json"
         download="squeeze-null-result-run.json"
         >Download run</a

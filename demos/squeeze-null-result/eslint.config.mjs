@@ -1,11 +1,6 @@
 export default [
   {
-    ignores: [
-      "node_modules/**",
-      "public/build/**",
-      "test-results/**",
-      "playwright-report/**",
-    ],
+    ignores: ["node_modules/**", "test-results/**", "playwright-report/**"],
   },
   {
     files: ["**/*.mjs", "**/*.js"],

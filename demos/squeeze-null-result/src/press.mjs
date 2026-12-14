@@ -1,54 +1,39 @@
-import recording from "../recordings/historical-run.json" with { type: "json" };
-import { describeFailure } from "./errors.mjs";
-import { fetchRows } from "./fetch.mjs";
-import { matchesRecording, recompute } from "./report.mjs";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { zipSync } from "fflate";
 
-import { WALLET_RUN_ENABLED } from "./release.mjs";
+const root = new URL("../", import.meta.url);
+const files = {};
+const excluded = new Set([
+  "node_modules",
+  "playwright-report",
+  "test-results",
+  "public/source.zip",
+  "public/build",
+]);
 
-export const binds = [
-  {
-    name: "state",
-    function_slug: "morpho_blue.market_state",
-    params: { morpho_blue: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb" },
-  },
-  {
-    name: "flows",
-    function_slug: "morpho_blue.vault_reallocations",
-    params: { vaults: recording.vaults },
-  },
-];
-
-export async function runPress({
-  connect,
-  enabled = WALLET_RUN_ENABLED,
-  windows = recording.windows,
-}) {
-  if (!enabled)
-    return {
-      state: "disabled",
-      error: "Available once dynamic pricing is live.",
-    };
-  const run = { startedAt: new Date().toISOString(), spentAtoms: "0" };
-  let testril;
-  try {
-    testril = await connect();
-    const data = await fetchRows({ binds, windows, testril, run });
-    const report = recompute(windows, data);
-    return {
-      ...run,
-      state: "done",
-      report,
-      matches: matchesRecording(report, recording),
-    };
-  } catch (error) {
-    const failure = describeFailure(error);
-    return {
-      ...run,
-      state: "failed",
-      failure,
-      error: failure ? error.message : "The run could not finish.",
-    };
-  } finally {
-    await testril?.close().catch(() => {});
+async function collect(directory = "") {
+  const entries = await readdir(new URL(directory, root), {
+    withFileTypes: true,
+  });
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    const path = directory + entry.name;
+    if (
+      excluded.has(path) ||
+      /^\.env(?:\.|$)/.test(path) ||
+      entry.name === ".DS_Store"
+    )
+      continue;
+    if (entry.isDirectory()) await collect(path + "/");
+    else if (entry.isFile()) {
+      files[`squeeze-null-result/${path}`] = await readFile(
+        new URL(path, root),
+      );
+    }
   }
 }
+
+await collect();
+await writeFile(
+  new URL("public/source.zip", root),
+  zipSync(files, { level: 6 }),
+);

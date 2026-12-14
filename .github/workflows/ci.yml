@@ -35,6 +35,9 @@ jobs:
               if [ -f public/build/app.js ]; then
                 test -s public/build/app.js
               fi
+              if [ "$demo" = squeeze-null-result ]; then
+                test -s public/source.zip
+              fi
               npm test
             )
             echo "::endgroup::"

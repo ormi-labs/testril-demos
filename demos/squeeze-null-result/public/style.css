@@ -40,13 +40,12 @@ body {
 .masthead img {
   display: block;
 }
-.identity,
-#recorded-note {
+.study-note {
   color: var(--muted);
   font-size: 12px;
 }
 .intro {
-  padding: 20px 0 10px;
+  padding: 20px 0 8px;
 }
 h1 {
   font-size: clamp(30px, 4vw, 52px);
@@ -60,6 +59,7 @@ p {
 }
 .subtitle {
   color: var(--muted);
+  margin-bottom: 10px;
 }
 .registration {
   margin-top: 12px;
@@ -67,10 +67,6 @@ p {
   padding: 6px 10px;
   background: var(--visual);
   font-size: 13px;
-}
-.scope {
-  font-size: 13px;
-  color: var(--muted);
 }
 .comparison {
   margin: 0;
@@ -140,7 +136,7 @@ p {
   stroke: var(--line);
 }
 .verdict {
-  margin: 11px 0 6px;
+  margin: 5px 0 9px;
 }
 .verdict h2 {
   margin: 0;
@@ -152,83 +148,56 @@ p {
 .verdict p {
   font-size: 13px;
 }
-#failed-conditions {
-  font-weight: 600;
-}
-.bill {
-  margin: 11px 0 3px;
+.bill,
+.alternatives {
+  margin: 14px 0 8px;
   font-size: 13px;
 }
-.bill table {
+.alternatives h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+table {
   width: 100%;
   text-align: left;
   border-collapse: collapse;
 }
-.bill th,
-.bill td {
+th,
+td {
   border-bottom: 1px solid var(--line);
-  padding: 4px 8px;
+  padding: 5px 8px;
+  vertical-align: top;
 }
-.bill thead {
+thead {
   background: var(--visual);
 }
-.bill small {
-  color: var(--muted);
-  display: inline-block;
+.alternatives th:first-child {
+  width: 19%;
 }
-.bill p {
+.alternatives th:nth-child(2) {
+  width: 28%;
+}
+.alternatives th:nth-child(3) {
+  width: 22%;
+}
+.alternatives p {
   color: var(--muted);
   font-size: 12px;
 }
-.tabs {
-  display: flex;
-  gap: 23px;
+details {
   border-bottom: 1px solid var(--line);
-  margin-top: 5px;
-}
-button {
-  padding: 7px 13px;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-.tabs button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 8px 0;
-  font-size: 14px;
-}
-.tabs button[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
-}
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px 14px;
-  margin: 12px 0;
-}
-.method {
-  border-bottom: 1px solid var(--line);
-  padding: 5px 0;
+  padding: 6px 0;
   font-size: 13px;
 }
-.method summary {
+summary {
   cursor: pointer;
 }
-.method p {
-  max-width: 80ch;
+details p {
+  max-width: 90ch;
+}
+details li {
+  margin: 2px 0;
 }
 footer.wrap {
   display: flex;
@@ -239,10 +208,6 @@ footer.wrap {
 }
 a {
   color: var(--accent);
-}
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 560px) {
@@ -277,18 +242,18 @@ pre {
     justify-content: center;
   }
   .chart {
-    gap: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 2px;
+  }
+  .chart section:nth-child(odd) {
+    border-left: 0;
   }
   .chart h3 {
-    min-height: 28px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.15;
   }
   .chart svg {
-    height: auto;
-  }
-  .chart text {
-    font-size: 17px;
+    height: 60px;
   }
   .verdict {
     margin: 7px 0 3px;
@@ -296,16 +261,21 @@ pre {
   .verdict h2 {
     font-size: 16px;
   }
-  .bill {
-    margin-top: 7px;
+  .bill,
+  .alternatives {
+    margin-top: 10px;
     font-size: 12px;
   }
-  .bill th,
-  .bill td {
-    padding: 4px;
+  .alternatives th:first-child {
+    width: 22%;
   }
-  .bill small {
-    display: block;
+  .alternatives th:nth-child(3) {
+    width: 19%;
+  }
+  th,
+  td {
+    padding: 4px;
+    overflow-wrap: anywhere;
   }
   footer.wrap {
     padding-bottom: 6px;

@@ -1,37 +1,83 @@
-import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test as base, expect } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { alternatives, asOf, sources, workload } from "../public/alt-costs.js";
 
-test("Historical Run fits the viewport and the wallet run ships disabled", async ({
+const test = base.extend({
+  page: async ({ page, context, baseURL }, use) => {
+    const origin = new URL(baseURL).origin;
+    const unexpected = [];
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === origin && !url.pathname.endsWith("/mcp"))
+        return route.continue();
+      unexpected.push(url.href);
+      return route.abort();
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "ethereum", {
+        get() {
+          window.walletAccessed = true;
+        },
+      });
+    });
+    await use(page);
+    expect(unexpected).toEqual([]);
+    expect(await page.evaluate(() => window.walletAccessed)).toBeUndefined();
+  },
+});
+
+test("the study shows its intro, recorded results, and cost comparison", async ({
   page,
 }, testInfo) => {
-  let providerCalls = 0;
-  await page.route("**/mcp", (route) => {
-    providerCalls++;
-    return route.abort();
-  });
   await page.goto("/");
-  const historical = page.getByRole("tab", { name: "Historical Run" });
-  const wallet = page.getByRole("tab", { name: "Run with your Wallet" });
-  await expect(historical).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.locator(".intro strong")).toHaveText([
+    "What Morpho is.",
+    "What a freeze is.",
+    "The idea.",
+    "How we tested it fairly.",
+  ]);
   await expect(
-    page.getByRole("img", {
-      name: "Precision. L2 curator 10.1%. Matched naive 25.7%.",
-    }),
+    page.getByText("A pre-registered test on MetaMorpho USDC vaults"),
   ).toBeVisible();
-  await expect(page.locator("details[open]")).toHaveCount(0);
   await expect(
     page.getByRole("heading", {
-      name: "NO: curator retreat is not a usable leading signal.",
+      name: "No: watching curators did not beat a simple utilisation alarm.",
       exact: true,
     }),
   ).toBeVisible();
+  for (const [label, curator, alarm] of [
+    ["Right when it fires", "10.1%", "25.7%"],
+    ["Freezes caught", "20.0%", "37.8%"],
+    ["Edge over chance", "2.04×", "5.22×"],
+    ["False alarms per market-month", "1.37", "1.16"],
+  ]) {
+    await expect(
+      page.getByRole("img", {
+        name: `${label}. Curator signal ${curator}. Simple alarm (utilisation ≥ 95%) ${alarm}.`,
+      }),
+    ).toBeVisible();
+  }
   for (const sentence of [
-    "Failed: recall 20.0% < 30% · lift 0.39× matched (needs ≥ 1.5×) · precision 10.1% < 25.7% · control fires 1.37 > 1.16.",
+    "It caught 20.0% of freezes (we needed 30%). When it fired it was right 10.1% of the time, against 25.7% for the simple alarm. Its edge over chance was 2.04× against 5.22× (0.39× as good; we needed 1.5×). And it false-alarmed more on quiet markets: 1.37 vs 1.16 per market-month.",
     "Computed from public-RPC data (Stage 0b study, 14 Dec 2026), pending a Testril-recorded run.",
-    "Our two free passes cost $0 in fees but took ~3,900 lines of Python, 1.3 GB of scraped data and repeated 429 retries across five free RPCs.",
     "45 freezes cluster in a few events; the Aave side was not tested.",
-  ])
+  ]) {
     await expect(page.getByText(sentence, { exact: true })).toBeVisible();
-  const sizes = await page.evaluate(() => {
+  }
+  const rows = page.locator("#alternative-rows tr");
+  await expect(rows).toHaveCount(4);
+  for (const [index, expected] of alternatives.entries()) {
+    const row = rows.nth(index);
+    await expect(row.locator("th, td")).toHaveText(expected);
+    await expect(row.locator("td").first()).toContainText("estimate");
+  }
+  await expect(page.locator("details")).toHaveCount(2);
+  await expect(page.locator("details[open]")).toHaveCount(0);
+  const { words, width } = await page.evaluate(() => {
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -46,43 +92,80 @@ test("Historical Run fits the viewport and the wallet run ships disabled", async
       range.selectNodeContents(node);
       if (range.getClientRects().length) visible.push(node.textContent);
     }
-    const words = visible
-      .join(" ")
-      .split(/\s+/)
-      .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
     return {
-      words,
+      words: visible
+        .join(" ")
+        .split(/\s+/)
+        .filter((word) => /[\p{L}\p{N}]/u.test(word)).length,
       width: document.documentElement.scrollWidth,
-      height: document.documentElement.scrollHeight,
     };
   });
-  expect(sizes.width).toBeLessThanOrEqual(page.viewportSize().width);
-  console.log(`${testInfo.project.name}: ${sizes.words} visible words`);
-  expect(sizes.words).toBeLessThanOrEqual(150);
-  if (process.env.SQUEEZE_SCREENSHOTS) {
+  expect(width).toBeLessThanOrEqual(page.viewportSize().width);
+  console.log(`${testInfo.project.name}: ${words} visible words`);
+  expect(words).toBeLessThanOrEqual(340);
+  const screenshots = process.env.SQUEEZE_SCREENSHOTS;
+  if (screenshots) {
     const suffix = testInfo.project.name === "mobile" ? "-mobile" : "";
     await page.screenshot({
-      path: `${process.env.SQUEEZE_SCREENSHOTS}/demo-screenshot${suffix}.png`,
+      path: join(screenshots, `demo-screenshot${suffix}.png`),
+      fullPage: true,
       scale: "css",
     });
   }
-  expect(sizes.height).toBeLessThanOrEqual(page.viewportSize().height);
-  await historical.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(wallet).toBeFocused();
-  await expect(wallet).toHaveAttribute("aria-selected", "true");
-  await expect(
-    page.getByRole("button", { name: "Run it with my wallet" }),
-  ).toBeDisabled();
-  await expect(
-    page.getByText("Available once dynamic pricing is live."),
-  ).toBeVisible();
-  await page.keyboard.press("Home");
-  await expect(historical).toBeFocused();
-  await expect(historical).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("End");
-  await expect(wallet).toBeFocused();
-  await page.keyboard.press("ArrowLeft");
-  await expect(historical).toBeFocused();
-  expect(providerCalls).toBe(0);
+
+  await page.getByText("About the method", { exact: true }).click();
+  await page.getByText("Sources and assumptions", { exact: true }).click();
+  await expect(page.locator("details[open]")).toHaveCount(2);
+  await expect(page.getByText(workload, { exact: true })).toBeVisible();
+  const disclosure = page.locator("#cost-sources");
+  const links = await disclosure
+    .getByRole("link")
+    .evaluateAll((nodes) => nodes.map((node) => node.href));
+  expect(links).toEqual(sources.map(([, url]) => url));
+  await expect(disclosure.locator("li")).toHaveText(
+    sources.map(
+      ([label, , date]) =>
+        `${label} · checked ${asOf}${date ? ` (${date})` : ""}`,
+    ),
+  );
+  if (process.env.SQUEEZE_ALT_COSTS) {
+    const notes = await readFile(process.env.SQUEEZE_ALT_COSTS, "utf8");
+    const urls = new Set(notes.match(/https:\/\/[^\s,)]+/g));
+    expect(new Set(links)).toEqual(urls);
+  }
+  if (screenshots && testInfo.project.name === "desktop") {
+    await page.screenshot({
+      path: join(screenshots, "demo-screenshot-open.png"),
+      fullPage: true,
+      scale: "css",
+    });
+  }
+});
+
+test("the source ZIP and recorded run download from the page", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const source = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Source ZIP" }).click();
+  const zip = await source;
+  expect(zip.suggestedFilename()).toBe("squeeze-null-result.zip");
+  const files = unzipSync(await readFile(await zip.path()));
+  for (const path of [
+    "README.md",
+    "src/server.mjs",
+    "public/alt-costs.js",
+    "recordings/historical-run.json",
+  ]) {
+    expect(files[`squeeze-null-result/${path}`]).toBeDefined();
+  }
+  const recording = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download run" }).click();
+  const run = await recording;
+  expect(run.suggestedFilename()).toBe("squeeze-null-result-run.json");
+  const json = await readFile(await run.path());
+  expect(json).toEqual(
+    Buffer.from(files["squeeze-null-result/recordings/historical-run.json"]),
+  );
+  expect(JSON.parse(json).metadata.kind).toBe("public-rpc");
 });

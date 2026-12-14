@@ -1,7 +1,5 @@
 node_modules/
-public/build/
 public/source.zip
-.env
 test-results/
 playwright-report/
 recordings/historical-run.json

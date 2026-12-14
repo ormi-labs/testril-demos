@@ -1,29 +1,9 @@
-import { runPress } from "../src/press.mjs";
-import { WALLET_RUN_ENABLED } from "../src/release.mjs";
-import { signals } from "../src/report.mjs";
-import { connectTestril } from "../src/testril.mjs";
-import { connectWallet, runIdentity } from "../src/wallet.mjs";
-import {
-  discardAttempt,
-  runLock,
-  savedStatus,
-  saveIntent,
-} from "./run-journal.js";
-
-// The fake-wallet browser suite builds an in-memory bundle with this override.
-const walletRunEnabled =
-  WALLET_RUN_ENABLED ||
-  (typeof __SQUEEZE_TEST_WALLET__ !== "undefined" && __SQUEEZE_TEST_WALLET__);
+import { alternatives, asOf, sources, workload } from "./alt-costs.js";
 
 const $ = (id) => document.getElementById(id);
-const tabs = [...document.querySelectorAll(".tabs button")];
-const recordingPath = $("run-export").getAttribute("href");
 const percent = (value) => `${(100 * value).toFixed(1)}%`;
 const decimal = (value) => value.toFixed(2);
 const multiple = (value) => `${decimal(value)}×`;
-let mode = "recorded";
-let recording;
-let liveExport;
 
 function svg(name, attributes, text) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -40,7 +20,7 @@ function plot(label, a, b, format) {
   const chart = svg("svg", {
     viewBox: "0 0 144 62",
     role: "img",
-    "aria-label": `${label}. L2 curator ${format(a)}. Matched naive ${format(b)}.`,
+    "aria-label": `${label}. Curator signal ${format(a)}. Simple alarm (utilisation ≥ 95%) ${format(b)}.`,
   });
   const max = Math.max(a, b);
   for (const [index, value] of [a, b].entries()) {
@@ -66,13 +46,13 @@ function plot(label, a, b, format) {
   return figure;
 }
 
-function renderRecording() {
-  const [curator, naive] = signals.map((signal) => recording.metrics[signal]);
+function renderRecording(recording) {
+  const { "L2-curator": curator, "naive-0.95": naive } = recording.metrics;
   for (const [label, field, format] of [
-    ["Precision", "precision", percent],
-    ["Recall", "recall", percent],
-    ["Lift", "lift", multiple],
-    ["Control false fires / market-month", "controlRate", decimal],
+    ["Right when it fires", "precision", percent],
+    ["Freezes caught", "recall", percent],
+    ["Edge over chance", "lift", multiple],
+    ["False alarms per market-month", "controlRate", decimal],
   ])
     $("chart").append(plot(label, curator[field], naive[field], format));
   $("windows").textContent = recording.windows
@@ -81,157 +61,33 @@ function renderRecording() {
         `${id} ${label} (blocks ${firstBlock.toLocaleString("en-US")}–${lastBlock.toLocaleString("en-US")})`,
     )
     .join(" · ");
-  $("recorded-report").hidden = false;
 }
 
-function message(text = "") {
-  $("fetch-status").textContent = text;
-  $("fetch-status").hidden = !text;
+for (const [approach, fees, effort, catchText] of alternatives) {
+  const row = $("alternative-rows").insertRow();
+  const label = document.createElement("th");
+  label.scope = "row";
+  label.textContent = approach;
+  row.append(label);
+  for (const text of [fees, effort, catchText])
+    row.insertCell().textContent = text;
 }
 
-function selectMode(next) {
-  mode = next;
-  const live = mode === "live";
-  $("run-panel").setAttribute("aria-labelledby", mode);
-  for (const tab of tabs) {
-    tab.setAttribute("aria-selected", String(tab.id === mode));
-    tab.tabIndex = tab.id === mode ? 0 : -1;
-  }
-  $("historical").hidden = live;
-  $("live-controls").hidden = !live;
-  $("run-export").hidden = live ? !liveExport : !recording;
-  $("run-export").href = live && liveExport ? liveExport : recordingPath;
-}
-
-for (const tab of tabs) tab.addEventListener("click", () => selectMode(tab.id));
-document.querySelector(".tabs").addEventListener("keydown", (event) => {
-  if (tabs[0].disabled) return;
-  const other = mode === "recorded" ? "live" : "recorded";
-  const destinations = {
-    Home: "recorded",
-    End: "live",
-    ArrowLeft: other,
-    ArrowRight: other,
-  };
-  if (!Object.hasOwn(destinations, event.key)) return;
-  event.preventDefault();
-  selectMode(destinations[event.key]);
-  $(mode).focus();
-});
-
-function checkSaved() {
-  const { pending, payments } = savedStatus();
-  $("discard").hidden = !pending;
-  $("fetch").disabled = Boolean(pending);
-  $("payment-status").hidden = !pending && !payments.length;
-  $("payment-status").textContent = JSON.stringify(
-    { pending, payments },
-    null,
-    2,
-  );
-  if (pending)
-    message(
-      "Payment status is unknown. Check your wallet before discarding this attempt.",
-    );
-  return !pending;
-}
-
-async function runWithWallet() {
-  if (!checkSaved()) return;
-  if (!window.ethereum) {
-    message("No browser wallet found.");
-    return;
-  }
-  $("fetch").disabled = true;
-  message("Waiting for your wallet…");
-  $("live-result").hidden = true;
-  if (liveExport) URL.revokeObjectURL(liveExport);
-  liveExport = undefined;
-  selectMode(mode);
-  const payments = [];
-  const run = await runPress({
-    enabled: walletRunEnabled,
-    connect: async () => {
-      const wallet = await connectWallet(window.ethereum);
-      message("Reading the five windows…");
-      return connectTestril({
-        url: new URL("mcp", location.href).href,
-        wallet,
-        ...runIdentity(),
-        saveIntent(pending, settled) {
-          saveIntent(pending, settled);
-          if (settled) payments.push(settled);
-        },
-        name: "squeeze-null-result",
-      });
-    },
-  });
-  message(run.error);
-  if (run.state === "done") {
-    const verdict = run.report.usable
-      ? "Usable leading signal."
-      : "Curator retreat failed the registered conditions.";
-    $("live-result").textContent =
-      `${verdict} Matches recording: ${run.matches ? "yes" : "no"}.`;
-    $("live-result").hidden = false;
-    liveExport = URL.createObjectURL(
-      new Blob([JSON.stringify({ ...run, payments }, null, 2)], {
-        type: "application/json",
-      }),
-    );
-    selectMode(mode);
-  }
-  checkSaved();
-}
-
-async function withLock(action) {
-  try {
-    await navigator.locks.request(
-      runLock,
-      { ifAvailable: true },
-      async (lock) => {
-        if (!lock) {
-          message("A run is open in another tab.");
-          return;
-        }
-        if (mode !== "live") return;
-        for (const tab of tabs) tab.disabled = true;
-        try {
-          await action();
-        } finally {
-          for (const tab of tabs) tab.disabled = false;
-        }
-      },
-    );
-  } catch {
-    $("fetch").disabled = true;
-    message("Payment state is unavailable. Run stopped.");
-  }
-}
-
-if (walletRunEnabled) {
-  $("availability").hidden = true;
-  $("fetch").addEventListener("click", () => withLock(runWithWallet));
-  $("discard").addEventListener("click", () =>
-    withLock(() => {
-      discardAttempt();
-      message("Attempt discarded. You can start a new run.");
-      checkSaved();
-    }),
-  );
-  try {
-    checkSaved();
-  } catch (error) {
-    message(error.message);
-  }
+$("cost-workload").textContent = workload;
+for (const [label, url, date] of sources) {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = url;
+  link.textContent = label;
+  item.append(link, ` · checked ${asOf}`);
+  if (date) item.append(` (${date})`);
+  $("source-links").append(item);
 }
 
 try {
-  const response = await fetch(recordingPath);
-  if (!response.ok) throw new Error();
-  recording = await response.json();
-  renderRecording();
+  const response = await fetch($("run-export").href);
+  if (!response.ok) throw new Error("Recording unavailable");
+  renderRecording(await response.json());
 } catch {
   $("recorded-error").hidden = false;
 }
-selectMode(mode);
