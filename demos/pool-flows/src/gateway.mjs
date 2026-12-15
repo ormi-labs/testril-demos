@@ -219,7 +219,7 @@ export async function execute(run, input, { providers, persist }) {
             function_slug: report.function_slug,
             params: totals
               ? {
-                  swap: { wallet: report.wallet, tokens: [report.token] },
+                  dependency: { wallet: report.wallet, tokens: [report.token] },
                   by: "day",
                 }
               : { wallet: report.wallet, tokens: [report.token] },
