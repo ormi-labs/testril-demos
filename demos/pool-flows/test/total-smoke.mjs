@@ -87,7 +87,6 @@ const wallet = {
 const providers = createProviders({
   testrilUrl: process.env.TESTRIL_MCP_URL,
   nansenUrl: process.env.NANSEN_URL,
-  ethereumRpcUrl: process.env.ETHEREUM_RPC_URL,
 });
 console.log(
   JSON.stringify({ evidenceDirectory: directory, date: "2026-11-10" }),

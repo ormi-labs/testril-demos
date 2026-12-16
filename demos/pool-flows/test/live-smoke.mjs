@@ -96,7 +96,6 @@ if (!target) {
     providers: createProviders({
       testrilUrl: process.env.TESTRIL_MCP_URL,
       nansenUrl: process.env.NANSEN_URL,
-      ethereumRpcUrl: process.env.ETHEREUM_RPC_URL,
       async fetcher(url, options) {
         const response = await fetch(url, options);
         if (

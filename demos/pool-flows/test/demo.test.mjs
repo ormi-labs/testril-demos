@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp, fileStore } from "../src/server.mjs";
 import { createProviders, nansenRows } from "../src/providers.mjs";
+import { resolveDay } from "../src/report-scope.mjs";
 import { runComparison } from "../public/runner.js";
 import { signPayment } from "../public/payments.js";
 import {
@@ -158,16 +159,24 @@ test("daily totals compare paginated summaries without buying either provider's 
       .length,
     0,
   );
-  const binding = f.calls.find((r) => r.name === "bind");
+  const binding = f.calls.find(
+    (r) => r.name === "bind" && r.args.params.by === "day",
+  );
   assert.deepEqual(binding.args.params, {
     dependency: { wallet: run.scope.wallet, tokens: [run.scope.token] },
     by: "day",
   });
-  const reads = f.calls.filter((r) => r.name === "read");
+  // The free day lookup reads the erc20.wallet_transfers binding first.
+  const reads = f.calls.filter(
+    (r) =>
+      r.name === "read" &&
+      r.args.bound_function_id === run.scope.bound_function_id,
+  );
   assert.ok(
-    reads.every(
-      (r) => r.args.bound_function_id === run.scope.bound_function_id,
-    ),
+    reads.length > 0 &&
+      reads.every(
+        (r) => r.args.bound_function_id === run.scope.bound_function_id,
+      ),
   );
   assert.equal(
     testril.provenance.sources[0].bound_function_id,
@@ -680,7 +689,17 @@ test("selected UTC days resolve different blocks and reach both paid data adapte
             c.args.to_time === run.scope.to_time,
         ),
     );
-    assert.ok(f.rpcCalls.length > 3 && f.rpcCalls.length < 60);
+    // The day boundaries come from Testril, not from an Ethereum node.
+    assert.equal(f.rpcCalls.length, 0);
+    assert.ok(
+      f.calls.some(
+        (c) =>
+          c.provider === "testril" &&
+          c.name === "read" &&
+          !c.paid &&
+          c.args.from_time === run.scope.from_time,
+      ),
+    );
     const stored = await f.store.load(run.id);
     const { bound_function_id, ...report } = run.scope;
     assert.equal(bound_function_id, stored.bound);
@@ -712,35 +731,32 @@ test("bad dates are rejected before any node lookup or purchase", async (t) => {
   assert.equal(f.calls.length, 0);
 });
 
-test("unavailable or wrong-network Ethereum nodes stop before signing or data purchases", async (t) => {
-  for (const options of [{ rpcFailure: true }, { rpcChain: "0x2105" }]) {
-    const f = await fixture(t, options);
-    let signatures = 0;
-    const run = await runComparison({
-      window: "2026-11-09",
-      payer: account.address,
-      request: f.request,
-      approve: () => assert.fail("Unexpected purchase approval"),
-      sign: () => {
-        signatures++;
-      },
-      persist: () => {},
-    });
-    assert.equal(run.status, "stopped");
-    assert.equal(run.pending, null);
-    assert.equal(run.id, null);
-    assert.match(run.error, /No data purchases were submitted/);
-    assert.doesNotMatch(JSON.stringify(run), /private node failure/);
-    assert.equal(signatures, 0);
-    assert.equal(f.calls.length, 0);
-    const response = await fetch(`${f.base}/api/runs`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ payer: account.address, window: "2026-11-09" }),
-    });
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
-  }
+test("a Testril day lookup failure stops before signing or data purchases", async (t) => {
+  const f = await fixture(t, { bindingRefusal: true });
+  let signatures = 0;
+  const run = await runComparison({
+    window: "2026-11-09",
+    payer: account.address,
+    request: f.request,
+    approve: () => assert.fail("Unexpected purchase approval"),
+    sign: () => {
+      signatures++;
+    },
+    persist: () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(run.pending, null);
+  assert.equal(run.id, null);
+  assert.match(run.error, /No data purchases were submitted/);
+  assert.equal(signatures, 0);
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+  const response = await fetch(`${f.base}/api/runs`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ payer: account.address, window: "2026-11-09" }),
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
 });
 
 const memory = () => {
@@ -1086,4 +1102,68 @@ test("runComparison surfaces a known payment-rejection reason and keeps payment-
   );
   assert.doesNotMatch(run.error, /secret provider payload/);
   assert.doesNotMatch(run.error, /could not finish/);
+
+test("day lookup takes the block boundaries from Testril without paying", async () => {
+  const report = {
+    chain_id: 1,
+    wallet: "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+    token: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    from_time: "2026-11-09T00:00:00Z",
+    to_time: "2026-11-10T00:00:00Z",
+  };
+  const bound = `sha256:${"ab".repeat(32)}`;
+  const calls = [];
+  const answer = (read) => async (name, args, payment) => {
+    calls.push({ name, args, payment });
+    if (name === "bind")
+      return { value: { outcome: "success", bound_function_id: bound } };
+    return read;
+  };
+  assert.deepEqual(
+    await resolveDay(
+      report,
+      answer({
+        value: {
+          outcome: "error",
+          kind: "range_unavailable",
+          from_block: 26373603,
+          to_block: 26380784,
+        },
+      }),
+    ),
+    { ...report, from_block: 26373603, to_block: 26380784 },
+  );
+  assert.deepEqual(
+    await resolveDay(
+      report,
+      answer({
+        challenge: {
+          x402Version: 2,
+          error: "payment_required",
+          lines: [
+            { label: "storage", from_block: 26373603, to_block: 26380784 },
+          ],
+        },
+      }),
+    ),
+    { ...report, from_block: 26373603, to_block: 26380784 },
+  );
+  assert.deepEqual(
+    calls.map((c) => [c.name, c.payment]),
+    [
+      ["bind", undefined],
+      ["read", undefined],
+      ["bind", undefined],
+      ["read", undefined],
+    ],
+  );
+  assert.equal(calls[0].args.function_slug, "erc20.wallet_transfers");
+  for (const read of [
+    { challenge: { x402Version: 2, error: "payment_required" } },
+    { value: { outcome: "error", kind: "range_unavailable" } },
+    { value: { outcome: "error", kind: "invalid_params" } },
+  ])
+    await assert.rejects(resolveDay(report, answer(read)), (error) =>
+      error.message.includes("block boundaries"),
+    );
 });

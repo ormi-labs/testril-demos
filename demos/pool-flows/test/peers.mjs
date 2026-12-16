@@ -337,15 +337,33 @@ export async function peers({
                     ]
                   : [],
             };
-    if (name === "read" && !prepared)
+    if (name === "read" && !prepared) {
+      const scopeRecord = await reportRecord(args.from_time);
       return {
         outcome: "error",
         kind: "range_unavailable",
+        from_block: scopeRecord.scope.from_block,
+        to_block: scopeRecord.scope.to_block,
         materializing: rivalJob ? ["job:7"] : [],
       };
+    }
     const amount =
       name === "materialize" ? "120" : name === "provenance" ? "17" : "23";
-    if (!payment) return challenge("batch-settlement", amount);
+    if (!payment) {
+      const quote = challenge("batch-settlement", amount);
+      if (name === "read") {
+        // Testril's unpaid read quote names the resolved block range.
+        const scopeRecord = await reportRecord(args.from_time);
+        quote.lines = [
+          {
+            label: "storage",
+            from_block: scopeRecord.scope.from_block,
+            to_block: scopeRecord.scope.to_block,
+          },
+        ];
+      }
+      return quote;
+    }
     if (name === refuseOn && refused < refusals) {
       refused++;
       if (rival === "job") rivalJob = true;
@@ -474,7 +492,7 @@ export async function peers({
             type: "text",
             text: JSON.stringify({
               amount: { atoms: data.accepts[0].amount },
-              lines: [],
+              lines: data.lines ?? [],
             }),
           });
         }
