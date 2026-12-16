@@ -2,7 +2,8 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { createPublicClient, http } from "viem";
+import { createPublicClient } from "viem";
+import { solidRpcTransport } from "../../treasury-analysis/src/solidrpc.mjs";
 import { privateKeyToAccount } from "viem/accounts";
 import { scope, token } from "../public/model.js";
 import { selectOffer, paymentPlan, signPayment } from "../public/payments.js";
@@ -66,12 +67,10 @@ async function reserve(provider, quote) {
   await save();
   return record;
 }
-if (!process.env.PAID_SMOKE_BASE_RPC_URL?.trim())
-  throw new Error(
-    "Set PAID_SMOKE_BASE_RPC_URL to the configured Base RPC endpoint. There is no public default.",
-  );
+// Base reads go to SolidRPC over x402 first, and to the Ormi RPC proxy only
+// when a SolidRPC call fails. Missing settings fail here.
 const rpc = createPublicClient({
-  transport: http(process.env.PAID_SMOKE_BASE_RPC_URL, { retryCount: 0 }),
+  transport: solidRpcTransport(process.env, 8453),
 });
 const wallet = {
   async request({ method, params }) {

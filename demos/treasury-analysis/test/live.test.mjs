@@ -1350,12 +1350,29 @@ for (const [label, alter] of [
     );
   });
 
-test("live mode requires an explicit Base Sepolia RPC endpoint and has no public default", () => {
+test("live mode requires SolidRPC x402 payer settings and a proxy fallback, with no public default", () => {
   const { env, config } = testConfig();
-  assert.equal(config.rpcUrl, "http://127.0.0.1:1");
-  for (const value of [undefined, "", "   "])
-    assert.throws(
-      () => liveConfig({ ...env, BASE_SEPOLIA_RPC_URL: value }),
-      /Set BASE_SEPOLIA_RPC_URL/,
-    );
+  assert.equal(config.rpcUrl, undefined);
+  assert.equal(config.rpcEnv, env);
+  for (const name of [
+    "SOLIDRPC_ORIGIN",
+    "SOLIDRPC_PAYER_PRIVATE_KEY",
+    "SOLIDRPC_CHANNEL_ID",
+    "SOLIDRPC_CHANNEL_SALT",
+    "SOLIDRPC_SPEND_CAP_ATOMS",
+    "RPC_PROXY_BASE_SEPOLIA_URL",
+  ])
+    for (const value of [undefined, "", "   "])
+      assert.throws(
+        () => liveConfig({ ...env, [name]: value }),
+        new RegExp(`${name} is required`),
+      );
+  assert.throws(
+    () =>
+      liveConfig({
+        ...env,
+        RPC_PROXY_BASE_SEPOLIA_URL: "https://sepolia.base.org",
+      }),
+    /must not use a public RPC endpoint/,
+  );
 });

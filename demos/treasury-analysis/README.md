@@ -85,7 +85,7 @@ without a payment or transfer. `live:smoke` exercises paid reads and two testnet
 transfers, then returns the demo funds to Treasury. The code refuses chains and
 payment networks other than Base Sepolia (84532), but an EOA can hold funds on
 several networks. Use dedicated testnet-only wallets that have never held mainnet
-funds, and never point `TESTRIL_MCP_URL` or `BASE_SEPOLIA_RPC_URL` at mainnet
+funds, and never point `TESTRIL_MCP_URL` at mainnet
 services. See the [live setup and recovery guide](docs/live.md) for configuration
 and interrupted-smoke recovery.
 

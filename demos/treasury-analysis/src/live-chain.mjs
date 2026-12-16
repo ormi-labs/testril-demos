@@ -11,11 +11,16 @@ import {
   keccak256,
 } from "viem";
 import { baseSepolia } from "viem/chains";
+import { solidRpcTransport } from "./solidrpc.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { sameAddress } from "./live-config.mjs";
 
 export function createLiveChain(config) {
-  const transport = http(config.rpcUrl, { retryCount: 0, timeout: 30000 });
+  // Tests may hand in a local JSON-RPC fixture through rpcUrl; production
+  // configuration never sets it.
+  const transport = config.rpcUrl
+    ? http(config.rpcUrl, { retryCount: 0, timeout: 30000 })
+    : solidRpcTransport(config.rpcEnv ?? {}, 84532);
   const rpc = createPublicClient({ chain: baseSepolia, transport });
   const signers = Object.fromEntries(
     Object.entries(config.accounts).map(([id, account]) => [

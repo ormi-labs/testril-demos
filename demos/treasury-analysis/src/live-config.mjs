@@ -2,19 +2,19 @@ import { demoFailure } from "./errors.mjs";
 import liveFixture from "../fixtures/live.json" with { type: "json" };
 import { privateKeyToAccount } from "viem/accounts";
 import { parseUsdc } from "../public/amounts.js";
+import { solidRpcConfig } from "./solidrpc.mjs";
 
 export { liveFixture };
 
-// No public RPC default: live mode needs an explicitly configured endpoint.
-function requiredRpcUrl(value) {
-  const url = value?.trim();
-  if (!url)
-    throw demoFailure(
-      "LIVE_CONFIGURATION_INVALID",
-      "Set BASE_SEPOLIA_RPC_URL to the configured Base Sepolia RPC endpoint. There is no public default.",
-      {},
-    );
-  return url;
+// No public RPC default: live mode pays SolidRPC over x402 and falls back to
+// the Ormi RPC proxy only when a SolidRPC call fails.
+function requiredRpc(env) {
+  try {
+    solidRpcConfig(env, 84532);
+  } catch (error) {
+    throw demoFailure("LIVE_CONFIGURATION_INVALID", error.message, {});
+  }
+  return env;
 }
 
 export function liveConfig(env = process.env) {
@@ -60,7 +60,7 @@ export function liveConfig(env = process.env) {
     })),
     accounts,
     payer,
-    rpcUrl: requiredRpcUrl(env.BASE_SEPOLIA_RPC_URL),
+    rpcEnv: requiredRpc(env),
     mcpUrl: env.TESTRIL_MCP_URL ?? "https://dev.testril.ai/mcp",
     chargeCapRaw: configuredAmount(env.TESTRIL_CHARGE_CAP_USDC ?? "0"),
     depositCapRaw: configuredAmount(env.TESTRIL_ESCROW_CAP_USDC ?? "0"),
