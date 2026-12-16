@@ -337,6 +337,30 @@ export async function peers({
                     ]
                   : [],
             };
+    if (
+      name === "provenance" &&
+      args.bound_function_id !== totalsId &&
+      args.from_time &&
+      args.from_block === undefined
+    ) {
+      // Production answers an unpaid provenance over a time window for free and
+      // names the window's own from_block/to_block, materialized or not.
+      const scopeRecord = await reportRecord(args.from_time);
+      if (!prepared)
+        return {
+          outcome: "error",
+          kind: "range_unavailable",
+          from_block: scopeRecord.scope.from_block,
+          to_block: scopeRecord.scope.to_block,
+        };
+      const record = await reportRecord(args.from_time);
+      return {
+        outcome: "success",
+        ...record.providers.testril.provenance,
+        from_block: scopeRecord.scope.from_block,
+        to_block: scopeRecord.scope.to_block,
+      };
+    }
     if (name === "read" && !prepared) {
       const scopeRecord = await reportRecord(args.from_time);
       return {
@@ -349,7 +373,7 @@ export async function peers({
     }
     const amount =
       name === "materialize" ? "120" : name === "provenance" ? "17" : "23";
-    if (!payment) {
+    if (!payment && name !== "provenance") {
       const quote = challenge("batch-settlement", amount);
       if (name === "read") {
         // Testril's unpaid read quote names the resolved block range.
@@ -370,7 +394,7 @@ export async function peers({
       if (rival === "covered") prepared = true;
       return { ...challenge("batch-settlement", "150"), error: refusalError };
     }
-    await batch(payment, amount);
+    if (name !== "provenance") await batch(payment, amount);
     if (name === "materialize") prepared = true;
     const record = await reportRecord(args.from_time);
     let value;
@@ -404,7 +428,7 @@ export async function peers({
             }
           : {
               outcome: "success",
-              ...(readNextCursor && { next_cursor: readNextCursor }),
+              ...(readNextCursor && !args.cursor && { next_cursor: readNextCursor }),
               values: summary(record.providers.testril.rows).counterparties.map(
                 (r) => ({
                   day: args.from_time.slice(0, 10),
@@ -422,7 +446,7 @@ export async function peers({
           ? record.providers.testril.provenance
           : {
               outcome: "success",
-              ...(readNextCursor && { next_cursor: readNextCursor }),
+              ...(readNextCursor && !args.cursor && { next_cursor: readNextCursor }),
               values: record.providers.testril.rows.map(
                 ({ from, to, ...row }) => ({
                   ...row,

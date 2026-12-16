@@ -116,7 +116,7 @@ export async function execute(run, input, { providers, persist }) {
   if (
     !input ||
     Object.keys(input).some(
-      (k) => !["action", "page", "payment", "id"].includes(k),
+      (k) => !["action", "page", "payment", "id", "cursor"].includes(k),
     ) ||
     !actions.includes(input.action) ||
     (input.action === "transactions" && totals) ||
@@ -145,6 +145,14 @@ export async function execute(run, input, { providers, persist }) {
       input.page > maxPages)
   )
     throw failure("INVALID_REQUEST");
+  if (
+    input.cursor !== undefined &&
+    (input.action !== "read" ||
+      typeof input.cursor !== "string" ||
+      !input.cursor ||
+      input.cursor.length > 4096)
+  )
+    throw failure("INVALID_REQUEST");
   if (input.action === "job" && !run.job) throw failure("INVALID_REQUEST");
   if (input.action === "source-provenance" && !run.sourceBound)
     throw failure("INVALID_REQUEST");
@@ -152,6 +160,7 @@ export async function execute(run, input, { providers, persist }) {
     bound_function_id: run.bound,
     from_time: report.from_time,
     to_time: report.to_time,
+    ...(input.cursor !== undefined && { cursor: input.cursor }),
   };
   const saved = run.challenge;
   let paymentRecord, paidBy;
@@ -165,7 +174,11 @@ export async function execute(run, input, { providers, persist }) {
   const started = performance.now();
   if (input.payment) {
     if (!saved) rejectPayment(run, "PAYMENT_QUOTE_MISSING");
-    if (saved.action !== input.action || saved.page !== input.page)
+    if (
+      saved.action !== input.action ||
+      saved.page !== input.page ||
+      saved.cursor !== input.cursor
+    )
       rejectPayment(run, "PAYMENT_QUOTE_ACTION_OR_PAGE");
     if (Date.now() - saved.at > 90000)
       rejectPayment(run, "PAYMENT_QUOTE_EXPIRED");
@@ -230,6 +243,7 @@ export async function execute(run, input, { providers, persist }) {
     saved &&
     saved.action === input.action &&
     saved.page === input.page &&
+    saved.cursor === input.cursor &&
     Date.now() - saved.at < 90000
   ) {
     return { outcome: "payment_required", ...saved };
@@ -337,6 +351,7 @@ export async function execute(run, input, { providers, persist }) {
       run.challenge = {
         action: input.action,
         ...(input.page ? { page: input.page } : {}),
+        ...(input.cursor !== undefined && { cursor: input.cursor }),
         at: Date.now(),
         accepted,
         plan,
@@ -387,19 +402,26 @@ export async function execute(run, input, { providers, persist }) {
           }
           if (input.action === "read") {
             // A read answers one page and names the next with `next_cursor`.
-            // Pool Flows reports a whole day, so a page that is not the last
-            // one is never presented as the day: it stops the run instead.
+            // Return this page with its cursor; the runner asks for each next
+            // page (quoted and paid on its own) until the cursor is empty.
+            const nextCursor =
+              provider === "testril" &&
+              typeof value.next_cursor === "string" &&
+              value.next_cursor !== ""
+                ? value.next_cursor
+                : null;
             if (
               provider === "testril" &&
               value.next_cursor !== undefined &&
               value.next_cursor !== null &&
-              value.next_cursor !== ""
+              typeof value.next_cursor !== "string"
             )
-              throw new Error("Incomplete read page");
+              throw new Error("Invalid read cursor");
             value = {
               rows: totals
                 ? validateCounterparties(value.values, report)
                 : validateRows(value.values, report, provider),
+              ...(nextCursor && { next_cursor: nextCursor }),
             };
           }
           if (input.action === "materialize") {

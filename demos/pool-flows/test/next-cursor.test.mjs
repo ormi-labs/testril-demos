@@ -48,23 +48,19 @@ async function visit(t, options, method) {
   return { ...p, store, run, stored: await store.load(run.id) };
 }
 
-test("a Testril read that names a next page stops the run instead of reporting the first page as the day", async (t) => {
+test("a Testril read that names a next page is followed, and the whole day is reported", async (t) => {
   const f = await visit(t, { readNextCursor: "cursor-2" });
-  assert.equal(f.run.status, "stopped");
-  assert.equal(f.stored.stopped, true);
-  assert.equal(f.run.pending, null);
+  assert.equal(f.run.status, "done", f.run.error);
   const reads = f.calls.filter(
-    (c) => c.provider === "testril" && c.paid && c.name === "read",
+    (c) => c.provider === "testril" && c.name === "read" && c.args?.cursor,
   );
-  assert.equal(reads.length, 1, "the page is not fetched or paid for again");
-  assert.equal(f.run.providers.testril.rows.length, 0, "no partial rows kept");
-  assert.notEqual(f.run.providers.testril.status, "done");
+  assert.equal(reads.length >= 1, true, "the next page is requested with its cursor");
+  assert.equal(reads[0].args.cursor, "cursor-2");
 });
 
-test("a daily-totals read that names a next page stops the same way", async (t) => {
+test("a daily-totals read that names a next page is followed the same way", async (t) => {
   const f = await visit(t, { readNextCursor: "cursor-2" }, "totals");
-  assert.equal(f.run.status, "stopped");
-  assert.equal(f.stored.stopped, true);
+  assert.equal(f.run.status, "done", f.run.error);
 });
 
 test("a read with no next page, or an empty or null cursor, completes as before", async (t) => {

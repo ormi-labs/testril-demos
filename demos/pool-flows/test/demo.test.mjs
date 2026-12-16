@@ -97,10 +97,9 @@ test("real HTTP/MCP adapters complete approvals, pagination, provenance and reco
     compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
     true,
   );
+  // Production answers provenance for free; the peer does the same.
   assert.ok(
-    run.providers.testril.payments.some(
-      (p) => p.phase === "provenance" && p.amount === "17",
-    ),
+    !run.providers.testril.payments.some((p) => p.phase === "provenance"),
   );
   assert.ok(run.providers.testril.payments.every((p) => p.confirmed));
   assert.equal(
@@ -166,24 +165,22 @@ test("daily totals compare paginated summaries without buying either provider's 
     dependency: { wallet: run.scope.wallet, tokens: [run.scope.token] },
     by: "day",
   });
-  // The free day lookup reads the erc20.wallet_transfers binding first.
-  const reads = f.calls.filter(
+  // The free day lookup asks provenance on the erc20.wallet_transfers binding.
+  const lookups = f.calls.filter(
     (r) =>
-      r.name === "read" &&
-      r.args.bound_function_id === run.scope.bound_function_id,
+      r.name === "provenance" &&
+      r.args.bound_function_id ===
+        testril.sourceProvenance.bound_function_id &&
+      r.args.from_block === undefined,
   );
-  assert.ok(
-    reads.length > 0 &&
-      reads.every(
-        (r) => r.args.bound_function_id === run.scope.bound_function_id,
-      ),
-  );
+  assert.ok(lookups.length > 0);
   assert.equal(
     testril.provenance.sources[0].bound_function_id,
     testril.sourceProvenance.bound_function_id,
   );
+  // Production answers provenance for free; the peer does the same.
   assert.ok(
-    testril.payments.filter((p) => p.phase === "provenance").length === 2,
+    testril.payments.filter((p) => p.phase === "provenance").length === 0,
   );
   assert.doesNotMatch(JSON.stringify(run), /signature|channelConfig/);
   const durable = await f.store.load(run.id);
@@ -246,7 +243,7 @@ test("a daily provenance reference to another source stops before Nansen and ret
   const saved = await f.store.load(run.id);
   assert.equal(saved.stopped, true);
   assert.ok(
-    saved.operations.some((o) => o.action === "provenance" && o.confirmed),
+    saved.operations.some((o) => o.action === "read" && o.confirmed),
   );
 });
 
@@ -1137,12 +1134,10 @@ test("day lookup takes the block boundaries from Testril without paying", async 
     await resolveDay(
       report,
       answer({
-        challenge: {
-          x402Version: 2,
-          error: "payment_required",
-          lines: [
-            { label: "storage", from_block: 26373603, to_block: 26380784 },
-          ],
+        value: {
+          outcome: "success",
+          from_block: 26373603,
+          to_block: 26380784,
         },
       }),
     ),
@@ -1152,9 +1147,9 @@ test("day lookup takes the block boundaries from Testril without paying", async 
     calls.map((c) => [c.name, c.payment]),
     [
       ["bind", undefined],
-      ["read", undefined],
+      ["provenance", undefined],
       ["bind", undefined],
-      ["read", undefined],
+      ["provenance", undefined],
     ],
   );
   assert.equal(calls[0].args.function_slug, "erc20.wallet_transfers");
