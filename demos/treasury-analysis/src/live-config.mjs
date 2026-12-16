@@ -5,6 +5,18 @@ import { parseUsdc } from "../public/amounts.js";
 
 export { liveFixture };
 
+// No public RPC default: live mode needs an explicitly configured endpoint.
+function requiredRpcUrl(value) {
+  const url = value?.trim();
+  if (!url)
+    throw demoFailure(
+      "LIVE_CONFIGURATION_INVALID",
+      "Set BASE_SEPOLIA_RPC_URL to the configured Base Sepolia RPC endpoint. There is no public default.",
+      {},
+    );
+  return url;
+}
+
 export function liveConfig(env = process.env) {
   for (const name of ["TESTRIL_CHARGE_CAP_USDC", "TESTRIL_ESCROW_CAP_USDC"])
     if (BigInt(configuredAmount(env[name] ?? "0")) > 100000n)
@@ -48,7 +60,7 @@ export function liveConfig(env = process.env) {
     })),
     accounts,
     payer,
-    rpcUrl: env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org",
+    rpcUrl: requiredRpcUrl(env.BASE_SEPOLIA_RPC_URL),
     mcpUrl: env.TESTRIL_MCP_URL ?? "https://dev.testril.ai/mcp",
     chargeCapRaw: configuredAmount(env.TESTRIL_CHARGE_CAP_USDC ?? "0"),
     depositCapRaw: configuredAmount(env.TESTRIL_ESCROW_CAP_USDC ?? "0"),

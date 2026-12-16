@@ -1349,3 +1349,13 @@ for (const [label, alter] of [
         describeFailure(error)?.code === "PAYMENT_RECONCILIATION_REQUIRED",
     );
   });
+
+test("live mode requires an explicit Base Sepolia RPC endpoint and has no public default", () => {
+  const { env, config } = testConfig();
+  assert.equal(config.rpcUrl, "http://127.0.0.1:1");
+  for (const value of [undefined, "", "   "])
+    assert.throws(
+      () => liveConfig({ ...env, BASE_SEPOLIA_RPC_URL: value }),
+      /Set BASE_SEPOLIA_RPC_URL/,
+    );
+});

@@ -78,11 +78,12 @@ const balanceAbi = [
     outputs: [{ type: "uint256" }],
   },
 ];
+if (!process.env.PAID_SMOKE_BASE_RPC_URL?.trim())
+  throw new Error(
+    "Set PAID_SMOKE_BASE_RPC_URL to the configured Base RPC endpoint. There is no public default.",
+  );
 const rpc = createPublicClient({
-  transport: http(
-    process.env.PAID_SMOKE_BASE_RPC_URL ?? "https://mainnet.base.org",
-    { retryCount: 0 },
-  ),
+  transport: http(process.env.PAID_SMOKE_BASE_RPC_URL, { retryCount: 0 }),
 });
 const directory = await mkdtemp(join(tmpdir(), "pool-flows-live-"));
 let app;

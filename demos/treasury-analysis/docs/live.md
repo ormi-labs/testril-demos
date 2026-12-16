@@ -38,9 +38,9 @@ With valid local keys and nonzero caps, the app opens **Live** automatically.
 The Send form does not ask you to refresh, and Send stays available. Select
 **Refresh**, beside Reset demo, for a new snapshot. That action prepares and reads one
 block for each balance, using Testril’s reported chain head. Balance reads and
-transfer-edge reads come exclusively from Testril. The local signer uses
-`https://sepolia.base.org` (or `BASE_SEPOLIA_RPC_URL`) to prepare, submit, and confirm
-wallet transactions.
+transfer-edge reads come exclusively from Testril. The local signer uses the
+`BASE_SEPOLIA_RPC_URL` endpoint to prepare, submit, and confirm wallet
+transactions. It is required for live mode and has no public default.
 Balance scope uses Testril 0.13's `reads: { tokens: [...], owners: [...] }` parameters.
 On the first refresh after opening an engine, the demo rebinds its four Functions
 before reading. Saved binding IDs may no longer exist after a service upgrade;

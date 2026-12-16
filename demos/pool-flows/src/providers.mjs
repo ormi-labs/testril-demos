@@ -87,12 +87,20 @@ export function nansenRows(text, report) {
 export function createProviders({
   testrilUrl = "https://api.testril.si/mcp",
   nansenUrl = "https://api.nansen.ai",
-  ethereumRpcUrl = "https://rpc.mevblocker.io",
+  ethereumRpcUrl,
   fetcher = fetch,
 } = {}) {
   return {
-    resolveScope: (report) =>
-      resolveDay(report, { url: ethereumRpcUrl, fetcher }),
+    resolveScope: (report) => {
+      // No public RPC default: the operator must configure the Ethereum endpoint.
+      if (!ethereumRpcUrl?.trim()) {
+        console.error(
+          "ETHEREUM_RPC_URL is not configured. Set it to the configured Ethereum RPC endpoint (for example SolidRPC); there is no public default.",
+        );
+        throw failure("SCOPE_UNAVAILABLE");
+      }
+      return resolveDay(report, { url: ethereumRpcUrl, fetcher });
+    },
     async testril(name, args, payment) {
       const client = new Client({ name: "wallet-statement", version: "0.1.0" });
       try {
