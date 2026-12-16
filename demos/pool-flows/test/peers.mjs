@@ -428,7 +428,8 @@ export async function peers({
             }
           : {
               outcome: "success",
-              ...(readNextCursor && !args.cursor && { next_cursor: readNextCursor }),
+              ...(readNextCursor &&
+                !args.cursor && { next_cursor: readNextCursor }),
               values: summary(record.providers.testril.rows).counterparties.map(
                 (r) => ({
                   day: args.from_time.slice(0, 10),
@@ -446,7 +447,8 @@ export async function peers({
           ? record.providers.testril.provenance
           : {
               outcome: "success",
-              ...(readNextCursor && !args.cursor && { next_cursor: readNextCursor }),
+              ...(readNextCursor &&
+                !args.cursor && { next_cursor: readNextCursor }),
               values: record.providers.testril.rows.map(
                 ({ from, to, ...row }) => ({
                   ...row,

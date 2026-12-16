@@ -169,8 +169,7 @@ test("daily totals compare paginated summaries without buying either provider's 
   const lookups = f.calls.filter(
     (r) =>
       r.name === "provenance" &&
-      r.args.bound_function_id ===
-        testril.sourceProvenance.bound_function_id &&
+      r.args.bound_function_id === testril.sourceProvenance.bound_function_id &&
       r.args.from_block === undefined,
   );
   assert.ok(lookups.length > 0);
@@ -242,9 +241,7 @@ test("a daily provenance reference to another source stops before Nansen and ret
   assert.equal(f.calls.filter((r) => r.provider === "nansen").length, 0);
   const saved = await f.store.load(run.id);
   assert.equal(saved.stopped, true);
-  assert.ok(
-    saved.operations.some((o) => o.action === "read" && o.confirmed),
-  );
+  assert.ok(saved.operations.some((o) => o.action === "read" && o.confirmed));
 });
 
 test("PR 386 directions preserve event identity and self-transfers count once without moving amounts", () => {

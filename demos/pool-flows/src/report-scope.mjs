@@ -33,8 +33,7 @@ export async function resolveDay(report, testril) {
     if (!resolved?.challenge) {
       if (
         (value?.outcome === "success" ||
-          (value?.outcome === "error" &&
-            value.kind === "range_unavailable")) &&
+          (value?.outcome === "error" && value.kind === "range_unavailable")) &&
         validBlock(value.from_block) &&
         validBlock(value.to_block)
       )

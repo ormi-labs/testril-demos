@@ -54,7 +54,11 @@ test("a Testril read that names a next page is followed, and the whole day is re
   const reads = f.calls.filter(
     (c) => c.provider === "testril" && c.name === "read" && c.args?.cursor,
   );
-  assert.equal(reads.length >= 1, true, "the next page is requested with its cursor");
+  assert.equal(
+    reads.length >= 1,
+    true,
+    "the next page is requested with its cursor",
+  );
   assert.equal(reads[0].args.cursor, "cursor-2");
 });
 
