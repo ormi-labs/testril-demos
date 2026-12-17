@@ -86,8 +86,10 @@ p {
 }
 .chart-title {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: 20px;
+  line-height: 1.2;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .chart-legend {
   display: flex;
@@ -142,28 +144,31 @@ p {
   font-weight: 600;
   line-height: 1.2;
 }
-.overall h3 {
-  font-size: 13px;
-}
 .event-total {
   margin: 1px 0 0;
   color: var(--muted);
   font-size: 12px;
 }
+.plot {
+  position: relative;
+  width: 100%;
+  max-width: 230px;
+  margin: 4px auto 0;
+}
+/* One fixed height keeps every baseline level whatever the plot width. */
 .chart svg {
   display: block;
   width: 100%;
-  max-width: 230px;
-  height: auto;
-  margin: 4px auto 0;
+  height: 132px;
 }
-.overall svg {
-  margin-top: 21px;
-}
-.chart text {
-  font-size: 15px;
+.bar-label {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 1;
   font-weight: 600;
-  fill: var(--ink);
+  white-space: nowrap;
+  color: var(--ink);
 }
 .chart .curator {
   fill: var(--curator);
@@ -182,7 +187,7 @@ p {
   margin-top: 6px;
 }
 .costs {
-  margin: 18px 0 10px;
+  margin: 18px 0 28px;
   font-size: 13px;
 }
 .costs h2 {
@@ -271,7 +276,7 @@ a {
     border-top: 1px solid var(--line);
     padding: 12px 0 0;
   }
-  .overall svg {
+  .overall .plot {
     max-width: 300px !important;
   }
 }
@@ -301,24 +306,28 @@ a {
   .comparison {
     padding: 8px 8px 10px;
   }
-  .events,
-  .event h3 {
-    font-size: 12px;
+  .events {
+    gap: 4px;
   }
+  .event h3,
   .overall h3 {
     font-size: 12px;
+  }
+  .event h3 {
+    min-height: 2.4em;
   }
   .event-total {
     font-size: 11px;
   }
-  .overall svg {
-    margin-top: 18px;
-  }
-  .chart text {
+  .chart-title {
     font-size: 17px;
+  }
+  .bar-label {
+    font-size: 13px;
   }
   .costs {
     margin-top: 12px;
+    margin-bottom: 22px;
     font-size: 12px;
   }
   .costs th:first-child {

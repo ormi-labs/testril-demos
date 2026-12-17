@@ -25,12 +25,14 @@ function svg(name, attributes, text) {
 function columns(label, rows, { width = 160, bar = 50, gap = 12, size } = {}) {
   const chart = svg("svg", {
     viewBox: `0 0 ${width} 112`,
+    preserveAspectRatio: "none",
     role: "img",
     "aria-label": `${label}. ${rows
       .map(({ name, value }) => `${name} ${value}`)
       .join(". ")}.`,
   });
-  if (size) chart.style.maxWidth = `${size}px`;
+  const plot = element("div", "plot");
+  if (size) plot.style.maxWidth = `${size}px`;
   const top = 20;
   const base = 106;
   const left = (width - 2 * bar - gap) / 2;
@@ -39,12 +41,12 @@ function columns(label, rows, { width = 160, bar = 50, gap = 12, size } = {}) {
     const height = (base - top) * share;
     chart.append(
       svg("rect", { x, y: base - height, width: bar, height, class: kind }),
-      svg(
-        "text",
-        { x: x + bar / 2, y: base - height - 6, "text-anchor": "middle" },
-        value,
-      ),
     );
+    // HTML labels keep one font size whatever the SVG's rendered scale.
+    const label = element("span", "bar-label", value);
+    label.style.left = `${(100 * (x + bar / 2)) / width}%`;
+    label.style.bottom = `${(100 * (height + 6)) / 112}%`;
+    plot.append(label);
   }
   chart.append(
     svg("path", {
@@ -52,7 +54,8 @@ function columns(label, rows, { width = 160, bar = 50, gap = 12, size } = {}) {
       class: "axis",
     }),
   );
-  return chart;
+  plot.prepend(chart);
+  return plot;
 }
 
 function predictedColumns(label, counts, options = {}) {
@@ -92,9 +95,10 @@ function renderRecording(recording) {
   const metrics = signals.map((signal) => recording.metrics[signal]);
   const overall = element("section", "overall");
   overall.append(
-    element("h3", "", "Overall: freezes predicted"),
+    element("h3", "", "Overall"),
+    element("p", "event-total", `${summary[signals[0]].freezes} freezes`),
     predictedColumns(
-      "Overall freezes predicted",
+      "Overall",
       Object.fromEntries(
         signals.map((signal) => [
           signal,

@@ -79,8 +79,19 @@ test("the study shows its intro, recorded results, and cost comparison", async (
     "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage.",
   );
   await expect(page.locator("#hypothesis")).toHaveText(
-    "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage. We used Testril to test this hypothesis. It was quick, and it was cheap.",
+    "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage.",
   );
+  await expect(page.locator("#hypothesis-method")).toHaveText(
+    "We used Testril to test this hypothesis. It was quick, and it was cheap.",
+  );
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector("#hypothesis-method").getBoundingClientRect()
+          .top >=
+        document.querySelector("#hypothesis").getBoundingClientRect().bottom,
+    ),
+  ).toBe(true);
   await expect(page.getByText("hypothesis was wrong")).toHaveCount(0);
   const verdict = page.locator(".verdict p em");
   await expect(verdict).toHaveText(
@@ -111,21 +122,71 @@ test("the study shows its intro, recorded results, and cost comparison", async (
       name: `${label}. Curators ${curator}. Utilization ≥ 95% ${alarm}.`,
     });
     await expect(chart).toBeVisible();
-    await expect(chart.locator("text")).toHaveText([curator, alarm]);
+    await expect(chart.locator("xpath=..").locator(".bar-label")).toHaveText([
+      curator,
+      alarm,
+    ]);
   }
   const overall = page.getByRole("img", {
-    name: "Overall freezes predicted. Curators 9/45 (20%). Utilization ≥ 95% 17/45 (38%).",
+    name: "Overall. Curators 9/45 (20%). Utilization ≥ 95% 17/45 (38%).",
   });
   await expect(overall).toBeVisible();
-  await expect(overall.locator("text")).toHaveText([
+  await expect(overall.locator("xpath=..").locator(".bar-label")).toHaveText([
     "9/45 (20%)",
     "17/45 (38%)",
   ]);
   await expect(page.locator(".chart svg")).toHaveCount(4);
   await expect(page.locator("#chart-title")).toHaveText("Freezes predicted");
-  await expect(page.locator(".overall h3")).toHaveText(
-    "Overall: freezes predicted",
+  await expect(page.locator(".overall h3")).toHaveText("Overall");
+  await expect(page.locator(".overall .event-total")).toHaveText("45 freezes");
+  // The card title is bigger than the subplot titles.
+  const fontSize = (selector) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  expect(await fontSize("#chart-title")).toBeGreaterThan(
+    await fontSize(".event h3"),
   );
+  // Subplot titles, subtitles, baselines and label sizes line up.
+  const layout = await page.evaluate(() => {
+    const box = (node) => node.getBoundingClientRect();
+    const style = (node) => getComputedStyle(node);
+    const heads = [...document.querySelectorAll(".event h3, .overall h3")];
+    return {
+      headTops: heads.map((node) => Math.round(box(node).top)),
+      headStyles: heads.map(
+        (node) => `${style(node).fontSize}/${style(node).fontWeight}`,
+      ),
+      subtitleTops: [...document.querySelectorAll(".event-total")].map((node) =>
+        Math.round(box(node).top),
+      ),
+      baselines: [...document.querySelectorAll(".chart .axis")].map((node) =>
+        Math.round(box(node).top),
+      ),
+      labelSizes: [
+        ...new Set(
+          [...document.querySelectorAll(".bar-label")].map(
+            (node) => style(node).fontSize,
+          ),
+        ),
+      ],
+      costsGap:
+        box(document.querySelector("#background")).top -
+        box(document.querySelector(".costs")).bottom,
+    };
+  });
+  expect(layout.labelSizes).toHaveLength(1);
+  expect(layout.costsGap).toBeGreaterThanOrEqual(20);
+  if (testInfo.project.name === "desktop") {
+    expect(new Set(layout.headTops).size).toBe(1);
+    expect(new Set(layout.headStyles).size).toBe(1);
+    expect(new Set(layout.subtitleTops).size).toBe(1);
+    expect(new Set(layout.baselines).size).toBe(1);
+  } else {
+    expect(new Set(layout.baselines.slice(0, 3)).size).toBe(1);
+    expect(new Set(layout.subtitleTops.slice(0, 3)).size).toBe(1);
+  }
   await expect(page.getByText(/freezes caught/i)).toHaveCount(0);
   await expect(page.locator(".chart-legend .legend")).toHaveText([
     "Curators",
