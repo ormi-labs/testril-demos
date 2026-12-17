@@ -32,6 +32,11 @@ async function body(request) {
 export const failureStatus = (code) =>
   ({
     INVALID_REQUEST: 400,
+    PAYMENT_QUOTE_MISSING: 400,
+    PAYMENT_QUOTE_ACTION_OR_PAGE: 400,
+    PAYMENT_QUOTE_EXPIRED: 400,
+    PAYMENT_QUOTE_DETAILS: 400,
+    PAYMENT_SIGNER: 400,
     RUN_STOPPED: 409,
     LIMIT_EXCEEDED: 409,
     PAYMENT_UNCERTAIN: 409,
