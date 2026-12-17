@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createPublicClient } from "viem";
-import { solidRpcTransport } from "../../treasury-analysis/src/solidrpc.mjs";
+import { solidRpcTransport } from "../src/solidrpc.mjs";
 import { privateKeyToAccount } from "viem/accounts";
 import { createApp, fileStore } from "../src/server.mjs";
 import { createProviders } from "../src/providers.mjs";

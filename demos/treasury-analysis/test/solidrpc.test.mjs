@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { solidRpcTransport } from "../src/solidrpc.mjs";
 import { peers, env } from "./solidrpc-mock.mjs";
 
 const wallet = "0x" + "22".repeat(20);
 
-function client(peer, settings = env(), chainId = 84532) {
+function client(peer, settings = env(), chainId = 84532, options = {}) {
   const warnings = [];
   const transport = solidRpcTransport(settings, chainId, {
     fetchFn: peer.fetchFn,
     warn: (message) => warnings.push(JSON.parse(message)),
+    ...options,
   })({});
   return { transport, warnings };
 }
@@ -179,3 +181,108 @@ test("SolidRPC configuration is required, and public endpoints are refused", () 
     /must be the SolidRPC origin/,
   );
 });
+
+async function localPeer(t, handle) {
+  const server = createServer(handle);
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+for (const stage of ["capabilities", "quote", "paid POST", "receipt", "proxy"])
+  test(
+    `a stalled ${stage} hits the request deadline`,
+    { timeout: 5000 },
+    async (t) => {
+      const method =
+        stage === "quote" ? "eth_sendRawTransaction" : "eth_chainId";
+      const signatures = [];
+      const receipts = [];
+      let stalled = 0;
+      const peer = peers();
+      const origin = await localPeer(t, async (request, response) => {
+        const path = request.url;
+        if (path === "/proxy") {
+          if (stage === "proxy") {
+            stalled++;
+            return;
+          }
+          response.end(JSON.stringify({ result: "0x14a34" }));
+          return;
+        }
+        if (path.endsWith("/capabilities")) {
+          if (stage === "capabilities") {
+            stalled++;
+            return;
+          }
+          if (stage === "proxy") {
+            response.writeHead(503).end();
+            return;
+          }
+        }
+        const header = request.headers["payment-signature"];
+        if (path.endsWith("/receipts/mock")) {
+          receipts.push(header);
+          stalled++;
+          return;
+        }
+        if (header) {
+          signatures.push(header);
+          if (stage === "paid POST") {
+            // Flush headers and part of a body, then leave the connection open.
+            response.writeHead(200, { "content-type": "application/json" });
+            response.write("{");
+            stalled++;
+            return;
+          }
+          response.writeHead(202).end(
+            JSON.stringify({
+              status: "COMPLETED",
+              charged: true,
+              receiptId: "mock",
+              receiptUrl: `${origin}/x402/batch/receipts/mock`,
+            }),
+          );
+          return;
+        }
+        if (stage === "quote" && request.method === "POST") {
+          stalled++;
+          return;
+        }
+        const reply = await peer.fetchFn(origin + path);
+        response.writeHead(reply.status).end(await reply.text());
+      });
+      const { transport, warnings } = client(
+        { fetchFn: fetch },
+        env({
+          SOLIDRPC_ORIGIN: origin,
+          RPC_PROXY_BASE_SEPOLIA_URL: `${origin}/proxy`,
+        }),
+        84532,
+        { timeoutMs: 250 },
+      );
+      const params = stage === "quote" ? ["0x02f8"] : undefined;
+      const result = transport.request({ method, params });
+      if (stage === "proxy") {
+        await assert.rejects(
+          result,
+          (error) => error.cause?.name === "TimeoutError",
+        );
+      } else {
+        assert.equal(await result, "0x14a34");
+      }
+      assert.equal(stalled, stage === "receipt" ? 2 : 1);
+      assert.equal(warnings.length, 1);
+      assert.equal(warnings[0].warning, "SolidRPC fell back to rpc");
+      assert.equal(warnings[0].method, method);
+      assert.equal(
+        signatures.length,
+        stage === "receipt" || stage === "paid POST" ? 1 : 0,
+      );
+      if (stage === "receipt")
+        assert.deepEqual(receipts, [signatures[0], signatures[0]]);
+    },
+  );

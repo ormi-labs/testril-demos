@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createPublicClient } from "viem";
-import { solidRpcTransport } from "../../treasury-analysis/src/solidrpc.mjs";
+import { solidRpcTransport } from "../src/solidrpc.mjs";
 import { privateKeyToAccount } from "viem/accounts";
 import { scope, token } from "../public/model.js";
 import { selectOffer, paymentPlan, signPayment } from "../public/payments.js";

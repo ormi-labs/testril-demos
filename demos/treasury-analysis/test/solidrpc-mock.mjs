@@ -242,8 +242,7 @@ export function solidRpcGateway(localRpcUrl, { failSolidRpc = false } = {}) {
     const u = new URL(String(input instanceof Request ? input.url : input));
     const headers = new Headers(init.headers);
     if (u.hostname === "rpc.solidrpc.io") {
-      if (u.pathname === "/x402/batch/capabilities")
-        return Response.json(capabilities);
+      if (u.pathname === "/x402/batch/capabilities") return Response.json(caps);
       const paid = headers.has("payment-signature");
       if (failSolidRpc && paid) {
         log.paid.push("503");

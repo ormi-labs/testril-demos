@@ -3,19 +3,14 @@
 // (crates/adapters/alloy-adapter/src/solidrpc.rs, PR #457): every request goes to
 // SolidRPC's paid lane first; the proxy answers only after SolidRPC failed, and
 // every fallback writes one warning. Callers see one ordinary RPC transport.
-import {
-  createPublicClient,
-  custom,
-  hashTypedData,
-  sha256,
-  stringToHex,
-} from "viem";
+import { custom, hashTypedData, sha256, stringToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 const NETWORK = "eip155:8453";
 const PAID_PATH = "/x402/batch";
 const SETTLEMENT = "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003";
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const REQUEST_TIMEOUT_MS = 30_000;
 const CAPABILITIES_TTL_MS = 60_000;
 const PUBLIC_RPC_HOSTS = new Set([
   "sepolia.base.org",
@@ -31,13 +26,6 @@ const isPublicNode = (host) =>
   host === "publicnode.com" ||
   host.endsWith(".publicnode.com");
 const READ_LIMIT = 4 * 1024 * 1024;
-
-export const SOLIDRPC_SETTINGS = [
-  "SOLIDRPC_PAYER_PRIVATE_KEY",
-  "SOLIDRPC_CHANNEL_ID",
-  "SOLIDRPC_CHANNEL_SALT",
-  "SOLIDRPC_SPEND_CAP_ATOMS",
-];
 
 const CHAINS = {
   1: "ETHEREUM",
@@ -503,22 +491,25 @@ function createPayer(config, fetchFn) {
     spent: 0n,
   };
   const url = (route) => `${config.origin}${PAID_PATH}/${route}`;
-  const send = (input, init) => fetchFn(input, { redirect: "error", ...init });
 
-  async function capabilities() {
+  async function capabilities(send) {
     if (state.caps && Date.now() - state.capsAt < CAPABILITIES_TTL_MS)
       return state.caps;
-    let response;
+    let response, caps;
     try {
-      response = await send(url("capabilities"), { method: "GET" });
-    } catch {
+      ({ response, body: caps } = await send(
+        url("capabilities"),
+        { method: "GET" },
+        (response) => response.ok,
+      ));
+    } catch (error) {
+      if (error instanceof SolidRpcFailure) throw error;
       throw outage("could not contact SolidRPC for capabilities");
     }
     if (!response.ok)
       throw response.status >= 500 || response.status === 429
         ? outage("SolidRPC capabilities unavailable")
         : refused("SolidRPC refused capabilities");
-    const caps = await readJson(response);
     const channel =
       caps &&
       channelFrom(
@@ -542,14 +533,14 @@ function createPayer(config, fetchFn) {
     return caps;
   }
 
-  async function quote(call) {
-    let response;
+  async function quote(send, call) {
+    let response, body;
     try {
-      response = await post(call);
-    } catch {
+      ({ response, body } = await post(send, call));
+    } catch (error) {
+      if (error instanceof SolidRpcFailure) throw error;
       throw outage("could not contact SolidRPC for an RPC quote");
     }
-    const body = await readJson(response);
     if (response.status !== 402) {
       if (response.status >= 500 || response.status === 429)
         throw outage("SolidRPC did not provide a payable RPC quote");
@@ -567,10 +558,14 @@ function createPayer(config, fetchFn) {
     return offer;
   }
 
-  function post(call, header) {
+  function post(send, call, header) {
     const headers = { "content-type": "application/json" };
     if (header) headers["payment-signature"] = header;
-    return send(call.url, { method: "POST", headers, body: call.body });
+    return send(
+      call.url,
+      { method: "POST", headers, body: call.body },
+      header ? undefined : (response) => response.status === 402,
+    );
   }
 
   async function payment(call, offer, id, expires) {
@@ -618,7 +613,7 @@ function createPayer(config, fetchFn) {
     );
   }
 
-  async function pay(call, caps, offer) {
+  async function pay(send, call, caps, offer) {
     const now = Date.now();
     const lifetime =
       Math.min(caps.parallelPayments.authorizationLifetimeMs, 180_000) - 5_000;
@@ -629,6 +624,7 @@ function createPayer(config, fetchFn) {
       throw fallback("spend cap exhausted");
     state.reserved += price;
     let charged = false;
+    let timedOut = false;
     try {
       const id = crypto.randomUUID();
       const header = await payment(call, offer, id, expires);
@@ -637,16 +633,26 @@ function createPayer(config, fetchFn) {
       let failure = refused("paid result unresolved");
       for (let attempt = 0; attempt < 3; attempt++) {
         if (!receipt && Date.now() >= expires) break;
-        let response;
+        let response, body;
         try {
-          response = receipt
+          ({ response, body } = receipt
             ? await send(receipt, {
                 method: "GET",
                 headers: { "payment-signature": header },
               })
-            : await post(call, header);
-        } catch {
-          failure = outage("SolidRPC transport failed");
+            : await post(send, call, header));
+        } catch (error) {
+          if (error.name === "TimeoutError") {
+            timedOut = true;
+            failure = outage("SolidRPC request timed out");
+            // A timed-out POST may have settled. Only retry a known receipt.
+            if (!receipt) break;
+          } else {
+            failure =
+              error instanceof SolidRpcFailure
+                ? error
+                : outage("SolidRPC transport failed");
+          }
           ambiguous = true;
           continue;
         }
@@ -656,7 +662,6 @@ function createPayer(config, fetchFn) {
             ? outage("SolidRPC did not deliver the paid result")
             : refused("SolidRPC did not deliver the paid result");
         if (status >= 500 || status === 202) ambiguous = true;
-        const body = await readJson(response);
         if (body === undefined) {
           if (status === 200) failure = outage("invalid SolidRPC response");
           ambiguous = true;
@@ -721,15 +726,34 @@ function createPayer(config, fetchFn) {
       throw failure;
     } finally {
       state.reserved -= price;
-      if (charged) state.spent += price;
+      // Keep unresolved timeouts within the payer's spend cap.
+      if (charged || timedOut) state.spent += price;
     }
   }
 
   return {
     state,
-    async request(chainId, method, params) {
+    async request(chainId, method, params, timeoutMs) {
       if (state.halted) throw refused(state.halted);
-      const caps = await capabilities();
+      async function send(input, init, shouldRead = () => true) {
+        const signal = AbortSignal.timeout(timeoutMs);
+        try {
+          const response = await fetchFn(input, {
+            redirect: "error",
+            ...init,
+            signal,
+          });
+          if (!shouldRead(response)) {
+            void response.body?.cancel().catch(() => {});
+            return { response };
+          }
+          return { response, body: await readJson(response) };
+        } catch (error) {
+          signal.throwIfAborted();
+          throw error;
+        }
+      }
+      const caps = await capabilities(send);
       const frame = frameFor(method, params, caps);
       admit(caps, chainId, frame);
       const endpoint = url(`evm/${chainId}`);
@@ -740,9 +764,10 @@ function createPayer(config, fetchFn) {
         hash: digest({ chainId, body: frame }),
       };
       let offer =
-        selfPrice(caps, chainId, method, frame.params) ?? (await quote(call));
+        selfPrice(caps, chainId, method, frame.params) ??
+        (await quote(send, call));
       for (const corrected of [false, true]) {
-        const result = await pay(call, caps, offer);
+        const result = await pay(send, call, caps, offer);
         if (!result.correction) return result;
         if (corrected) throw refused("second price correction");
         offer = quoted(
@@ -761,9 +786,10 @@ function createPayer(config, fetchFn) {
   };
 }
 
-async function proxyRequest(config, fetchFn, method, params) {
+async function proxyRequest(config, fetchFn, method, params, timeoutMs) {
   const response = await fetchFn(config.proxy, {
     method: "POST",
+    signal: AbortSignal.timeout(timeoutMs),
     redirect: "error",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -792,7 +818,7 @@ async function proxyRequest(config, fetchFn, method, params) {
 export function solidRpcTransport(
   env,
   chainId,
-  { fetchFn = fetch, warn = console.warn } = {},
+  { fetchFn = fetch, warn = console.warn, timeoutMs = REQUEST_TIMEOUT_MS } = {},
 ) {
   const config = solidRpcConfig(env, chainId);
   const payer = payerFor(config, fetchFn);
@@ -801,7 +827,12 @@ export function solidRpcTransport(
       async request({ method, params }) {
         let failure;
         try {
-          const answer = await payer.request(chainId, method, params);
+          const answer = await payer.request(
+            chainId,
+            method,
+            params,
+            timeoutMs,
+          );
           if (answer.error) {
             // A completed chain error (revert, nonce too low) is the node's answer.
             const error = new Error(answer.error.message);
@@ -827,16 +858,9 @@ export function solidRpcTransport(
             reason: failure.message,
           }),
         );
-        return proxyRequest(config, fetchFn, method, params);
+        return proxyRequest(config, fetchFn, method, params, timeoutMs);
       },
     },
     { retryCount: 0 },
   );
-}
-
-export function solidRpcClient(env, chainId, chain, options = {}) {
-  return createPublicClient({
-    chain,
-    transport: solidRpcTransport(env, chainId, options),
-  });
 }

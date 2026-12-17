@@ -42,7 +42,11 @@ transfer-edge reads come exclusively from Testril. The local signer uses the
 SolidRPC x402 paid lane to prepare, submit, and confirm wallet transactions,
 and uses the Ormi RPC proxy only when a SolidRPC call fails, logging a warning
 for each fallback. The SolidRPC payer settings and the proxy URL are required
-for live mode and have no public default.
+for live mode and have no public default. Each SolidRPC and proxy HTTP
+request has a 30-second deadline covering the response body. A SolidRPC timeout
+triggers the same warning and fallback. After a signed POST times out, the
+transport falls back without submitting another payment. Receipt retries reuse
+the original signature.
 Balance scope uses Testril 0.13's `reads: { tokens: [...], owners: [...] }` parameters.
 On the first refresh after opening an engine, the demo rebinds its four Functions
 before reading. Saved binding IDs may no longer exist after a service upgrade;
