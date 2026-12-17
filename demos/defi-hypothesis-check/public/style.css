@@ -63,8 +63,12 @@ p {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-#hypothesis {
+#hypothesis,
+#hypothesis-method {
   max-width: 80ch;
+}
+#hypothesis-method {
+  margin-top: 12px;
 }
 .verdict {
   margin: 16px 0 8px;
@@ -257,13 +261,22 @@ details li {
 }
 footer.wrap {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 16px;
-  padding-top: 7px;
-  padding-bottom: 11px;
+  min-height: 72px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 12px;
+}
+footer.wrap div {
+  display: flex;
+  gap: 24px;
 }
 a {
   color: var(--accent);
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 820px) {
@@ -342,6 +355,10 @@ a {
     overflow-wrap: anywhere;
   }
   footer.wrap {
-    padding-bottom: 6px;
+    min-height: 96px;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 16px;
+    padding-bottom: 16px;
   }
 }

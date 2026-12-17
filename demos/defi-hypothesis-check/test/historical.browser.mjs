@@ -12,8 +12,8 @@ const expectedRows = [
     "Dynamic pricing estimate; live recording pending",
   ],
   [
-    "Subgraph (The Graph)",
-    "$25-75/mo (Ormi Subgraphs)",
+    "Ormi Subgraphs",
+    "$25-75/mo",
     "Minutes",
     "Tracks Public Allocator only — curator moves missing, can't run this test",
   ],
@@ -207,10 +207,7 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   ).toBe(false);
   await expect(page.getByText("Quiet alerts per market-month")).toHaveCount(0);
   await expect(
-    page.getByText(
-      "Historical backtest from public-RPC data (14 Dec 2026); live Testril recording pending.",
-      { exact: true },
-    ),
+    page.getByText("Historical backtest.", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Curators predicted 20.0% of freezes"),

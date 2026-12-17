@@ -8,8 +8,8 @@ export const costs = [
     "Dynamic pricing estimate; live recording pending",
   ],
   [
-    "Subgraph (The Graph)",
-    "$25-75/mo (Ormi Subgraphs)",
+    "Ormi Subgraphs",
+    "$25-75/mo",
     "Minutes",
     "Tracks Public Allocator only — curator moves missing, can't run this test",
   ],
