@@ -10,7 +10,7 @@ import {
   usdc,
 } from "../src/report.mjs";
 
-test("the committed counts reproduce Stage 0b's reported comparison", () => {
+test("the committed counts reproduce the historical backtest's reported comparison", () => {
   // Published values from /workspace/squeeze-backtest/stage0b/REPORT.md,
   // Registered comparison and Coverage and target counts.
   const expected = [
@@ -143,7 +143,7 @@ test("late first state leaves eligible hours missing and cannot re-arm the naive
   assert.equal(preCreation.summary["naive-0.95"].episodes, 1);
 });
 
-test("per-window counts match Stage 0b and add up to the totals", () => {
+test("per-window counts match the historical backtest and add up to the totals", () => {
   // Published values from stage0b/results/signal_metrics_by_window.csv (72 h).
   const expected = {
     C2: [2, 0, 0, 36, 0, 25, 2],

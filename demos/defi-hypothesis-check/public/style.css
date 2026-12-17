@@ -72,6 +72,11 @@ p {
 .verdict p {
   margin-top: 3px;
 }
+#hypothesis em,
+.verdict em {
+  font-style: italic;
+  font-weight: 400;
+}
 .comparison {
   margin: 0;
   padding: 10px 14px 14px;
@@ -79,18 +84,18 @@ p {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.comparison figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 19px;
-  margin: 0 0 10px;
-  font-size: 12px;
-}
 .chart-title {
-  margin-right: auto;
+  margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 19px;
+  margin: 10px 0 0;
+  font-size: 12px;
 }
 .legend {
   display: inline-flex;
@@ -121,24 +126,23 @@ p {
 }
 .overall {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  align-content: start;
   border-left: 1px solid var(--line);
   padding-left: 16px;
 }
 .event,
-.metric {
+.overall {
   min-width: 0;
   text-align: center;
 }
 .event h3,
-.metric h3 {
+.overall h3 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
 }
-.metric h3 {
+.overall h3 {
   font-size: 13px;
 }
 .event-total {
@@ -153,7 +157,7 @@ p {
   height: auto;
   margin: 4px auto 0;
 }
-.metric svg {
+.overall svg {
   margin-top: 21px;
 }
 .chart text {
@@ -267,6 +271,9 @@ a {
     border-top: 1px solid var(--line);
     padding: 12px 0 0;
   }
+  .overall svg {
+    max-width: 300px !important;
+  }
 }
 
 @media (max-width: 560px) {
@@ -295,19 +302,16 @@ a {
     padding: 8px 8px 10px;
   }
   .events,
-  .overall {
-    gap: 4px;
-  }
   .event h3 {
     font-size: 12px;
   }
-  .metric h3 {
+  .overall h3 {
     font-size: 12px;
   }
   .event-total {
     font-size: 11px;
   }
-  .metric svg {
+  .overall svg {
     margin-top: 18px;
   }
   .chart text {

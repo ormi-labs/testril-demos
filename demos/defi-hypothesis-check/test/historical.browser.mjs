@@ -13,7 +13,7 @@ const expectedRows = [
   ],
   [
     "Subgraph (The Graph)",
-    "≈ $0",
+    "$25-75/mo (Ormi Subgraphs)",
     "Minutes",
     "Tracks Public Allocator only — curator moves missing, can't run this test",
   ],
@@ -75,17 +75,26 @@ test("the study shows its intro, recorded results, and cost comparison", async (
     "Conclusion",
     "Costs",
   ]);
-  await expect(page.locator("#hypothesis strong")).toHaveText(
+  await expect(page.locator("#hypothesis em")).toHaveText(
     "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage.",
   );
   await expect(page.locator("#hypothesis")).toHaveText(
     "We believed that curators withdrawing liquidity from their pools would be a better early warning of a market freeze than utilization percentage. We used Testril to test this hypothesis. It was quick, and it was cheap.",
   );
   await expect(page.getByText("hypothesis was wrong")).toHaveCount(0);
-  const verdict = page.locator(".verdict p strong");
+  const verdict = page.locator(".verdict p em");
   await expect(verdict).toHaveText(
     "Watching curators was not a better signal than utilization percentage.",
   );
+  for (const emphasis of [page.locator("#hypothesis em"), verdict]) {
+    expect(
+      await emphasis.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.fontStyle, style.fontWeight];
+      }),
+    ).toEqual(["italic", "400"]);
+  }
+  await expect(page.locator("main strong, main b")).toHaveCount(0);
   expect(
     await verdict.evaluate((node) => getComputedStyle(node).fontSize),
   ).toBe(
@@ -97,7 +106,6 @@ test("the study shows its intro, recorded results, and cost comparison", async (
     ["Stream/Elixir · Nov 2025", "6 / 20", "11 / 20"],
     ["Resolv · Mar 2026", "3 / 17", "3 / 17"],
     ["Dec 2026 crash", "0 / 4", "3 / 4"],
-    ["Overall freezes caught", "9 / 45", "17 / 45"],
   ]) {
     const chart = page.getByRole("img", {
       name: `${label}. Curators ${curator}. Utilization ≥ 95% ${alarm}.`,
@@ -105,22 +113,47 @@ test("the study shows its intro, recorded results, and cost comparison", async (
     await expect(chart).toBeVisible();
     await expect(chart.locator("text")).toHaveText([curator, alarm]);
   }
-  await expect(
-    page
-      .getByRole("img", {
-        name: "Overall alerts that were right. Curators 10%. Utilization ≥ 95% 26%.",
-      })
-      .locator("text"),
-  ).toHaveText(["10%", "26%"]);
-  await expect(page.locator(".chart svg")).toHaveCount(5);
+  const overall = page.getByRole("img", {
+    name: "Overall freezes predicted. Curators 9/45 (20%). Utilization ≥ 95% 17/45 (38%).",
+  });
+  await expect(overall).toBeVisible();
+  await expect(overall.locator("text")).toHaveText([
+    "9/45 (20%)",
+    "17/45 (38%)",
+  ]);
+  await expect(page.locator(".chart svg")).toHaveCount(4);
+  await expect(page.locator("#chart-title")).toHaveText("Freezes predicted");
+  await expect(page.locator(".overall h3")).toHaveText(
+    "Overall: freezes predicted",
+  );
+  await expect(page.getByText(/freezes caught/i)).toHaveCount(0);
+  await expect(page.locator(".chart-legend .legend")).toHaveText([
+    "Curators",
+    "Utilization ≥ 95%",
+  ]);
+  const legendBelowBars = await page.evaluate(() => {
+    const bars = [...document.querySelectorAll(".chart svg")].map(
+      (node) => node.getBoundingClientRect().bottom,
+    );
+    return (
+      document.querySelector(".chart-legend").getBoundingClientRect().top >=
+      Math.max(...bars)
+    );
+  });
+  expect(legendBelowBars).toBe(true);
+  expect(
+    await page.evaluate(() => /stage\s*0b/i.test(document.body.textContent)),
+  ).toBe(false);
   await expect(page.getByText("Quiet alerts per market-month")).toHaveCount(0);
   await expect(
     page.getByText(
-      "Stage 0b public-RPC backtest (14 Dec 2026); live Testril recording pending.",
+      "Historical backtest from public-RPC data (14 Dec 2026); live Testril recording pending.",
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(page.getByText("Curators caught 20.0% of freezes")).toBeHidden();
+  await expect(
+    page.getByText("Curators predicted 20.0% of freezes"),
+  ).toBeHidden();
   await expect(page.getByText("DIY")).toHaveCount(0);
   const rows = page.locator("#cost-rows tr");
   await expect(rows).toHaveCount(4);
@@ -180,7 +213,8 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   ]);
   await page.locator("summary", { hasText: "Methodology" }).click();
   for (const sentence of [
-    "Curators caught 20.0% of freezes (needed 30%).",
+    "Curators predicted 20.0% of freezes (needed 30%).",
+    "Alerts were right 10.1% vs 25.7%.",
     "Quiet-market alerts: 1.37 vs 1.16 per market-month.",
     "W6 Dec 2026 crash 0 vs 3 of 4.",
     "45 freezes cluster in a few events. Aave was outside scope.",
@@ -270,5 +304,9 @@ test("the source ZIP and recorded run download from the page", async ({
   expect(json).toEqual(
     Buffer.from(files["defi-hypothesis-check/recordings/historical-run.json"]),
   );
-  expect(JSON.parse(json).metadata.kind).toBe("public-rpc");
+  const metadata = JSON.parse(json).metadata;
+  expect(metadata.kind).toBe("public-rpc");
+  expect(metadata.label).toBe(
+    "Computed from public-RPC data (historical backtest, 14 Dec 2026), pending a Testril-recorded run.",
+  );
 });

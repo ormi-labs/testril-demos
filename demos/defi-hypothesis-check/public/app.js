@@ -22,50 +22,56 @@ function svg(name, attributes, text) {
 }
 
 // Two columns on a 0–100% scale; `share` is the fraction of the scale.
-function columns(label, rows) {
+function columns(label, rows, { width = 160, bar = 50, gap = 12, size } = {}) {
   const chart = svg("svg", {
-    viewBox: "0 0 160 112",
+    viewBox: `0 0 ${width} 112`,
     role: "img",
     "aria-label": `${label}. ${rows
       .map(({ name, value }) => `${name} ${value}`)
       .join(". ")}.`,
   });
+  if (size) chart.style.maxWidth = `${size}px`;
   const top = 20;
   const base = 106;
+  const left = (width - 2 * bar - gap) / 2;
   for (const [index, { share, value, kind }] of rows.entries()) {
-    const x = 24 + index * 62;
+    const x = left + index * (bar + gap);
     const height = (base - top) * share;
     chart.append(
-      svg("rect", {
-        x,
-        y: base - height,
-        width: 50,
-        height,
-        class: kind,
-      }),
+      svg("rect", { x, y: base - height, width: bar, height, class: kind }),
       svg(
         "text",
-        { x: x + 25, y: base - height - 6, "text-anchor": "middle" },
+        { x: x + bar / 2, y: base - height - 6, "text-anchor": "middle" },
         value,
       ),
     );
   }
-  chart.append(svg("path", { d: `M 10 ${base} H 150`, class: "axis" }));
+  chart.append(
+    svg("path", {
+      d: `M ${left - 14} ${base} H ${left + 2 * bar + gap + 14}`,
+      class: "axis",
+    }),
+  );
   return chart;
 }
 
-function caughtColumns(label, counts) {
+function predictedColumns(label, counts, options = {}) {
   return columns(
     label,
     signals.map((signal, index) => {
       const { caught, freezes } = counts[signal];
+      const share = freezes ? caught / freezes : 0;
+      const value = options.percent
+        ? `${caught}/${freezes} (${percent(share)})`
+        : `${caught} / ${freezes}`;
       return {
         name: names[index],
         kind: index ? "naive" : "curator",
-        share: freezes ? caught / freezes : 0,
-        value: `${caught} / ${freezes}`,
+        share,
+        value,
       };
     }),
+    options,
   );
 }
 
@@ -77,7 +83,7 @@ function renderRecording(recording) {
     group.append(
       element("h3", "", window.label),
       element("p", "event-total", `${window.freezes} freezes`),
-      caughtColumns(window.label, window.signals),
+      predictedColumns(window.label, window.signals),
     );
     events.append(group);
   }
@@ -85,11 +91,10 @@ function renderRecording(recording) {
   const summary = recording.summary;
   const metrics = signals.map((signal) => recording.metrics[signal]);
   const overall = element("section", "overall");
-  const caughtBlock = element("div", "metric");
-  caughtBlock.append(
-    element("h3", "", "Overall: freezes caught"),
-    caughtColumns(
-      "Overall freezes caught",
+  overall.append(
+    element("h3", "", "Overall: freezes predicted"),
+    predictedColumns(
+      "Overall freezes predicted",
       Object.fromEntries(
         signals.map((signal) => [
           signal,
@@ -99,40 +104,27 @@ function renderRecording(recording) {
           },
         ]),
       ),
+      { width: 240, bar: 84, gap: 16, size: 340, percent: true },
     ),
   );
-  const rightBlock = element("div", "metric");
-  rightBlock.append(
-    element("h3", "", "Overall: alerts that were right"),
-    columns(
-      "Overall alerts that were right",
-      metrics.map((m, index) => ({
-        name: names[index],
-        kind: index ? "naive" : "curator",
-        share: m.precision,
-        value: percent(m.precision),
-      })),
-    ),
-  );
-  overall.append(caughtBlock, rightBlock);
   chart.append(events, overall);
 
   const [curator, naive] = metrics;
   const [curatorRaw, naiveRaw] = signals.map((s) => summary[s]);
   $("results").textContent =
-    `Curators caught ${(100 * curator.recall).toFixed(1)}% of freezes (needed 30%). ` +
+    `Curators predicted ${(100 * curator.recall).toFixed(1)}% of freezes (needed 30%). ` +
     `Alerts were right ${(100 * curator.precision).toFixed(1)}% vs ${(100 * naive.precision).toFixed(1)}%. ` +
     `The edge over chance was ${decimal(curator.lift)}× vs ${decimal(naive.lift)}× ` +
     `(${decimal(curator.lift / naive.lift)}×, needed 1.5×). ` +
     `Quiet-market alerts: ${decimal(curator.controlRate)} vs ${decimal(naive.controlRate)} per market-month. ` +
-    `Freezes caught by window (curators vs utilization ≥ 95%): ` +
+    `Freezes predicted by window (curators vs utilization ≥ 95%): ` +
     recording.windows
       .map(
         (w) =>
           `${w.id} ${w.label} ${w.signals[signals[0]].caught} vs ${w.signals[signals[1]].caught} of ${w.freezes}`,
       )
       .join("; ") +
-    `. Total caught: ${curatorRaw.leads.length} vs ${naiveRaw.leads.length} of ${curatorRaw.freezes}.`;
+    `. Total predicted: ${curatorRaw.leads.length} vs ${naiveRaw.leads.length} of ${curatorRaw.freezes}.`;
   $("windows").textContent =
     "Windows: " +
     recording.windows

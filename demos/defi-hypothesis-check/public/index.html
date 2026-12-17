@@ -19,10 +19,10 @@
         <h1 id="demo-title">DeFi Hypothesis Check</h1>
         <h2 id="hypothesis-title">Hypothesis</h2>
         <p id="hypothesis">
-          <strong
+          <em
             >We believed that curators withdrawing liquidity from their pools
             would be a better early warning of a market freeze than utilization
-            percentage.</strong
+            percentage.</em
           >
           We used Testril to test this hypothesis. It was quick, and it was
           cheap.
@@ -32,26 +32,26 @@
       <section class="verdict" aria-labelledby="conclusion-title">
         <h2 id="conclusion-title">Conclusion</h2>
         <p>
-          <strong
+          <em
             >Watching curators was not a better signal than utilization
-            percentage.</strong
+            percentage.</em
           >
         </p>
       </section>
       <figure class="comparison" aria-labelledby="chart-title">
-        <figcaption>
-          <span id="chart-title" class="chart-title">Freezes caught</span>
+        <p id="chart-title" class="chart-title">Freezes predicted</p>
+        <div id="chart" class="chart"></div>
+        <p class="chart-legend">
           <span class="legend curator">Curators</span>
           <span class="legend naive">Utilization ≥ 95%</span>
-        </figcaption>
-        <div id="chart" class="chart"></div>
+        </p>
         <p id="recorded-error" role="status" hidden>
           The recording could not load.
         </p>
       </figure>
       <p class="study-note recording-status">
-        Stage 0b public-RPC backtest (14 Dec 2026); live Testril recording
-        pending.
+        Historical backtest from public-RPC data (14 Dec 2026); live Testril
+        recording pending.
       </p>
 
       <section class="costs" aria-labelledby="costs-title">
@@ -120,14 +120,14 @@
           We pre-declared 90%, 92%, 95%, and 97% utilization alarms and chose
           the closest firing rate. The 95% alarm gave 187 alerts vs 189 for
           curators. Quiet-market rates count all alerts in two control windows.
-          Curators caught 9 of 45 freezes with a median warning of 59 hours. Six
-          freezes had alerts at onset or less than six hours earlier.
+          Curators predicted 9 of 45 freezes with a median warning of 59 hours.
+          Six freezes had alerts at onset or less than six hours earlier.
         </p>
         <p>
           Exploratory settings used 5%, 10%, or 20% withdrawal size, 2σ or 3σ,
-          and 24- or 72-hour horizons. Curators caught 2.2–24.4% of freezes. The
-          90% alarm caught more at both horizons (6.7% at 24 hours, 28.9% at 72
-          hours).
+          and 24- or 72-hour horizons. Curators predicted 2.2–24.4% of freezes.
+          The 90% alarm predicted more at both horizons (6.7% at 24 hours, 28.9%
+          at 72 hours).
         </p>
       </details>
       <details id="cost-sources">

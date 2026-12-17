@@ -24,7 +24,9 @@ if (verificationRows) {
     matchesRecording(replay, recording),
     JSON.stringify(replay.summary),
   );
-  console.log("Stage 0b sample and flow replay matches the recording.");
+  console.log(
+    "Historical backtest sample and flow replay matches the recording.",
+  );
 }
 writeFileSync(
   new URL("../recordings/historical-run.json", import.meta.url),

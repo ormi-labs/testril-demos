@@ -1,7 +1,7 @@
 # DeFi Hypothesis Check
 
 Can withdrawals by MetaMorpho vault curators warn lenders about a Morpho
-market freeze? This page compares the Stage 0b public-RPC study's result
+market freeze? This page compares the historical public-RPC backtest's result
 with a simple utilization alarm, event by event. It shows estimated fees
 for Testril and three alternative approaches.
 
@@ -36,7 +36,7 @@ mobile. Set `HYPOTHESIS_ALT_COSTS` to the path to the project's `ALT-COSTS.md`
 to verify the disclosure links, fees, and workload against the original notes. Set
 `HYPOTHESIS_SCREENSHOTS` to an output directory to capture the page.
 
-With the Stage 0b CSVs available locally, regenerate and verify the
+With the historical backtest CSVs available locally, regenerate and verify the
 recording with Python 3 and Node:
 
 ```sh

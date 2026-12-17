@@ -168,7 +168,7 @@ for signal in SIGNALS:
 payload = dict(
     metadata=dict(
         kind="public-rpc",
-        label="Computed from public-RPC data (Stage 0b study, 14 Dec 2026), pending a Testril-recorded run.",
+        label="Computed from public-RPC data (historical backtest, 14 Dec 2026), pending a Testril-recorded run.",
         sources=["stage0b/REPORT.md"] + [f"stage0b/results/{name}.csv" for name in
                  ("signal_metrics", "signal_metrics_by_window", "coverage", "episodes", "samples", "flow_events")],
     ),

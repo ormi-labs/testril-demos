@@ -9,7 +9,7 @@ export const costs = [
   ],
   [
     "Subgraph (The Graph)",
-    "≈ $0",
+    "$25-75/mo (Ormi Subgraphs)",
     "Minutes",
     "Tracks Public Allocator only — curator moves missing, can't run this test",
   ],
