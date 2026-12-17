@@ -27,7 +27,10 @@ try {
     function_slug: report.function_slug,
     params:
       method === "totals"
-        ? { swap: { wallet: report.wallet, tokens: [report.token] }, by: "day" }
+        ? {
+            dependency: { wallet: report.wallet, tokens: [report.token] },
+            by: "day",
+          }
         : { wallet: report.wallet, tokens: [report.token] },
   });
   if (binding.value?.outcome !== "success") throw new Error("Binding refused");

@@ -160,7 +160,7 @@ test("daily totals compare paginated summaries without buying either provider's 
   );
   const binding = f.calls.find((r) => r.name === "bind");
   assert.deepEqual(binding.args.params, {
-    swap: { wallet: run.scope.wallet, tokens: [run.scope.token] },
+    dependency: { wallet: run.scope.wallet, tokens: [run.scope.token] },
     by: "day",
   });
   const reads = f.calls.filter((r) => r.name === "read");
