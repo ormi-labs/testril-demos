@@ -78,6 +78,28 @@ for row in rows("flow_events"):
         ))
 
 coverage = {row["window"]: row for row in rows("coverage")}
+by_window = {
+    (row["window"], row["signal"]): row
+    for row in rows("signal_metrics_by_window")
+    if int(row["horizon_h"]) == 72
+}
+
+
+def window_counts(window, signal, freezes):
+    events = [r for r in episodes if r["signal"] == signal and r["window"] == window
+              and r["row_type"] == "signal_episode"]
+    caught = [r for r in episodes if r["signal"] == signal and r["window"] == window
+              and r["row_type"] == "T_signal_match" and r["classification"] == "caught"]
+    counts = dict(
+        freezes=freezes, caught=len(caught), episodes=len(events),
+        followed=sum(r["followup"] == "followed" for r in events),
+    )
+    source = by_window[window, signal]
+    for field, key in dict(freezes="T", caught="caught", episodes="episodes", followed="followed").items():
+        assert counts[field] == int(source[key]), (window, signal, field)
+    return counts
+
+
 windows = []
 for window, label in WINDOWS.items():
     grid = sorted(hour_blocks[window].items())
@@ -96,7 +118,23 @@ for window, label in WINDOWS.items():
                            for market in sorted(markets[window])
                            if creation[window].get(market) != grid[0][0]},
         coverage=dict(state=float(cov["state_fraction"]), flow=float(cov["flow_fraction"])),
+        signals={signal: window_counts(window, signal, sum(len(onsets) for (name, _), onsets in targets.items()
+                                                         if name == window))
+                 for signal in SIGNALS},
     ))
+
+for window in windows:
+    for signal in SIGNALS:
+        assert window["signals"][signal]["freezes"] == window["freezes"], (window["id"], signal)
+assert sum(w["freezes"] for w in windows) == 45
+for signal in SIGNALS:
+    assert sum(w["signals"][signal]["caught"] for w in windows) == sum(
+        1 for r in episodes if r["signal"] == signal and r["row_type"] == "T_signal_match"
+        and r["classification"] == "caught")
+    assert sum(w["signals"][signal]["caught"] for w in windows if not w["control"]) == sum(
+        w["signals"][signal]["caught"] for w in windows)
+    assert sum(w["signals"][signal]["episodes"] for w in windows) == sum(
+        1 for r in episodes if r["signal"] == signal and r["row_type"] == "signal_episode")
 
 source_metrics = {row["signal"]: row for row in rows("signal_metrics") if int(row["horizon_h"]) == 72}
 summary = {}
@@ -132,7 +170,7 @@ payload = dict(
         kind="public-rpc",
         label="Computed from public-RPC data (Stage 0b study, 14 Dec 2026), pending a Testril-recorded run.",
         sources=["stage0b/REPORT.md"] + [f"stage0b/results/{name}.csv" for name in
-                 ("signal_metrics", "coverage", "episodes", "samples", "flow_events")],
+                 ("signal_metrics", "signal_metrics_by_window", "coverage", "episodes", "samples", "flow_events")],
     ),
     windows=windows, vaults=sorted(vaults), summary=summary,
 )

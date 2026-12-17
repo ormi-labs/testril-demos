@@ -142,3 +142,52 @@ test("late first state leaves eligible hours missing and cannot re-arm the naive
   assert.deepEqual(preCreation.coverage, [{ state: 1, flow: 1 }]);
   assert.equal(preCreation.summary["naive-0.95"].episodes, 1);
 });
+
+test("per-window counts match Stage 0b and add up to the totals", () => {
+  // Published values from stage0b/results/signal_metrics_by_window.csv (72 h).
+  const expected = {
+    C2: [2, 0, 0, 36, 0, 25, 2],
+    W4: [20, 6, 11, 80, 13, 69, 22],
+    W5: [17, 3, 3, 54, 6, 60, 18],
+    C3: [2, 0, 0, 3, 0, 8, 2],
+    W6: [4, 0, 3, 16, 0, 25, 4],
+  };
+  const { windows, summary } = recording;
+  assert.deepEqual(
+    windows.map((w) => w.id),
+    Object.keys(expected),
+  );
+  for (const window of windows) {
+    const [curator, naive] = signals.map((s) => window.signals[s]);
+    assert.equal(curator.freezes, window.freezes);
+    assert.equal(naive.freezes, window.freezes);
+    assert.deepEqual(
+      [
+        window.freezes,
+        curator.caught,
+        naive.caught,
+        curator.episodes,
+        curator.followed,
+        naive.episodes,
+        naive.followed,
+      ],
+      expected[window.id],
+    );
+  }
+  for (const signal of signals) {
+    const sum = (field, list = windows) =>
+      list.reduce((total, w) => total + w.signals[signal][field], 0);
+    assert.equal(sum("freezes"), summary[signal].freezes);
+    assert.equal(sum("caught"), summary[signal].leads.length);
+    assert.equal(sum("caught"), summary[signal].stressCaught);
+    assert.equal(sum("episodes"), summary[signal].episodes);
+    assert.equal(sum("followed"), summary[signal].followed);
+  }
+  assert.deepEqual(
+    signals.map(
+      (s) =>
+        windows.filter((w) => !w.control && w.signals[s].caught > 0).length,
+    ),
+    signals.map((s) => summary[s].stressWindows),
+  );
+});

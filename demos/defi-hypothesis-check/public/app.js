@@ -1,70 +1,150 @@
-import { alternatives, asOf, sources, workload } from "./alt-costs.js";
+import { asOf, costs, sources, workload } from "./alt-costs.js";
 
 const $ = (id) => document.getElementById(id);
-const percent = (value) => `${(100 * value).toFixed(1)}%`;
+const signals = ["L2-curator", "naive-0.95"];
+const names = ["Curators", "Utilization ≥ 95%"];
+const percent = (value) => `${Math.round(100 * value)}%`;
 const decimal = (value) => value.toFixed(2);
-const multiple = (value) => `${decimal(value)}×`;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
 function svg(name, attributes, text) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
   for (const [key, value] of Object.entries(attributes))
     node.setAttribute(key, value);
-  if (text) node.textContent = text;
+  if (text !== undefined) node.textContent = text;
   return node;
 }
 
-function plot(label, a, b, format) {
-  const figure = document.createElement("section");
-  const title = document.createElement("h3");
-  title.textContent = label;
+// Two columns on a 0–100% scale; `share` is the fraction of the scale.
+function columns(label, rows) {
   const chart = svg("svg", {
-    viewBox: "0 0 144 62",
+    viewBox: "0 0 160 112",
     role: "img",
-    "aria-label": `${label}. Curators ${format(a)}. Utilization ≥ 95% ${format(b)}.`,
+    "aria-label": `${label}. ${rows
+      .map(({ name, value }) => `${name} ${value}`)
+      .join(". ")}.`,
   });
-  const max = Math.max(a, b);
-  for (const [index, value] of [a, b].entries()) {
-    const x = 25 + index * 57;
-    const height = (35 * value) / max;
+  const top = 20;
+  const base = 106;
+  for (const [index, { share, value, kind }] of rows.entries()) {
+    const x = 24 + index * 62;
+    const height = (base - top) * share;
     chart.append(
       svg("rect", {
         x,
-        y: 61 - height,
-        width: 38,
+        y: base - height,
+        width: 50,
         height,
-        class: index ? "naive" : "curator",
+        class: kind,
       }),
       svg(
         "text",
-        { x: x + 19, y: 56 - height, "text-anchor": "middle" },
-        format(value),
+        { x: x + 25, y: base - height - 6, "text-anchor": "middle" },
+        value,
       ),
     );
   }
-  chart.append(svg("path", { d: "M 12 61 H 132", class: "axis" }));
-  figure.append(title, chart);
-  return figure;
+  chart.append(svg("path", { d: `M 10 ${base} H 150`, class: "axis" }));
+  return chart;
+}
+
+function caughtColumns(label, counts) {
+  return columns(
+    label,
+    signals.map((signal, index) => {
+      const { caught, freezes } = counts[signal];
+      return {
+        name: names[index],
+        kind: index ? "naive" : "curator",
+        share: freezes ? caught / freezes : 0,
+        value: `${caught} / ${freezes}`,
+      };
+    }),
+  );
 }
 
 function renderRecording(recording) {
-  const { "L2-curator": curator, "naive-0.95": naive } = recording.metrics;
-  for (const [label, field, format] of [
-    ["Alerts that were right", "precision", percent],
-    ["Freezes caught", "recall", percent],
-    ["Edge over chance", "lift", multiple],
-    ["Quiet alerts per market-month", "controlRate", decimal],
-  ])
-    $("chart").append(plot(label, curator[field], naive[field], format));
-  $("windows").textContent = recording.windows
-    .map(
-      ({ id, label, firstBlock, lastBlock }) =>
-        `${id} ${label} (blocks ${firstBlock.toLocaleString("en-US")}–${lastBlock.toLocaleString("en-US")})`,
-    )
-    .join(" · ");
+  const chart = $("chart");
+  const events = element("div", "events");
+  for (const window of recording.windows.filter((w) => !w.control)) {
+    const group = element("section", "event");
+    group.append(
+      element("h3", "", window.label),
+      element("p", "event-total", `${window.freezes} freezes`),
+      caughtColumns(window.label, window.signals),
+    );
+    events.append(group);
+  }
+
+  const summary = recording.summary;
+  const metrics = signals.map((signal) => recording.metrics[signal]);
+  const overall = element("section", "overall");
+  const caughtBlock = element("div", "metric");
+  caughtBlock.append(
+    element("h3", "", "Overall: freezes caught"),
+    caughtColumns(
+      "Overall freezes caught",
+      Object.fromEntries(
+        signals.map((signal) => [
+          signal,
+          {
+            caught: summary[signal].leads.length,
+            freezes: summary[signal].freezes,
+          },
+        ]),
+      ),
+    ),
+  );
+  const rightBlock = element("div", "metric");
+  rightBlock.append(
+    element("h3", "", "Overall: alerts that were right"),
+    columns(
+      "Overall alerts that were right",
+      metrics.map((m, index) => ({
+        name: names[index],
+        kind: index ? "naive" : "curator",
+        share: m.precision,
+        value: percent(m.precision),
+      })),
+    ),
+  );
+  overall.append(caughtBlock, rightBlock);
+  chart.append(events, overall);
+
+  const [curator, naive] = metrics;
+  const [curatorRaw, naiveRaw] = signals.map((s) => summary[s]);
+  $("results").textContent =
+    `Curators caught ${(100 * curator.recall).toFixed(1)}% of freezes (needed 30%). ` +
+    `Alerts were right ${(100 * curator.precision).toFixed(1)}% vs ${(100 * naive.precision).toFixed(1)}%. ` +
+    `The edge over chance was ${decimal(curator.lift)}× vs ${decimal(naive.lift)}× ` +
+    `(${decimal(curator.lift / naive.lift)}×, needed 1.5×). ` +
+    `Quiet-market alerts: ${decimal(curator.controlRate)} vs ${decimal(naive.controlRate)} per market-month. ` +
+    `Freezes caught by window (curators vs utilization ≥ 95%): ` +
+    recording.windows
+      .map(
+        (w) =>
+          `${w.id} ${w.label} ${w.signals[signals[0]].caught} vs ${w.signals[signals[1]].caught} of ${w.freezes}`,
+      )
+      .join("; ") +
+    `. Total caught: ${curatorRaw.leads.length} vs ${naiveRaw.leads.length} of ${curatorRaw.freezes}.`;
+  $("windows").textContent =
+    "Windows: " +
+    recording.windows
+      .map(
+        ({ id, label, firstBlock, lastBlock }) =>
+          `${id} ${label} (blocks ${firstBlock.toLocaleString("en-US")}–${lastBlock.toLocaleString("en-US")})`,
+      )
+      .join(" · ");
 }
 
-for (const [approach, fees, effort, catchText] of alternatives) {
-  const row = $("alternative-rows").insertRow();
+for (const [approach, fees, effort, catchText] of costs) {
+  const row = $("cost-rows").insertRow();
   const label = document.createElement("th");
   label.scope = "row";
   label.textContent = approach;

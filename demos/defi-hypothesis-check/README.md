@@ -2,8 +2,8 @@
 
 Can withdrawals by MetaMorpho vault curators warn lenders about a Morpho
 market freeze? This page compares the Stage 0b public-RPC study's result
-with a simple utilization alarm. It shows estimated fees for Testril and
-four alternative approaches.
+with a simple utilization alarm, event by event. It shows estimated fees
+for Testril and three alternative approaches.
 
 ## Run locally
 

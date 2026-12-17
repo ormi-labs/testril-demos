@@ -1,29 +1,29 @@
 export const asOf = "14 Dec 2026";
 
-export const alternatives = [
+export const costs = [
   [
-    "Subgraph on The Graph",
-    "≈ $0 estimate, hourly state only",
+    "Testril",
+    "≈ $1 cold / ≈ $0.10 cached (est.)",
+    "Minutes, one MCP query",
+    "Dynamic pricing estimate; live recording pending",
+  ],
+  [
+    "Subgraph (The Graph)",
+    "≈ $0",
     "Minutes",
-    "Tracks Public Allocator moves only. Curator moves are missing.",
+    "Tracks Public Allocator only — curator moves missing, can't run this test",
   ],
   [
     "Dune",
-    "$75/month estimate (Analyst)",
-    "Hourly-state SQL",
-    "Decoded event listings. Credit use unknown.",
+    "$75/mo (Analyst)",
+    "Custom hourly-state SQL",
+    "Decoded event listings; credit use unknown",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy ≈ $3.5 ($0.7–$7). QuickNode ≈ 5.7M credits on Build ($49/month). Estimates.",
-    "Hours plus code",
-    "Log limits rule out QuickNode’s trial.",
-  ],
-  [
-    "DIY (free public RPCs)",
-    "$0 estimate",
-    "2 passes, ~3,900 Python lines, 1.3 GB cache",
-    "429 retries across five free RPCs.",
+    "Alchemy ≈ $3.50; QuickNode $49/mo Build",
+    "Hours + custom code",
+    "Log limits rule out QuickNode trial",
   ],
 ];
 
