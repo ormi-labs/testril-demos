@@ -10,8 +10,8 @@ export const costs = [
   [
     "Ormi Subgraphs",
     "$25-75/mo",
-    "Minutes",
-    "Tracks Public Allocator only — curator moves missing, can't run this test",
+    "Custom subgraph + sync",
+    "Published Morpho subgraph omits curator moves; needs a custom build and index",
   ],
   [
     "Dune",

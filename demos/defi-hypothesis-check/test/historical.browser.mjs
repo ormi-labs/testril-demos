@@ -14,8 +14,8 @@ const expectedRows = [
   [
     "Ormi Subgraphs",
     "$25-75/mo",
-    "Minutes",
-    "Tracks Public Allocator only — curator moves missing, can't run this test",
+    "Custom subgraph + sync",
+    "Published Morpho subgraph omits curator moves; needs a custom build and index",
   ],
   [
     "Dune",
@@ -342,7 +342,7 @@ test("the source ZIP and recorded run download from the page", async ({
 }) => {
   await page.goto("/");
   const source = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Source ZIP" }).click();
+  await page.getByRole("link", { name: "Download source ↗" }).click();
   const zip = await source;
   expect(zip.suggestedFilename()).toBe("defi-hypothesis-check.zip");
   const files = unzipSync(await readFile(await zip.path()));
@@ -355,7 +355,7 @@ test("the source ZIP and recorded run download from the page", async ({
     expect(files[`defi-hypothesis-check/${path}`]).toBeDefined();
   }
   const recording = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download run" }).click();
+  await page.getByRole("link", { name: "Download data ↗" }).click();
   const run = await recording;
   expect(run.suggestedFilename()).toBe("defi-hypothesis-check-run.json");
   const json = await readFile(await run.path());
