@@ -1,0 +1,90 @@
+export const asOf = "14 Dec 2026";
+
+export const costs = [
+  [
+    "Testril",
+    "≈ $1 cold / ≈ $0.10 cached (est.)",
+    "Minutes, one MCP query",
+    "Dynamic pricing estimate; live recording pending",
+  ],
+  [
+    "Ormi Subgraphs",
+    "$25-75/mo",
+    "Custom subgraph + sync",
+    "Published Morpho subgraph omits curator moves; needs a custom build and index",
+  ],
+  [
+    "Dune",
+    "$75/mo (Analyst)",
+    "Custom hourly-state SQL",
+    "Decoded event listings; credit use unknown",
+  ],
+  [
+    "Archive RPC (Alchemy, QuickNode)",
+    "Alchemy ≈ $3.50; QuickNode $49/mo Build",
+    "Hours + custom code",
+    "Log limits rule out QuickNode trial",
+  ],
+];
+
+export const workload =
+  "Workload estimate: 74,525 sampled market-hours at 3 calls each, ~872 log calls, ~59,520 block lookups and 7.06M compute units.";
+
+export const sources = [
+  [
+    "The Graph pricing",
+    "https://thegraph.com/pricing.md",
+    "Updated 28 May 2026",
+  ],
+  ["The Graph billing", "https://thegraph.com/docs/en/billing/"],
+  [
+    "Morpho subgraph schema",
+    "https://raw.githubusercontent.com/morpho-org/morpho-blue-subgraph/main/schema.graphql",
+  ],
+  [
+    "Morpho subgraph handlers",
+    "https://raw.githubusercontent.com/morpho-org/morpho-blue-subgraph/main/src/meta-morpho.ts",
+  ],
+  [
+    "Morpho on The Graph Explorer",
+    "https://thegraph.com/explorer/subgraphs/8Lz789DP5VKLXumTMTgygjU2xtuzx8AhbaacgN5PYCAs",
+  ],
+  [
+    "How Dune credits work",
+    "https://docs.dune.com/resources/credits-billing/how-credits-work",
+  ],
+  ["Dune pricing", "https://www.dune.com/pricing"],
+  [
+    "Dune vault reallocation data",
+    "https://dune.com/data/metamorpho_vaults_multichain.metamorpho_evt_reallocatesupply",
+  ],
+  [
+    "Dune Morpho market data",
+    "https://dune.com/data/morpho_blue_ethereum.morphoblue_evt_accrueinterest",
+  ],
+  [
+    "Alchemy method costs",
+    "https://docs.alchemy.com/reference/compute-unit-costs",
+  ],
+  [
+    "Alchemy compute units",
+    "https://support.alchemy.com/articles/8414803342-what-are-compute-units-cus-and-throughput-compute-units-cups",
+  ],
+  ["Alchemy pricing", "https://www.alchemy.com/pricing"],
+  ["Alchemy log limits", "https://docs.alchemy.com/reference/eth-getlogs"],
+  ["QuickNode credits", "https://www.quicknode.com/api-credits"],
+  ["QuickNode pricing", "https://www.quicknode.com/pricing"],
+  [
+    "QuickNode Ethereum log limits",
+    "https://www.quicknode.com/docs/ethereum/eth_getLogs",
+  ],
+  [
+    "Alchemy archive data",
+    "https://www.alchemy.com/docs/what-is-archive-data-on-ethereum.md",
+  ],
+  [
+    "Dwellir log cost comparison",
+    "https://www.dwellir.com/blog/eth-getlogs-archive-cost-traps",
+    "Sep 2026",
+  ],
+];

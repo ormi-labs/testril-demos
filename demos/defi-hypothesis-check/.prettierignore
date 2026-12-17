@@ -1,0 +1,5 @@
+node_modules/
+public/defi-hypothesis-check.zip
+test-results/
+playwright-report/
+recordings/historical-run.json

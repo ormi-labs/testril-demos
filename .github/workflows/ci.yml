@@ -24,7 +24,7 @@ jobs:
       - name: Install, lint, build, and test each demo
         run: |
           set -euo pipefail
-          for demo in treasury-analysis pool-flows pool-volume; do
+          for demo in treasury-analysis pool-flows pool-volume defi-hypothesis-check; do
             echo "::group::$demo"
             (
               cd "demos/$demo"
@@ -35,7 +35,15 @@ jobs:
               if [ -f public/build/app.js ]; then
                 test -s public/build/app.js
               fi
+              if [ "$demo" = defi-hypothesis-check ]; then
+                test -s public/defi-hypothesis-check.zip
+              fi
               npm test
             )
             echo "::endgroup::"
           done
+      - name: Check DeFi Hypothesis Check in Chromium
+        working-directory: demos/defi-hypothesis-check
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
