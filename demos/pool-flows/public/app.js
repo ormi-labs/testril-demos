@@ -549,8 +549,8 @@ function clearLedger() {
   $("#transfers").replaceChildren();
 }
 async function loadRecording() {
-  recordings.transactions = await api("recordings/day-2026-11-10.json");
-  recordings.totals = await api("recordings/totals-2026-11-10.json").catch(
+  recordings.transactions = await api("recordings/day-2026-12-16.json");
+  recordings.totals = await api("recordings/totals-2026-12-16.json").catch(
     () => null,
   );
   selectMode(mode);

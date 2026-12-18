@@ -22,15 +22,20 @@ Optional configuration: copy `.env.example` to `.env`. Defaults use production `
 
 ## Historical and wallet runs
 
-**Historical Run** plays the full UTC day of 10 November 2026: **7,139 matching transfers**, including all 69 Nansen transaction-history pages. It was recorded on 17 November using the same local browser client against both production APIs, with automated wallet approval. Read service charges were 0.007193 USDC for Testril and 0.690000 for Nansen; read times were 3.918 and 160.629 seconds respectively, including approval and signing. These measure provider retrieval from that client, not Cloudflare gateway latency or a repeated latency study. The saved ledger sample makes no provider requests or payments. The daily-summary benchmark is a separate recording; the ledger’s timings are never presented as an aggregate query. Both original hourly recordings remain in the source archive.
+**Historical Run** replays two paid runs for the full UTC day of 16 December 2026, captured on 18 December using Testril production 0.18.1 and Nansen. **All transfers** matches all 7,772 USDC transfers across both ledgers, including repeated transfers. Nansen returned 75 transaction-history pages. **Daily totals** matches the transfer counts and exact incoming and outgoing USDC amounts for all 976 counterparties, covering 7,772 transfers. Nansen returned two counterparty pages.
+
+| Method        | Testril read | Testril preparation | Nansen read | Testril read time | Nansen read time |
+| ------------- | ------------ | ------------------- | ----------- | ----------------- | ---------------- |
+| All transfers | 0.000349     | 0.000553            | 0.750000    | 6.03 s            | 276.19 s         |
+| Daily totals  | 0.000042     | 0.000037            | 0.100000    | 4.93 s            | 5.60 s           |
+
+Charges are in USDC. Each run paid for its own Testril preparation and used existing escrow without a new deposit. Read times include automated approval and signing. The recordings capture one execution per method, and replay makes no provider requests or payments. Both original hourly recordings remain in the source archive.
 
 **Dune (MPP)** and **Allium** appear in the read-only cost and time comparison as **N/A†** and **N/A††**. The demo no longer makes a Dune or Allium paid call. A single footnote below the comparison cards explains the marks:
 
 † **Dune**: pay-per-query for agents (MPP, launched Mar 2026) was removed from the Dune API in Dec 2026 ([changelog](https://docs.dune.com/docs/changelog#machine-payments-protocol-mpp)). Agent access now needs a Dune account or API key on a paid plan, from $75/month ([pricing](https://docs.dune.com/learning/how-tos/credit-system)). Status as of 2 Dec 2026.
 
 †† **Allium**'s [docs](https://docs.allium.so/api/developer/machine-payments) still describe agent pay-per-call over x402 and MPP, but on 2 Dec 2026 every request to its agent host (agents.allium.so) redirected instead of returning a payment request, so the demo couldn't complete a paid call; we'll re-test.
-
-The **Daily totals** run was recorded on 19 November for the same full UTC day: both providers returned 787 USDC counterparties covering 7,139 transfers. Every counterparty’s count and exact incoming/outgoing token amounts matched, including comparison against each provider’s saved full-day ledger. Read costs were 0.007193 USDC for Testril and 0.050000 for Nansen; read times were 7.926 and 4.047 seconds, including approval and signing. Testril’s read was cheaper. Nansen was faster in this run. Testril preparation cost another 0.860760 USDC and took 13.621 seconds including setup and signing; provenance took 3.754 seconds with no charge requested. Total service charges were 0.917953 USDC, with no new deposit. These are single-run observations, recorded separately from the transaction benchmark. The saved JSON contains both complete summaries, payment confirmations, phase timings, aggregate provenance, transfer-source block provenance and the verification record. The verification reuses the previously checked full-day ledgers; it made no new independent Ethereum retrieval.
 
 **Run with your Wallet** lets visitors select a completed UTC day. The initial selection is yesterday. The report address remains Ethereum pool `0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640`; the token remains Ethereum USDC. The connected wallet pays for data in Base mainnet USDC and does not change the pool address.
 
@@ -58,11 +63,9 @@ PR 386 changes transfer rows from `from`/`to` to `counterparty`/`direction` and 
 
 Query time includes quote negotiation, approval and signing, and complete retrieval, excluding preparation and provenance. **Full costs & times** shows the three phases separately. For reused data it shows the earlier preparation cost when known and reports current setup and coverage-check time in the note. For fresh preparation, the row includes binding, coverage checks and materialization wait.
 
-The full-day sample reused prepared Testril data. Its known earlier preparation charges total **0.860760 USDC**. The complete preparation time was not recorded. The new read required a 0.010000 USDC escrow deposit, not an additional service fee.
-
 The historical recording used automated wallet approvals. Its approval timing does not represent a person’s interaction. The independent day lookup is common to both providers, measured separately, and requests no payment. Total elapsed time and payment counts remain available under payment evidence. Provider receipts assert confirmations; a deposit transaction is not a second service fee or proof that every voucher has already been claimed on-chain.
 
-`src/ledger-reconcile.mjs` checks that the saved Testril and Nansen ledgers are the same 7,139 USDC transfers for this pool on 10 Nov 2026.
+`src/ledger-reconcile.mjs` checks that the saved Testril and Nansen ledgers are the same 7,772 USDC transfers for this pool on 16 December 2026.
 
 Runs are limited to **2 USDC in service charges**, **1 USDC in new escrow deposits**, 100 Nansen pages (100 transaction records or 1,000 counterparty entries per page), 20,000 normalized rows and one hour. Charges and deposits are checked separately by both browser and gateway. These are per-run limits, not lifetime wallet limits. A limit stops the run without presenting a truncated report as complete. Each Testril read returns one page. The runner follows `next_cursor` and requests approval for any quoted page until the cursor is exhausted. Existing compatible channels are reused. Unspent escrow stays in the channel until withdrawn; this demo has no withdrawal controls. Network fees are additional.
 
@@ -78,7 +81,7 @@ After the run, **Return it to my wallet** sends back whatever the key did not sp
 
 ## Provenance and source download
 
-The interface shows provenance’s cost/time and links to [Why Provenance Matters](https://testril.si/blog/why-provenance-matters/). The interactive verification walkthrough has been removed. Testril’s provenance remains in live run exports; the source includes the independent checker and archived Ethereum evidence used to verify the historical recordings.
+The interface shows provenance’s cost/time and links to [Why Provenance Matters](https://testril.si/blog/why-provenance-matters/). The interactive verification walkthrough has been removed. Testril’s provenance remains in live run exports; the source includes the independent checker and archived Ethereum evidence for the two original hourly recordings.
 
 **Download source (ZIP)**, at the lower right, contains the independently runnable app, this README, lockfile, tests, saved recordings and verification materials. Local environment files, dependencies and runtime journals are excluded. The saved checker can be run from the source directory:
 
@@ -89,7 +92,7 @@ ETHEREUM_RPC_URL=<ethereum-rpc-url> \
 
 This command checks the **two original hourly inputs**, not the full-day sample or an automatically selected live day. It only reads Ethereum and contains no signing key or payment code. Use a new output filename and your own node to choose your source of trust. The checker verifies source digests, finalized block references, time boundaries, exact amounts and all relevant Transfer events, including uncited blocks. It trusts the node’s canonical headers and complete logs rather than validating Ethereum consensus. Public inputs and instructions are also available in the [blog’s verification repository](https://github.com/ormi-labs/why-provenance-matters).
 
-The daily recording’s `verification` object links the independently retrieved full-day Ethereum archive and records its SHA-256 digest. Every Testril transfer’s position and exact amount, every cited block hash and the provenance digest were checked against that evidence. Nansen’s complete normalized ledger matches Testril with multiplicity preserved. These checks trust the archived node data; they do not validate Ethereum consensus. The original hourly checker command above does not replay this separate daily verification.
+The full-day recordings’ `verification` objects report offline agreement between the saved provider results. The runs include Testril’s provenance responses. Independent Ethereum archive verification applies to the earlier hourly recordings.
 
 ## Exports and interrupted runs
 
@@ -111,15 +114,15 @@ npm run lint
 npm run format:check
 npx playwright install chromium
 npm run test:browser
-REPORT_DATE=2026-11-10 npm run preflight # Unpaid ledger discovery
-REPORT_DATE=2026-11-10 COMPARISON_METHOD=totals npm run preflight # Unpaid summary discovery
+REPORT_DATE=2026-12-16 npm run preflight # Unpaid ledger discovery
+REPORT_DATE=2026-12-16 COMPARISON_METHOD=totals npm run preflight # Unpaid summary discovery
 ```
 
 Tests use HTTP/MCP/RPC peers and a public unfunded test identity, with no real spending. They check different selected days and block ranges, inclusive/exclusive boundaries, invalid dates, unavailable/wrong-network nodes, pagination, exact amounts, limits, cancellation, duplicate requests, protected pending state and exports. A 62-page run verifies the actual HTTP adapters. Browser checks cover both layouts, all ledger rows, tab/date isolation and actual payment dialogs. Test-owned servers stop afterward. Screenshots are written to `docs/screenshots/` when that repository directory exists.
 
 Preflight defaults to yesterday, checks Ethereum boundaries and obtains unsigned provider offers. It does not sign, pay, create a materialization job or submit a transfer. It does not prove paid delivery.
 
-For manual verification, compare both summary metrics, inspect all 7,139 historical transfers in each provider’s ledger, and check the phase table. On the wallet tab, select another day and confirm that historical figures disappear. A funded live run requires explicit spending authorization; approve each Testril quote, approve the one Nansen funding transfer, return the unspent USDC and inspect the dated export. The wallet button should read Disconnect wallet once connected and disconnect when pressed. Reload with a pending attempt to confirm that date changes and new runs remain blocked.
+For manual verification, compare both summary metrics, inspect all 7,772 historical transfers in each provider’s ledger, and check the phase table. On the wallet tab, select another day and confirm that historical figures disappear. A funded live run requires explicit spending authorization; approve each Testril quote, approve the one Nansen funding transfer, return the unspent USDC and inspect the dated export. The wallet button should read Disconnect wallet once connected and disconnect when pressed. Reload with a pending attempt to confirm that date changes and new runs remain blocked.
 
 The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests. It requires `ALLOW_PAID_SMOKE=1` and a locally supplied `TESTRIL_PAYER_PRIVATE_KEY`, and signs in the Node process. By default it stops at 0.10 USDC in service quotes, 0.01 in new deposits or 0.11 combined. `PAID_SMOKE_METHOD=totals` selects the new summary comparison (default `transactions`); `PAID_SMOKE_DATE` selects a completed UTC day; `PAID_SMOKE_URL=https://demos.testril.si/pool-flows/` targets production instead of its temporary local server. `PAID_SMOKE_EXPECTED_PAYER` checks the signing address. The three allowance variables `PAID_SMOKE_SERVICE_CAP_ATOMS`, `PAID_SMOKE_DEPOSIT_CAP_ATOMS` and `PAID_SMOKE_COMBINED_CAP_ATOMS` must only be raised with explicit funding authorization; they cannot exceed the demo caps. The script saves reserved quotes before approval, retains a safe attempt on failure, closes its temporary server and must not be automatically repeated. Local operator runs also save `provider-http.jsonl` with page, paid/unpaid, HTTP status and quote/receipt-presence flags. It contains no headers, signatures or response bodies; diagnostic write failures cannot discard a provider response. Never fund the deterministic test identity.
 
