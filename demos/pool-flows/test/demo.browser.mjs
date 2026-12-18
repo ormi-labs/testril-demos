@@ -291,7 +291,9 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByText("Compare USDC flows", { exact: true }),
   ).toBeVisible();
-  await expect(metric(page, "cost").getByRole("heading")).toHaveText("Cost");
+  await expect(metric(page, "cost").getByRole("heading")).toHaveText(
+    "Read-only cost",
+  );
   await expect(metric(page, "time").getByRole("heading")).toHaveText("Time");
   const costBars = metric(page, "cost").locator(
     '[data-provider="testril"] .bar-track, [data-provider="nansen"] .bar-track',
@@ -326,6 +328,25 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(relative(page, "nansen", "cost", "totals")).toHaveText(
     "7× Testril's cost",
   );
+  for (const [method, nansen, ratio, when] of [
+    ["transfers", "$0.690000", "0.8×", "earlier"],
+    ["totals", "$0.050000", "0.058×", "in this run"],
+  ]) {
+    const readWrite = metric(page, "read-write", method);
+    await expect(readWrite.getByRole("heading")).toHaveText("Read-write cost");
+    await expect(readWrite.locator("strong")).toHaveText(["$0.867953", nansen]);
+    await expect(readWrite.locator(".relative")).toHaveText(
+      `${ratio} Testril's cost`,
+    );
+    await expect(
+      readWrite.getByText(`Includes Testril preparation paid ${when}.`),
+    ).toBeVisible();
+    await expect(
+      readWrite.getByText(
+        "Nansen’s write/indexing cost is unknown and excluded.",
+      ),
+    ).toBeVisible();
+  }
   await expect(relative(page, "nansen", "time", "totals")).toHaveText(
     vsTestrilTime(totalsRead[1], totalsRead[0]),
   );
@@ -1102,6 +1123,42 @@ test("unavailable browser journals block both methods without a purchase", async
   await expect(page.locator('[data-run-method="totals"]')).toBeDisabled();
   expect(posts).toEqual([]);
   expect(await page.evaluate(() => window.testSignatures)).toBe(0);
+});
+
+test("both methods keep read-only comparisons when earlier preparation is unknown", async ({
+  page,
+}) => {
+  for (const [file, run] of [
+    ["day", day],
+    ["totals", totals],
+  ]) {
+    const reused = structuredClone(run);
+    delete reused.priorPreparation;
+    reused.providers.testril.payments =
+      reused.providers.testril.payments.filter(
+        (payment) => payment.phase !== "preparation",
+      );
+    await page.route(`**/recordings/${file}-2026-11-10.json`, (route) =>
+      route.fulfill({ json: reused }),
+    );
+  }
+  await page.goto("/");
+  for (const [method, ratio] of [
+    ["transfers", "96×"],
+    ["totals", "7×"],
+  ]) {
+    await expect(relative(page, "nansen", "cost", method)).toHaveText(
+      `${ratio} Testril's cost`,
+    );
+    const readWrite = metric(page, "read-write", method);
+    await expect(readWrite.locator("strong")).toHaveText(["—", "—"]);
+    await expect(readWrite.locator(".relative")).toBeEmpty();
+    await expect(
+      readWrite.getByText("Unavailable · Earlier preparation cost unknown."),
+    ).toBeVisible();
+  }
+  await page.getByText("Full costs & times", { exact: true }).click();
+  await expect(page.locator("#testril-preparation-cost")).toHaveText("Unknown");
 });
 
 test("a missing summary recording is explicit and preserves the transaction benchmark", async ({

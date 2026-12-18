@@ -255,6 +255,34 @@ export function evidenceCosts(payments, phase) {
   };
 }
 
+export function preparationCharge(run) {
+  const payments = run?.providers.testril?.payments ?? [];
+  if (payments.some((payment) => payment.phase === "preparation"))
+    return { ...evidenceCosts(payments, "preparation"), paidEarlier: false };
+  const amount = run?.priorPreparation?.amount;
+  return amount === undefined || amount === null
+    ? null
+    : { amount, confirmed: true, paidEarlier: true };
+}
+
+export function comparisonCosts(run) {
+  const t = run?.providers.testril;
+  const n = run?.providers.nansen;
+  const costs = { readOnly: null, readWrite: null, preparation: null };
+  if (t?.status !== "done" || n?.status !== "done") return costs;
+  const read = evidenceCosts(t.payments, "query");
+  const nansen = evidenceCosts(n.payments, "query");
+  if (!read.confirmed || !nansen.confirmed) return costs;
+  costs.readOnly = [read.amount, nansen.amount];
+  const preparation = preparationCharge(run);
+  costs.preparation = preparation;
+  if (preparation?.confirmed) {
+    const total = atoms(read.amount) + atoms(preparation.amount);
+    costs.readWrite = [total.toString(), nansen.amount];
+  }
+  return costs;
+}
+
 export function phaseDuration(provider, phase) {
   if (!provider || !Number.isFinite(provider.timing?.[phase])) return NaN;
   return provider.timing[phase] + phaseWallet(provider, phase);
@@ -289,7 +317,12 @@ export function vsTestrilCost(amount, testrilAmount) {
     testrilAmount <= 0
   )
     return "N/A";
-  return `${formatMultiple(amount / testrilAmount)} Testril's cost`;
+  const ratio = amount / testrilAmount;
+  const multiple =
+    ratio > 0 && ratio < 0.1
+      ? `${Number(ratio.toPrecision(2))}×`
+      : formatMultiple(ratio);
+  return `${multiple} Testril's cost`;
 }
 
 export function vsTestrilTime(duration, testrilDuration) {

@@ -207,10 +207,10 @@ select {
   display: flex;
   flex-direction: column;
 }
-.metric + .metric {
+[data-metric="time"] {
   position: relative;
 }
-.metric + .metric::before {
+[data-metric="time"]::before {
   content: "";
   position: absolute;
   top: 0;
@@ -296,6 +296,24 @@ select {
   color: var(--muted);
 }
 .metric .relative:empty {
+  display: none;
+}
+.read-write {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.read-write-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.read-write .caption {
+  margin: 3px 0 0;
+}
+.preparation-context:empty {
   display: none;
 }
 .caption,
