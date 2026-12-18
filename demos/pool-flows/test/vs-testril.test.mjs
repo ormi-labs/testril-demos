@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  evidenceCosts,
+  comparisonCosts,
   formatMultiple,
   phaseDuration,
   vsTestrilCost,
@@ -32,35 +32,62 @@ test("vsTestril compares each vendor to Testril, or N/A", () => {
   assert.equal(vsTestrilTime(Number.NaN, 4000), "N/A");
 });
 
-test("recorded query figures report Nansen relative to Testril", () => {
-  const day = recording("day-2026-11-10.json");
-  const totals = recording("totals-2026-11-10.json");
-  const dayTestril = Number(
-    evidenceCosts(day.providers.testril.payments, "query").amount,
-  );
-  const dayNansen = Number(
-    evidenceCosts(day.providers.nansen.payments, "query").amount,
-  );
-  const totalsTestril = Number(
-    evidenceCosts(totals.providers.testril.payments, "query").amount,
-  );
-  const totalsNansen = Number(
-    evidenceCosts(totals.providers.nansen.payments, "query").amount,
-  );
-  assert.equal(vsTestrilCost(dayNansen, dayTestril), "96× Testril's cost");
-  assert.equal(vsTestrilCost(totalsNansen, totalsTestril), "7× Testril's cost");
-  assert.equal(
-    vsTestrilTime(
-      phaseDuration(day.providers.nansen, "query"),
-      phaseDuration(day.providers.testril, "query"),
-    ),
-    "41× slower",
-  );
-  assert.equal(
-    vsTestrilTime(
-      phaseDuration(totals.providers.nansen, "query"),
-      phaseDuration(totals.providers.testril, "query"),
-    ),
-    "2× faster",
-  );
+for (const [method, file, nansen, paidEarlier, readRatio, writeRatio, time] of [
+  ["All transfers", "day", "690000", true, "96×", "0.8×", "41× slower"],
+  ["Daily totals", "totals", "50000", false, "7×", "0.058×", "2× faster"],
+]) {
+  const load = () => recording(`${file}-2026-11-10.json`);
+  test(`${method} compares read costs and includes preparation paid ${paidEarlier ? "earlier" : "in this run"}`, () => {
+    const run = load();
+    if (!paidEarlier) run.priorPreparation = { amount: "123" };
+    const costs = comparisonCosts(run);
+    assert.deepEqual(costs.readOnly, ["7193", nansen]);
+    assert.deepEqual(costs.readWrite, ["867953", nansen]);
+    assert.equal(costs.preparation.paidEarlier, paidEarlier);
+    assert.equal(
+      vsTestrilCost(Number(costs.readOnly[1]), Number(costs.readOnly[0])),
+      `${readRatio} Testril's cost`,
+    );
+    assert.equal(
+      vsTestrilCost(Number(costs.readWrite[1]), Number(costs.readWrite[0])),
+      `${writeRatio} Testril's cost`,
+    );
+    assert.equal(
+      vsTestrilTime(
+        phaseDuration(run.providers.nansen, "query"),
+        phaseDuration(run.providers.testril, "query"),
+      ),
+      time,
+    );
+  });
+
+  test(`${method} leaves read-write unavailable when earlier preparation is unknown`, () => {
+    const run = load();
+    delete run.priorPreparation;
+    run.providers.testril.payments = run.providers.testril.payments.filter(
+      (payment) => payment.phase !== "preparation",
+    );
+    assert.deepEqual(comparisonCosts(run), {
+      readOnly: ["7193", nansen],
+      readWrite: null,
+      preparation: null,
+    });
+  });
+}
+
+test("unconfirmed preparation, unconfirmed reads and unfinished providers suppress affected differentials", () => {
+  const run = recording("totals-2026-11-10.json");
+  run.priorPreparation = { amount: "860760" };
+  run.providers.testril.payments.find(
+    (payment) => payment.phase === "preparation",
+  ).confirmed = false;
+  assert.deepEqual(comparisonCosts(run).readOnly, ["7193", "50000"]);
+  assert.equal(comparisonCosts(run).readWrite, null);
+  run.providers.nansen.payments[0].confirmed = false;
+  assert.equal(comparisonCosts(run).readOnly, null);
+  assert.equal(comparisonCosts(run).readWrite, null);
+  run.providers.nansen.payments[0].confirmed = true;
+  run.providers.nansen.status = "running";
+  assert.equal(comparisonCosts(run).readOnly, null);
+  assert.equal(comparisonCosts(run).readWrite, null);
 });
