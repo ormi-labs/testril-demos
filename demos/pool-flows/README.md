@@ -140,23 +140,23 @@ The totals benchmark also requires `ALLOW_PAID_SMOKE=1`, `TESTRIL_PAYER_PRIVATE_
 
 `src/errors.mjs` exports `describeFailure(error)`. Only this module’s branded failures are recognized; forged objects and hostile getters remain unknown. Wording is not an integration API. Descriptors contain exactly `{code, details}`.
 
-| Code                           | Meaning                                                                                    | Details                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------ |
-| `INVALID_REQUEST`              | Invalid or unsupported request, including an invalid day                                   | `{}`                     |
-| `PAYMENT_QUOTE_MISSING`        | A signed payment was submitted without a stored quote                                      | `{}`                     |
-| `PAYMENT_QUOTE_ACTION_OR_PAGE` | A signed payment was for a different action or page than the stored quote                  | `{}`                     |
-| `PAYMENT_QUOTE_EXPIRED`        | A signed payment arrived more than 90 seconds after its quote                              | `{}`                     |
-| `PAYMENT_QUOTE_DETAILS`        | A signed payment's offer or settlement details do not match the stored quote               | `{}`                     |
-| `PAYMENT_SIGNER`               | A Nansen payment was not signed by the run's wallet or temporary key                       | `{}`                     |
-| `SCOPE_UNAVAILABLE`            | Testril could not resolve the selected day’s Ethereum block range. No purchase submitted.  | `{}`                     |
-| `PROVIDER_UNAVAILABLE`         | Provider transport failed                                                                  | `{provider, operation}`  |
-| `TESTRIL_BINDING_REJECTED`     | Explicit binding refusal                                                                   | `{functionSlug, reason}` |
-| `PROVIDER_REFUSED`             | Provider explicitly refused an operation                                                   | `{provider, operation}`  |
-| `PROVIDER_INVALID_RESPONSE`    | Reply or payment offer cannot be safely consumed                                           | `{provider, operation}`  |
-| `PAYMENT_UNCERTAIN`            | Submitted authorization lacks matching confirmation                                        | `{provider, operation}`  |
-| `RUN_STOPPED`                  | Expired, stopped, duplicate or unresolved run cannot proceed                               | `{}`                     |
-| `LIMIT_EXCEEDED`               | Service or deposit allowance would be exceeded                                             | `{}`                     |
-| `STATE_UNAVAILABLE`            | Durable state cannot be read or written safely                                             | `{}`                     |
+| Code                           | Meaning                                                                                   | Details                  |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------ |
+| `INVALID_REQUEST`              | Invalid or unsupported request, including an invalid day                                  | `{}`                     |
+| `PAYMENT_QUOTE_MISSING`        | A signed payment was submitted without a stored quote                                     | `{}`                     |
+| `PAYMENT_QUOTE_ACTION_OR_PAGE` | A signed payment was for a different action or page than the stored quote                 | `{}`                     |
+| `PAYMENT_QUOTE_EXPIRED`        | A signed payment arrived more than 90 seconds after its quote                             | `{}`                     |
+| `PAYMENT_QUOTE_DETAILS`        | A signed payment's offer or settlement details do not match the stored quote              | `{}`                     |
+| `PAYMENT_SIGNER`               | A Nansen payment was not signed by the run's wallet or temporary key                      | `{}`                     |
+| `SCOPE_UNAVAILABLE`            | Testril could not resolve the selected day’s Ethereum block range. No purchase submitted. | `{}`                     |
+| `PROVIDER_UNAVAILABLE`         | Provider transport failed                                                                 | `{provider, operation}`  |
+| `TESTRIL_BINDING_REJECTED`     | Explicit binding refusal                                                                  | `{functionSlug, reason}` |
+| `PROVIDER_REFUSED`             | Provider explicitly refused an operation                                                  | `{provider, operation}`  |
+| `PROVIDER_INVALID_RESPONSE`    | Reply or payment offer cannot be safely consumed                                          | `{provider, operation}`  |
+| `PAYMENT_UNCERTAIN`            | Submitted authorization lacks matching confirmation                                       | `{provider, operation}`  |
+| `RUN_STOPPED`                  | Expired, stopped, duplicate or unresolved run cannot proceed                              | `{}`                     |
+| `LIMIT_EXCEEDED`               | Service or deposit allowance would be exceeded                                            | `{}`                     |
+| `STATE_UNAVAILABLE`            | Durable state cannot be read or written safely                                            | `{}`                     |
 
 `functionSlug` is `erc20.wallet_transfers` or `erc20.wallet_counterparties`; binding `reason` is `invalid_params`, `function_not_found`, `unsupported_chain` or `unknown`. `provider` is `testril` or `nansen`. `operation` is `bind`, `inspect`, `coverage`, `job`, `read`, `materialize`, `provenance`, `transactions`, `counterparties`, or `source-provenance`. Nansen uses `transactions` or `counterparties`. No raw provider/node text, credentials, signatures, stack or arbitrary cause is safe context.
 

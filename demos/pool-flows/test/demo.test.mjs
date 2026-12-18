@@ -1096,6 +1096,7 @@ test("runComparison surfaces a known payment-rejection reason and keeps payment-
   );
   assert.doesNotMatch(run.error, /secret provider payload/);
   assert.doesNotMatch(run.error, /could not finish/);
+});
 
 test("day lookup takes the block boundaries from Testril without paying", async () => {
   const report = {
