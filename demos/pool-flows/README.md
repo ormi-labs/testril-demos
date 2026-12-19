@@ -18,7 +18,7 @@ npm start
 
 Open `http://127.0.0.1:4178`. Stop with Ctrl+C. After extracting the source ZIP, run from the extracted `pool-flows` directory, omitting the first `cd`. Paul starts and stops interactive programs himself.
 
-Optional configuration: copy `.env.example` to `.env`. Defaults use production `https://api.testril.si/mcp`, `https://api.nansen.ai` and the public Ethereum node `https://rpc.mevblocker.io`. `TESTRIL_MCP_URL`, `NANSEN_URL` and `ETHEREUM_RPC_URL` override them. No provider account, API key or server signing key is required. Browser wallets must support injected Ethereum providers and typed-data signing; WalletConnect and contract-wallet signatures are not implemented.
+Optional configuration: copy `.env.example` to `.env`. Defaults use production `https://api.testril.si/mcp` and `https://api.nansen.ai`. `TESTRIL_MCP_URL` and `NANSEN_URL` override them. No provider account, API key or server signing key is required. Browser wallets must support injected Ethereum providers and typed-data signing; WalletConnect and contract-wallet signatures are not implemented.
 
 ## Historical and wallet runs
 
@@ -34,7 +34,7 @@ The **Daily totals** run was recorded on 19 November for the same full UTC day: 
 
 **Run with your Wallet** lets visitors select a completed UTC day. The initial selection is yesterday. The report address remains Ethereum pool `0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640`; the token remains Ethereum USDC. The connected wallet pays for data in Base mainnet USDC and does not change the pool address.
 
-Before any purchase, the server resolves both UTC boundaries against finalized Ethereum blocks. It checks the node’s chain ID and the blocks immediately before each boundary. Date strings must identify real completed days from 31 July 2015 onward; not-yet-finalized days cannot run. Visitors cannot supply block numbers, another address or a node URL. The resolved scope is saved with the run and returned to the browser. Changing the date clears displayed results; a pending purchase prevents changing it.
+Before any purchase, the server binds `erc20.wallet_transfers` and makes an unpaid Testril `provenance` call over the selected UTC day. Provenance reports the full window’s `from_block` and `to_block` whether the range is materialized or still unavailable. A read quote can describe only the first page’s blocks. Visitors can select a UTC day that has ended, from 31 July 2015 onward. The server saves the resolved scope with the run and returns it to the browser. Changing the date clears displayed results. A pending purchase prevents changing it.
 
 Testril uses `[00:00:00, next day 00:00:00)`. Nansen [documents inclusive date bounds](https://docs.nansen.ai/guides/data-methodology-and-technical-reference), so its request ends at `23:59:59` on the selected date, matching Ethereum’s whole-second timestamps. All transfers uses Nansen’s **transaction history**. Daily totals uses its **counterparty summary**, with token interactions, wallet grouping and every page of up to 1,000 counterparties. Only USDC statistics are compared; counts for other tokens and USD valuations are excluded. Both historical hourly transaction listings matched Testril.
 
@@ -62,7 +62,7 @@ The historical recording used automated wallet approvals. Its approval timing do
 
 `src/ledger-reconcile.mjs` checks that the saved Testril and Nansen ledgers are the same 7,139 USDC transfers for this pool on 10 Nov 2026.
 
-Runs are limited to **2 USDC in service charges**, **1 USDC in new escrow deposits**, 100 Nansen pages (100 transaction records or 1,000 counterparty entries per page), 20,000 normalized rows and one hour. Charges and deposits are checked separately by both browser and gateway. These are per-run limits, not lifetime wallet limits. A limit stops the run without presenting a truncated report as complete. A Testril read answers one page and names the next with `next_cursor`; a read that carries one stops the run with `PROVIDER_INVALID_RESPONSE`, because its rows are not the whole day. Existing compatible channels are reused. Unspent escrow stays in the channel until withdrawn; this demo has no withdrawal controls. Network fees are additional.
+Runs are limited to **2 USDC in service charges**, **1 USDC in new escrow deposits**, 100 Nansen pages (100 transaction records or 1,000 counterparty entries per page), 20,000 normalized rows and one hour. Charges and deposits are checked separately by both browser and gateway. These are per-run limits, not lifetime wallet limits. A limit stops the run without presenting a truncated report as complete. Each Testril read returns one page. The runner follows `next_cursor` and requests approval for any quoted page until the cursor is exhausted. Existing compatible channels are reused. Unspent escrow stays in the channel until withdrawn; this demo has no withdrawal controls. Network fees are additional.
 
 The gateway has no spending keys. Signatures are forwarded only for the approved operation and never persisted or exported. Both browser and gateway durably record intent before a signature is forwarded. The gateway also reserves the run allowance. Known confirmations survive later response failures. Interrupted or unreadable state cannot establish that nothing was spent.
 
@@ -81,7 +81,7 @@ The interface shows provenance’s cost/time and links to [Why Provenance Matter
 **Download source (ZIP)**, at the lower right, contains the independently runnable app, this README, lockfile, tests, saved recordings and verification materials. Local environment files, dependencies and runtime journals are excluded. The saved checker can be run from the source directory:
 
 ```bash
-ETHEREUM_RPC_URL=https://rpc.mevblocker.io \
+ETHEREUM_RPC_URL=<ethereum-rpc-url> \
   node verification/verify.mjs verification/input.json result.json
 ```
 
@@ -119,7 +119,20 @@ Preflight defaults to yesterday, checks Ethereum boundaries and obtains unsigned
 
 For manual verification, compare both summary metrics, inspect all 7,139 historical transfers in each provider’s ledger, and check the phase table. On the wallet tab, select another day and confirm that historical figures disappear. A funded live run requires explicit spending authorization; approve each Testril quote, approve the one Nansen funding transfer, return the unspent USDC and inspect the dated export. The wallet button should read Disconnect wallet once connected and disconnect when pressed. Reload with a pending attempt to confirm that date changes and new runs remain blocked.
 
-The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests. It requires `ALLOW_PAID_SMOKE=1` and a locally supplied `TESTRIL_PAYER_PRIVATE_KEY`, and signs in the Node process. By default it stops at 0.10 USDC in service quotes, 0.01 in new deposits or 0.11 combined. `PAID_SMOKE_METHOD=totals` selects the new summary comparison (default `transactions`); `PAID_SMOKE_DATE` selects a completed UTC day; `PAID_SMOKE_URL=https://demos.testril.si/pool-flows/` targets production instead of its temporary local server. `PAID_SMOKE_EXPECTED_PAYER` checks the signing address. The three allowance variables `PAID_SMOKE_SERVICE_CAP_ATOMS`, `PAID_SMOKE_DEPOSIT_CAP_ATOMS` and `PAID_SMOKE_COMBINED_CAP_ATOMS` must only be raised with explicit funding authorization; they cannot exceed the demo caps. `PAID_SMOKE_BASE_RPC_URL` optionally selects the Base node. The script saves reserved quotes before approval, retains a safe attempt on failure, closes its temporary server and must not be automatically repeated. Local operator runs also save `provider-http.jsonl` with page, paid/unpaid, HTTP status and quote/receipt-presence flags. It contains no headers, signatures or response bodies; diagnostic write failures cannot discard a provider response. Never fund the deterministic test identity.
+The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests. It requires `ALLOW_PAID_SMOKE=1` and a locally supplied `TESTRIL_PAYER_PRIVATE_KEY`, and signs in the Node process. By default it stops at 0.10 USDC in service quotes, 0.01 in new deposits or 0.11 combined. `PAID_SMOKE_METHOD=totals` selects the new summary comparison (default `transactions`); `PAID_SMOKE_DATE` selects a completed UTC day; `PAID_SMOKE_URL=https://demos.testril.si/pool-flows/` targets production instead of its temporary local server. `PAID_SMOKE_EXPECTED_PAYER` checks the signing address. The three allowance variables `PAID_SMOKE_SERVICE_CAP_ATOMS`, `PAID_SMOKE_DEPOSIT_CAP_ATOMS` and `PAID_SMOKE_COMBINED_CAP_ATOMS` must only be raised with explicit funding authorization; they cannot exceed the demo caps. The script saves reserved quotes before approval, retains a safe attempt on failure, closes its temporary server and must not be automatically repeated. Local operator runs also save `provider-http.jsonl` with page, paid/unpaid, HTTP status and quote/receipt-presence flags. It contains no headers, signatures or response bodies; diagnostic write failures cannot discard a provider response. Never fund the deterministic test identity.
+
+Both `test/live-smoke.mjs` and `test/total-smoke.mjs` use the Base RPC transport included in the source download. They require these settings for SolidRPC over x402 and the Ormi RPC proxy fallback. Each request has a 30-second timeout through the response body.
+
+| Setting                      | Value                                               |
+| ---------------------------- | --------------------------------------------------- |
+| `SOLIDRPC_ORIGIN`            | SolidRPC HTTPS origin, without a path               |
+| `SOLIDRPC_PAYER_PRIVATE_KEY` | 32-byte hex key for the SolidRPC payer              |
+| `SOLIDRPC_CHANNEL_ID`        | 32-byte hex ID of the funded Base USDC channel      |
+| `SOLIDRPC_CHANNEL_SALT`      | 32-byte hex salt of that channel                    |
+| `SOLIDRPC_SPEND_CAP_ATOMS`   | Positive integer voucher ceiling in Base USDC atoms |
+| `RPC_PROXY_BASE_URL`         | Base URL for the Ormi RPC proxy                     |
+
+The totals benchmark also requires `ALLOW_PAID_SMOKE=1`, `TESTRIL_PAYER_PRIVATE_KEY`, `PAID_SMOKE_EXPECTED_PAYER` and `PAID_TOTAL_PRIOR_JOURNAL` for the same payer. Both scripts accept `TESTRIL_MCP_URL` and `NANSEN_URL` as provider overrides for local runs.
 
 `test/total-smoke.mjs` is a separate operator experiment comparing a full-day **total** using Nansen counterparties against a Testril transfer read counted locally. It does not change the browser comparison. It requires the same explicit opt-in and locally supplied key, an exact `PAID_SMOKE_EXPECTED_PAYER`, and `PAID_TOTAL_PRIOR_JOURNAL` naming the earlier full-day gateway status JSON so its reservations remain in the overall budget. It fixes the date to 10 November 2026, permits at most another 0.10 USDC including deposits, and never purchases materialization. Run with `node test/total-smoke.mjs` only after supplying those variables and authorizing the spend. Its temporary directory retains safe receipts, normalized counts and Testril rows; unknown outcomes stop without replay. Quote and paid-response times exclude signing. The summary parser excludes other tokens and rejects malformed or duplicate statistics; a non-final first page stops this one-page experiment rather than publishing a partial total.
 
@@ -127,23 +140,23 @@ The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests
 
 `src/errors.mjs` exports `describeFailure(error)`. Only this module’s branded failures are recognized; forged objects and hostile getters remain unknown. Wording is not an integration API. Descriptors contain exactly `{code, details}`.
 
-| Code                           | Meaning                                                                                    | Details                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------ |
-| `INVALID_REQUEST`              | Invalid or unsupported request, including an invalid day                                   | `{}`                     |
-| `PAYMENT_QUOTE_MISSING`        | A signed payment was submitted without a stored quote                                      | `{}`                     |
-| `PAYMENT_QUOTE_ACTION_OR_PAGE` | A signed payment was for a different action or page than the stored quote                  | `{}`                     |
-| `PAYMENT_QUOTE_EXPIRED`        | A signed payment arrived more than 90 seconds after its quote                              | `{}`                     |
-| `PAYMENT_QUOTE_DETAILS`        | A signed payment's offer or settlement details do not match the stored quote               | `{}`                     |
-| `PAYMENT_SIGNER`               | A Nansen payment was not signed by the run's wallet or temporary key                       | `{}`                     |
-| `SCOPE_UNAVAILABLE`            | Ethereum could not confirm the selected day’s finalized block range; no purchase submitted | `{}`                     |
-| `PROVIDER_UNAVAILABLE`         | Provider transport failed                                                                  | `{provider, operation}`  |
-| `TESTRIL_BINDING_REJECTED`     | Explicit binding refusal                                                                   | `{functionSlug, reason}` |
-| `PROVIDER_REFUSED`             | Provider explicitly refused an operation                                                   | `{provider, operation}`  |
-| `PROVIDER_INVALID_RESPONSE`    | Reply or payment offer cannot be safely consumed                                           | `{provider, operation}`  |
-| `PAYMENT_UNCERTAIN`            | Submitted authorization lacks matching confirmation                                        | `{provider, operation}`  |
-| `RUN_STOPPED`                  | Expired, stopped, duplicate or unresolved run cannot proceed                               | `{}`                     |
-| `LIMIT_EXCEEDED`               | Service or deposit allowance would be exceeded                                             | `{}`                     |
-| `STATE_UNAVAILABLE`            | Durable state cannot be read or written safely                                             | `{}`                     |
+| Code                           | Meaning                                                                                   | Details                  |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------ |
+| `INVALID_REQUEST`              | Invalid or unsupported request, including an invalid day                                  | `{}`                     |
+| `PAYMENT_QUOTE_MISSING`        | A signed payment was submitted without a stored quote                                     | `{}`                     |
+| `PAYMENT_QUOTE_ACTION_OR_PAGE` | A signed payment was for a different action or page than the stored quote                 | `{}`                     |
+| `PAYMENT_QUOTE_EXPIRED`        | A signed payment arrived more than 90 seconds after its quote                             | `{}`                     |
+| `PAYMENT_QUOTE_DETAILS`        | A signed payment's offer or settlement details do not match the stored quote              | `{}`                     |
+| `PAYMENT_SIGNER`               | A Nansen payment was not signed by the run's wallet or temporary key                      | `{}`                     |
+| `SCOPE_UNAVAILABLE`            | Testril could not resolve the selected day’s Ethereum block range. No purchase submitted. | `{}`                     |
+| `PROVIDER_UNAVAILABLE`         | Provider transport failed                                                                 | `{provider, operation}`  |
+| `TESTRIL_BINDING_REJECTED`     | Explicit binding refusal                                                                  | `{functionSlug, reason}` |
+| `PROVIDER_REFUSED`             | Provider explicitly refused an operation                                                  | `{provider, operation}`  |
+| `PROVIDER_INVALID_RESPONSE`    | Reply or payment offer cannot be safely consumed                                          | `{provider, operation}`  |
+| `PAYMENT_UNCERTAIN`            | Submitted authorization lacks matching confirmation                                       | `{provider, operation}`  |
+| `RUN_STOPPED`                  | Expired, stopped, duplicate or unresolved run cannot proceed                              | `{}`                     |
+| `LIMIT_EXCEEDED`               | Service or deposit allowance would be exceeded                                            | `{}`                     |
+| `STATE_UNAVAILABLE`            | Durable state cannot be read or written safely                                            | `{}`                     |
 
 `functionSlug` is `erc20.wallet_transfers` or `erc20.wallet_counterparties`; binding `reason` is `invalid_params`, `function_not_found`, `unsupported_chain` or `unknown`. `provider` is `testril` or `nansen`. `operation` is `bind`, `inspect`, `coverage`, `job`, `read`, `materialize`, `provenance`, `transactions`, `counterparties`, or `source-provenance`. Nansen uses `transactions` or `counterparties`. No raw provider/node text, credentials, signatures, stack or arbitrary cause is safe context.
 
@@ -151,4 +164,4 @@ The opt-in `test/live-smoke.mjs` is an operator tool, excluded from normal tests
 
 ## Code map
 
-`src/report-scope.mjs` resolves a day’s Ethereum boundaries. `src/gateway.mjs` validates operations and persists/reserves payments. `src/providers.mjs` owns MCP/HTTP and lossless normalization. `src/ledger-reconcile.mjs` compares the saved Testril and Nansen ledgers. `public/runner.js` orchestrates approvals and complete pagination for Testril and Nansen. `public/payments.js` signs Base USDC terms. `public/app.js` renders the three sections; `src/server.mjs` is the standalone host. `public/verification.js` is the historical checker used by the CLI and recording tests. No sibling demo or harness import is needed.
+`src/report-scope.mjs` resolves a day’s Ethereum boundaries through Testril. `src/gateway.mjs` validates operations and persists/reserves payments. `src/providers.mjs` owns MCP/HTTP and lossless normalization. `src/ledger-reconcile.mjs` compares the saved Testril and Nansen ledgers. `public/runner.js` orchestrates approvals and complete pagination for Testril and Nansen. `public/payments.js` signs Base USDC terms. `public/app.js` renders the three sections; `src/server.mjs` is the standalone host. `public/verification.js` is the historical checker used by the CLI and recording tests. No sibling demo or harness import is needed.

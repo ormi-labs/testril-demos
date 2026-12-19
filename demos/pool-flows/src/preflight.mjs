@@ -5,7 +5,6 @@ import { selectOffer } from "../public/payments.js";
 const peers = createProviders({
   testrilUrl: process.env.TESTRIL_MCP_URL,
   nansenUrl: process.env.NANSEN_URL,
-  ethereumRpcUrl: process.env.ETHEREUM_RPC_URL,
 });
 const date =
   process.env.REPORT_DATE ??

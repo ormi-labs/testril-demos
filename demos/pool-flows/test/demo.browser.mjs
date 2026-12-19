@@ -555,7 +555,7 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
     2,
   );
   await expect(page.locator("#testril-provenance-cost")).toHaveText(
-    "$0.000017",
+    "$0.000000",
   );
   expect(starts).toHaveLength(1);
   expect(starts[0].window).toBe("2026-11-09");

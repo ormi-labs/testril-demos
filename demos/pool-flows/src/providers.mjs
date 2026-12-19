@@ -87,12 +87,10 @@ export function nansenRows(text, report) {
 export function createProviders({
   testrilUrl = "https://api.testril.si/mcp",
   nansenUrl = "https://api.nansen.ai",
-  ethereumRpcUrl = "https://rpc.mevblocker.io",
   fetcher = fetch,
 } = {}) {
-  return {
-    resolveScope: (report) =>
-      resolveDay(report, { url: ethereumRpcUrl, fetcher }),
+  const providers = {
+    resolveScope: (report) => resolveDay(report, providers.testril),
     async testril(name, args, payment) {
       const client = new Client({ name: "wallet-statement", version: "0.1.0" });
       try {
@@ -202,4 +200,5 @@ export function createProviders({
       }
     },
   };
+  return providers;
 }
