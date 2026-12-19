@@ -61,8 +61,13 @@ export function env(extra = {}) {
   };
 }
 
-// Scripted SolidRPC + proxy. paid: function(method) => {status, body} or result
-export function peers({ paid = {}, proxy = {}, capsOverride } = {}) {
+// Paid responses can be RPC results, HTTP replies, or functions of the frame.
+export function peers({
+  paid = {},
+  proxy = {},
+  capsOverride,
+  quoteTtlMs = 120_000,
+} = {}) {
   const log = { solid: [], proxy: [], payments: [], quotes: [] };
   const payer = privateKeyToAccount(PAYER_KEY).address;
   const fetchFn = async (input, init = {}) => {
@@ -106,7 +111,7 @@ export function peers({ paid = {}, proxy = {}, capsOverride } = {}) {
           amountUnits: "5",
           items: [{ method: body.method, amount: "5" }],
           requestHash: hash,
-          expiresAt: new Date(Date.now() + 120000).toISOString(),
+          expiresAt: new Date(Date.now() + quoteTtlMs).toISOString(),
         },
       });
     }
@@ -162,9 +167,9 @@ export function peers({ paid = {}, proxy = {}, capsOverride } = {}) {
     log.solid.push(body.method);
     const r = paid[body.method];
     if (r instanceof Error) throw r;
-    if (r && typeof r === "object" && "status" in r)
-      return json(r.status, r.body);
     const result = typeof r === "function" ? r(body) : r;
+    if (result && typeof result === "object" && "status" in result)
+      return json(result.status, result.body);
     if (result && typeof result === "object" && result.rpcError)
       return json(200, { jsonrpc: "2.0", id: body.id, error: result.rpcError });
     return json(200, { jsonrpc: "2.0", id: body.id, result });

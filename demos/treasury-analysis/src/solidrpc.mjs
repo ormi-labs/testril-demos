@@ -1,8 +1,5 @@
-// SolidRPC over x402 as the primary RPC, with the Ormi RPC proxy only as the
-// fallback when a SolidRPC call fails. Mirrors Testril's Router
-// (crates/adapters/alloy-adapter/src/solidrpc.rs, PR #457): every request goes to
-// SolidRPC's paid lane first; the proxy answers only after SolidRPC failed, and
-// every fallback writes one warning. Callers see one ordinary RPC transport.
+// SolidRPC x402 is the primary RPC. The Ormi RPC proxy answers after a paid
+// lane failure and during its cooldown. Every fallback writes one warning.
 import { custom, hashTypedData, sha256, stringToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -12,6 +9,7 @@ const SETTLEMENT = "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003";
 const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const REQUEST_TIMEOUT_MS = 30_000;
 const CAPABILITIES_TTL_MS = 60_000;
+const COOLDOWN_MS = 30_000;
 const PUBLIC_RPC_HOSTS = new Set([
   "sepolia.base.org",
   "mainnet.base.org",
@@ -26,6 +24,9 @@ const isPublicNode = (host) =>
   host === "publicnode.com" ||
   host.endsWith(".publicnode.com");
 const READ_LIMIT = 4 * 1024 * 1024;
+// SolidRPC quotes last 180 s, but live quotes expire about 180.1 s after they
+// arrive, so allow a little clock skew before calling a quote invalid.
+const MAX_QUOTE_LIFETIME_MS = 190_000;
 
 const CHAINS = {
   1: "ETHEREUM",
@@ -164,6 +165,7 @@ function channelFrom(template, payer, salt) {
     !/^0x[0-9a-fA-F]{40}$/.test(template?.payTo ?? "") ||
     !/^0x[0-9a-fA-F]{40}$/.test(extra.receiverAuthorizer ?? "") ||
     !Number.isSafeInteger(extra.withdrawDelay) ||
+    extra.withdrawDelay < 0 ||
     extra.withdrawDelay >= 2 ** 40
   )
     return undefined;
@@ -310,7 +312,7 @@ function quoted(body, url, frame, hash, channel, now) {
   const items = Array.isArray(quote.items) ? quote.items : [];
   const atoms = Number(accepted?.amount);
   const expires = Date.parse(quote.expiresAt);
-  const sum = items.reduce((total, item) => total + Number(item.amount), 0);
+  const sum = items.reduce((total, item) => total + Number(item?.amount), 0);
   if (
     body.x402Version !== 2 ||
     body.resource?.url !== url ||
@@ -321,30 +323,17 @@ function quoted(body, url, frame, hash, channel, now) {
     !Number.isSafeInteger(atoms) ||
     atoms <= 0 ||
     items.length !== calls.length ||
-    !items.every((item, i) => item.method === calls[i].method) ||
+    !items.every((item, i) => item?.method === calls[i].method) ||
     sum !== atoms ||
     quote.requestHash !== hash.slice(2) ||
     !(expires > now) ||
-    expires - now > 180_000
+    expires - now > MAX_QUOTE_LIFETIME_MS
   )
     return undefined;
   return { accepted, atoms, expires };
 }
 
 // ---------------------------------------------------------------- wire
-const BLOCK_TAG_INDEX = {
-  eth_getBlockByNumber: 0,
-  eth_getBlockReceipts: 0,
-  eth_call: 1,
-  eth_estimateGas: 1,
-  eth_getBalance: 1,
-  eth_getCode: 1,
-  eth_getTransactionCount: 1,
-  eth_feeHistory: 1,
-  eth_getStorageAt: 2,
-  eth_getProof: 2,
-};
-
 // SolidRPC prices an eth_call without gas at the network default; the calls it
 // still caps get the lane's gas limit filled in, as Testril does.
 function frameFor(method, params, caps) {
@@ -376,31 +365,8 @@ function frameFor(method, params, caps) {
   return frame;
 }
 
-function usesPendingTag(frame) {
-  const index = BLOCK_TAG_INDEX[frame.method];
-  if (index === undefined) return false;
-  const tag = frame.params[index];
-  return tag === "pending" || tag?.blockNumber === "pending";
-}
-
-function admit(caps, chainId, frame) {
-  const network = caps.networks?.find((n) => n.chainId === chainId);
-  if (!network) throw fallback("chain unavailable on the paid lane");
-  if (!network.methods?.includes(frame.method))
-    throw fallback("method unavailable on the paid lane");
-  if (frame.method === "eth_call" && network.ethCallGas) {
-    const gas = quantity(frame.params[0]?.gas);
-    if (gas !== undefined && gas > network.ethCallGas.max)
-      throw refused("gas exceeds the SolidRPC eth_call limit");
-  }
-  if (
-    frame.method === "eth_estimateGas" &&
-    quantity(frame.params[0]?.gas) > caps.limits?.gas
-  )
-    throw fallback("requested gas exceeds the SolidRPC gas limit");
-  if (usesPendingTag(frame))
-    throw fallback("the pending block tag is unavailable on the paid lane");
-}
+// There is no client-side request whitelist: every call goes to SolidRPC
+// first, and only a SolidRPC failure sends it to the RPC proxy.
 
 // ---------------------------------------------------------------- transport
 async function readJson(response) {
@@ -414,7 +380,11 @@ async function readJson(response) {
   }
 }
 
-const peerCode = (body) => body?.code ?? body?.error?.code;
+// SolidRPC reports price corrections as { code: "price_mismatch" } or with
+// error as the plain string "price_mismatch".
+const peerCode = (body) =>
+  body?.code ??
+  (typeof body?.error === "string" ? body.error : body?.error?.code);
 
 function isEnvelope(body, id) {
   return (
@@ -486,7 +456,7 @@ function createPayer(config, fetchFn) {
     capsAt: 0,
     channel: undefined,
     voucher: undefined,
-    halted: undefined,
+    cooldown: undefined,
     reserved: 0n,
     spent: 0n,
   };
@@ -629,7 +599,6 @@ function createPayer(config, fetchFn) {
       const id = crypto.randomUUID();
       const header = await payment(call, offer, id, expires);
       let receipt;
-      let ambiguous = false;
       let failure = refused("paid result unresolved");
       for (let attempt = 0; attempt < 3; attempt++) {
         if (!receipt && Date.now() >= expires) break;
@@ -646,82 +615,54 @@ function createPayer(config, fetchFn) {
             timedOut = true;
             failure = outage("SolidRPC request timed out");
             // A timed-out POST may have settled. Only retry a known receipt.
-            if (!receipt) break;
+            if (receipt) continue;
           } else {
             failure =
               error instanceof SolidRpcFailure
                 ? error
                 : outage("SolidRPC transport failed");
           }
-          ambiguous = true;
-          continue;
+          break;
         }
         const status = response.status;
-        failure =
-          status >= 500 || status === 429
-            ? outage("SolidRPC did not deliver the paid result")
-            : refused("SolidRPC did not deliver the paid result");
-        if (status >= 500 || status === 202) ambiguous = true;
-        if (body === undefined) {
-          if (status === 200) failure = outage("invalid SolidRPC response");
-          ambiguous = true;
-          continue;
-        }
         const code = peerCode(body);
-        if (status === 200 && isEnvelope(body, call.frame.id)) {
+        if (status >= 500 || status === 429)
+          throw outage(
+            status === 429
+              ? `SolidRPC rate limited the paid request (HTTP ${status})`
+              : "SolidRPC did not deliver the paid result",
+          );
+        if (status === 200) {
+          if (!isEnvelope(body, call.frame.id))
+            throw outage("invalid SolidRPC response envelope");
           charged = true;
           return body;
         }
         if (status === 202) {
           if (
-            body.charged === true &&
+            body?.charged === true &&
             body.status === "COMPLETED" &&
             typeof body.receiptId === "string"
           )
             charged = true;
-          const next =
-            typeof body.receiptId === "string" &&
-            body.receiptUrl === url(`receipts/${body.receiptId}`)
-              ? body.receiptUrl
-              : undefined;
-          if (next) receipt = next;
-          else if (charged) break;
+          if (
+            typeof body?.receiptId !== "string" ||
+            body.receiptUrl !== url(`receipts/${body.receiptId}`)
+          )
+            break;
+          receipt = body.receiptUrl;
           const wait = Number(response.headers.get("retry-after"));
-          if (wait > 0 && wait <= 5)
+          if (attempt < 2 && wait > 0 && wait <= 5)
             await new Promise((r) => setTimeout(r, wait * 1000));
           continue;
         }
-        if (charged) {
-          if (status >= 500) continue;
-          break;
-        }
-        if (
-          status === 402 &&
-          ["price_mismatch", "price_version_mismatch"].includes(code) &&
-          !ambiguous
-        )
-          return { correction: body };
-        const notAdmitted =
-          (status === 402 && code === "channel_funding_required") ||
-          (status === 429 &&
-            ["channel_concurrency_limit", "wallet_concurrency_limit"].includes(
-              code,
-            )) ||
-          (status === 403 && code === "wallet_refused") ||
-          status === 409;
-        if (notAdmitted) {
-          if (status === 403 || status === 409)
-            state.halted = "SolidRPC refused payment";
-          if (status === 402 && code === "channel_funding_required")
+        if (!receipt && status === 402) {
+          if (["price_mismatch", "price_version_mismatch"].includes(code))
+            return { correction: body };
+          if (code === "channel_funding_required")
             throw fallback("SolidRPC channel funding required");
-          if (status === 429) throw outage(`SolidRPC ${code}`);
-          throw failure;
         }
-        if (status < 500) {
-          if (status === 200)
-            failure = outage("invalid SolidRPC response envelope");
-          break;
-        }
+        throw refused(`SolidRPC refused the paid request (HTTP ${status})`);
       }
       throw failure;
     } finally {
@@ -734,7 +675,6 @@ function createPayer(config, fetchFn) {
   return {
     state,
     async request(chainId, method, params, timeoutMs) {
-      if (state.halted) throw refused(state.halted);
       async function send(input, init, shouldRead = () => true) {
         const signal = AbortSignal.timeout(timeoutMs);
         try {
@@ -755,7 +695,6 @@ function createPayer(config, fetchFn) {
       }
       const caps = await capabilities(send);
       const frame = frameFor(method, params, caps);
-      admit(caps, chainId, frame);
       const endpoint = url(`evm/${chainId}`);
       const call = {
         url: endpoint,
@@ -825,31 +764,45 @@ export function solidRpcTransport(
   return custom(
     {
       async request({ method, params }) {
+        const { cooldown } = payer.state;
         let failure;
-        try {
-          const answer = await payer.request(
-            chainId,
-            method,
-            params,
-            timeoutMs,
-          );
-          if (answer.error) {
-            // A completed chain error (revert, nonce too low) is the node's answer.
-            const error = new Error(answer.error.message);
-            error.code = answer.error.code;
-            error.data = answer.error.data;
+        if (cooldown && Date.now() < cooldown.until) {
+          failure = cooldown.failure;
+        } else {
+          try {
+            const answer = await payer.request(
+              chainId,
+              method,
+              params,
+              timeoutMs,
+            );
             if (
-              answer.error.code === -32005 &&
+              answer.error?.code === -32005 &&
               answer.error.message === "capacity exceeded, retry later"
             )
-              failure = outage("SolidRPC gateway capacity");
-            else throw error;
-          } else return answer.result;
-        } catch (error) {
-          if (!(error instanceof SolidRpcFailure)) throw error;
-          failure = error;
+              throw outage("SolidRPC gateway capacity");
+            // An RPC envelope, including a completed chain error, confirms recovery.
+            if (payer.state.cooldown === cooldown)
+              payer.state.cooldown = undefined;
+            if (answer.error) {
+              const error = new Error(answer.error.message);
+              error.code = answer.error.code;
+              error.data = answer.error.data;
+              throw error;
+            }
+            return answer.result;
+          } catch (error) {
+            if (!(error instanceof SolidRpcFailure)) throw error;
+            failure = error;
+            if (failure.kind === "outage" || failure.kind === "refused") {
+              payer.state.cooldown = {
+                until: Date.now() + COOLDOWN_MS,
+                failure,
+              };
+              if (failure.kind === "refused") payer.state.capsAt = 0;
+            }
+          }
         }
-        if (failure.kind === "refused") throw failure;
         warn(
           JSON.stringify({
             warning: "SolidRPC fell back to rpc",
