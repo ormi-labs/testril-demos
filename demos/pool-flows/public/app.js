@@ -862,15 +862,17 @@ async function restoreRuns() {
         throw new Error("Invalid saved run");
       run.method ??= "transactions";
       scope(run.scope.window ?? run.scope.hour, run.method);
-      if (run.status === "running") {
-        run.status = "stopped";
-        run.error =
-          "Run interrupted. Check any pending purchase before starting again.";
-      }
-      liveRuns[run.method] = run;
+      // Only completed runs come back on a fresh visit. Failed, cancelled,
+      // interrupted or unresolved runs from an earlier visit are not shown.
+      if (run.status === "done" && !run.pending) liveRuns[run.method] = run;
     }
+    await journal.forgetUnfinished();
     if (legacy) {
-      await journal.save(liveRuns[oldRun.method ?? "transactions"]);
+      const migrated = runs.find(
+        (run) => run.method === (oldRun.method ?? "transactions"),
+      );
+      if (migrated.status === "done" && !migrated.pending)
+        await journal.save(migrated);
       localStorage.removeItem(journalKey);
     }
     storageBlocked = false;

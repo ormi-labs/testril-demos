@@ -34,6 +34,18 @@ export async function openRunJournal() {
         const request = store.getAll();
         request.onsuccess = () => done(request.result);
       }),
+    // A fresh visit does not bring back unfinished runs. Their unresolved
+    // purchases are released so they cannot block a new run.
+    forgetUnfinished: () =>
+      transaction("readwrite", (store, done) => {
+        const request = store.getAll();
+        request.onsuccess = () => {
+          for (const saved of request.result)
+            if (saved.status !== "done" || saved.pending)
+              store.put({ ...saved, status: "stopped", pending: null });
+          done();
+        };
+      }),
     save: (run) =>
       transaction("readwrite", (store, done, stop) => {
         const request = store.getAll();

@@ -1002,7 +1002,134 @@ test("a rejected signed payment shows its reason and keeps payment-check guidanc
   );
 });
 
-test("an old hourly pending purchase survives the daily UI upgrade without another signature", async ({
+const readJournal = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("testril-pool-flows", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("runs");
+          const all = tx.objectStore("runs").getAll();
+          tx.oncomplete = () => {
+            db.close();
+            resolve(all.result);
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+  );
+
+const seedJournal = (page, runs) =>
+  page.addInitScript(
+    (values) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("testril-pool-flows", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("runs", { keyPath: "method" });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("runs", "readwrite");
+          for (const value of values) tx.objectStore("runs").put(value);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+    runs,
+  );
+
+async function interruptedRun(method = "transactions") {
+  const run = JSON.parse(
+    await readFile(
+      new URL("../recordings/day-2026-12-16.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  return Object.assign(run, {
+    kind: "live",
+    method,
+    status: "stopped",
+    id: "cb7f5ee1-3335-4347-a766-46999e0a814c",
+    error:
+      "The request could not finish. Check any submitted payment before another run. Reference: cb7f5ee1-3335-4347-a766-46999e0a814c.",
+    pending: {
+      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      provider: "nansen",
+      action: "read",
+    },
+  });
+}
+
+test("an old failed run with an unresolved purchase is not shown on a fresh visit and does not block a new run", async ({
+  page,
+}) => {
+  await installWallet(page);
+  await seedJournal(page, [await interruptedRun()]);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#notice")).not.toContainText("cb7f5ee1");
+  await expect(reading(page, "testril", "cost")).toHaveText("—");
+  await expect(reading(page, "testril", "time")).toHaveText("—");
+  await expect(page.locator("#transfer-count")).toHaveText("—");
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await expect(page.locator("#run")).toBeEnabled();
+  await expect(page.locator('[data-run-method="totals"]')).toBeEnabled();
+  await expect(page.locator("#report-date")).toBeEnabled();
+  expect((await readJournal(page)).every((run) => !run.pending)).toBe(true);
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  for (let step = 0; step < 15; step++) {
+    await expect
+      .poll(
+        async () =>
+          (await page.locator("#notice").innerText()).startsWith(
+            "Run complete",
+          ) || (await page.getByRole("dialog").isVisible()),
+      )
+      .toBe(true);
+    if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
+      break;
+    await page.locator('#payment-dialog [value="approve"]').click();
+  }
+  await expect(page.locator("#notice")).toContainText("Run complete");
+  await expect(page.locator("#notice")).not.toContainText("unresolved");
+  const saved = await readJournal(page);
+  expect(saved.find((run) => run.method === "transactions").status).toBe(
+    "done",
+  );
+});
+
+test("an old interrupted run without a pending purchase is not shown on a fresh visit", async ({
+  page,
+}) => {
+  const old = { ...(await interruptedRun()), status: "running", pending: null };
+  await seedJournal(page, [old]);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#notice")).not.toContainText("interrupted");
+  await expect(reading(page, "testril", "cost")).toHaveText("—");
+  await expect(page.locator("#transfer-count")).toHaveText("—");
+});
+
+test("an old hourly unfinished run in the legacy journal is not shown and is not migrated", async ({
   page,
 }) => {
   const old = JSON.parse(
@@ -1034,54 +1161,53 @@ test("an old hourly pending purchase survives the daily UI upgrade without anoth
     if (r.method() === "POST") posts.push(r.url());
   });
   await page.goto("/");
-  await expect(page.locator("#recovery")).toBeVisible();
-  await expect(page.locator("#run")).toBeDisabled();
-  await expect(page.locator('[data-run-method="totals"]')).toBeDisabled();
-  await expect(page.locator("#report-date")).toBeDisabled();
-  await expect(page.locator("#archived-window")).toContainText("12:00–13:00");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: "Download pending attempt" }).click(),
-  ]);
-  const saved = JSON.parse(await readFile(await download.path(), "utf8"));
-  expect(saved.pending).toEqual(old.pending);
-  expect(saved.scope.hour).toBe(12);
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#report-date")).toBeEnabled();
+  await expect(page.locator("#archived-window")).toBeEmpty();
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("testril-wallet-statement:last-run"),
+    ),
+  ).toBeNull();
+  expect((await readJournal(page)).some((run) => run.pending)).toBe(false);
   expect(posts).toEqual([]);
 });
 
-test("discarding a stuck attempt needs a confirmation and lets the visitor start again", async ({
+test("a failed run stays visible during the visit, and discarding a stuck attempt needs a confirmation", async ({
   page,
 }) => {
-  const old = JSON.parse(
-    await readFile(
-      new URL("../recordings/hour-12.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  Object.assign(old, {
-    kind: "live",
-    status: "stopped",
-    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    pending: {
-      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-      provider: "testril",
-      action: "materialize",
-    },
+  await installWallet(page);
+  await page.route("**/api/runs/**/step", async (route) => {
+    if (route.request().postDataJSON()?.payment) {
+      await route.fetch();
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "unavailable" }),
+      });
+    } else await route.continue();
   });
-  await page.addInitScript(
-    (value) =>
-      localStorage.setItem(
-        "testril-wallet-statement:last-run",
-        JSON.stringify(value),
-      ),
-    old,
+  await page.route(/\/api\/runs\/[^/]+$/, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "unavailable" }),
+    }),
   );
-  const posts = [];
-  page.on("request", (r) => {
-    if (r.method() === "POST") posts.push(r.url());
-  });
   await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  await page.locator('#payment-dialog [value="approve"]').click();
+  await expect(page.locator("#notice")).toContainText("could not finish");
   await expect(page.locator("#recovery")).toBeVisible();
+  await expect(page.locator("#run")).toBeDisabled();
   const messages = [];
   page.on("dialog", (dialog) => {
     messages.push(dialog.message());
@@ -1096,7 +1222,6 @@ test("discarding a stuck attempt needs a confirmation and lets the visitor start
   expect(messages[0]).toMatch(/Check your wallet/);
   await expect(page.locator("#report-date")).toBeEnabled();
   await expect(page.locator("#notice")).toContainText("Attempt discarded");
-  expect(posts).toEqual([]);
 });
 
 test("unavailable browser journals block both methods without a purchase", async ({
