@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test as base, expect } from "@playwright/test";
-import { unzipSync } from "fflate";
 import { asOf, sources } from "../public/alt-costs.js";
 
 const expectedRows = [
@@ -337,31 +336,25 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   }
 });
 
-test("the source ZIP and recorded run download from the page", async ({
+test("the source link opens GitHub and the recorded run downloads from the page", async ({
   page,
 }) => {
   await page.goto("/");
-  const source = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download source ↗" }).click();
-  const zip = await source;
-  expect(zip.suggestedFilename()).toBe("defi-hypothesis-check.zip");
-  const files = unzipSync(await readFile(await zip.path()));
-  for (const path of [
-    "README.md",
-    "src/server.mjs",
-    "public/alt-costs.js",
-    "recordings/historical-run.json",
-  ]) {
-    expect(files[`defi-hypothesis-check/${path}`]).toBeDefined();
-  }
+  const source = page.getByRole("link", { name: "View Source" });
+  await expect(source).toHaveText("View Source ↗");
+  await expect(source.locator('span[aria-hidden="true"]')).toHaveText("↗");
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/ormi-labs/testril-demos/tree/main/demos/defi-hypothesis-check",
+  );
+  await expect(source).toHaveAttribute("target", "_blank");
+  await expect(source).toHaveAttribute("rel", "noopener noreferrer");
   const recording = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download data ↗" }).click();
   const run = await recording;
   expect(run.suggestedFilename()).toBe("defi-hypothesis-check-run.json");
   const json = await readFile(await run.path());
-  expect(json).toEqual(
-    Buffer.from(files["defi-hypothesis-check/recordings/historical-run.json"]),
-  );
+  expect(json).toEqual(await readFile("recordings/historical-run.json"));
   const metadata = JSON.parse(json).metadata;
   expect(metadata.kind).toBe("public-rpc");
   expect(metadata.label).toBe(
