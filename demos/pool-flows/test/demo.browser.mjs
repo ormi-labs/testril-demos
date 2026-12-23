@@ -436,7 +436,16 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByText("Check Testril’s work", { exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator("footer a")).toHaveText("Download source (ZIP) ↗");
+  const source = page.locator("footer a");
+  await expect(source).toHaveText("View Source ↗");
+  await expect(source.locator('span[aria-hidden="true"]')).toHaveText("↗");
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/ormi-labs/testril-demos/tree/main/demos/pool-flows",
+  );
+  await expect(source).toHaveAttribute("target", "_blank");
+  await expect(source).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(source).not.toHaveAttribute("download", /.*/);
   await page.getByText("Payment evidence", { exact: true }).click();
   await expect(page.locator("#payment-evidence")).toContainText("2 payments");
   await expect(page.locator("#payment-evidence")).toContainText("75 payments");
