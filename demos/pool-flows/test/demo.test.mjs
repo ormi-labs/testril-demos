@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp, fileStore } from "../src/server.mjs";
 import { createProviders, nansenRows } from "../src/providers.mjs";
+import { resolveDay } from "../src/report-scope.mjs";
 import { runComparison } from "../public/runner.js";
 import { signPayment } from "../public/payments.js";
 import {
@@ -96,10 +97,9 @@ test("real HTTP/MCP adapters complete approvals, pagination, provenance and reco
     compare(run.providers.testril.rows, run.providers.nansen.rows).matches,
     true,
   );
+  // Production answers provenance for free; the peer does the same.
   assert.ok(
-    run.providers.testril.payments.some(
-      (p) => p.phase === "provenance" && p.amount === "17",
-    ),
+    !run.providers.testril.payments.some((p) => p.phase === "provenance"),
   );
   assert.ok(run.providers.testril.payments.every((p) => p.confirmed));
   assert.equal(
@@ -158,23 +158,28 @@ test("daily totals compare paginated summaries without buying either provider's 
       .length,
     0,
   );
-  const binding = f.calls.find((r) => r.name === "bind");
+  const binding = f.calls.find(
+    (r) => r.name === "bind" && r.args.params.by === "day",
+  );
   assert.deepEqual(binding.args.params, {
-    swap: { wallet: run.scope.wallet, tokens: [run.scope.token] },
+    dependency: { wallet: run.scope.wallet, tokens: [run.scope.token] },
     by: "day",
   });
-  const reads = f.calls.filter((r) => r.name === "read");
-  assert.ok(
-    reads.every(
-      (r) => r.args.bound_function_id === run.scope.bound_function_id,
-    ),
+  // The free day lookup asks provenance on the erc20.wallet_transfers binding.
+  const lookups = f.calls.filter(
+    (r) =>
+      r.name === "provenance" &&
+      r.args.bound_function_id === testril.sourceProvenance.bound_function_id &&
+      r.args.from_block === undefined,
   );
+  assert.ok(lookups.length > 0);
   assert.equal(
     testril.provenance.sources[0].bound_function_id,
     testril.sourceProvenance.bound_function_id,
   );
+  // Production answers provenance for free; the peer does the same.
   assert.ok(
-    testril.payments.filter((p) => p.phase === "provenance").length === 2,
+    testril.payments.filter((p) => p.phase === "provenance").length === 0,
   );
   assert.doesNotMatch(JSON.stringify(run), /signature|channelConfig/);
   const durable = await f.store.load(run.id);
@@ -236,9 +241,7 @@ test("a daily provenance reference to another source stops before Nansen and ret
   assert.equal(f.calls.filter((r) => r.provider === "nansen").length, 0);
   const saved = await f.store.load(run.id);
   assert.equal(saved.stopped, true);
-  assert.ok(
-    saved.operations.some((o) => o.action === "provenance" && o.confirmed),
-  );
+  assert.ok(saved.operations.some((o) => o.action === "read" && o.confirmed));
 });
 
 test("PR 386 directions preserve event identity and self-transfers count once without moving amounts", () => {
@@ -680,7 +683,17 @@ test("selected UTC days resolve different blocks and reach both paid data adapte
             c.args.to_time === run.scope.to_time,
         ),
     );
-    assert.ok(f.rpcCalls.length > 3 && f.rpcCalls.length < 60);
+    // The day boundaries come from Testril, not from an Ethereum node.
+    assert.equal(f.rpcCalls.length, 0);
+    assert.ok(
+      f.calls.some(
+        (c) =>
+          c.provider === "testril" &&
+          c.name === "read" &&
+          !c.paid &&
+          c.args.from_time === run.scope.from_time,
+      ),
+    );
     const stored = await f.store.load(run.id);
     const { bound_function_id, ...report } = run.scope;
     assert.equal(bound_function_id, stored.bound);
@@ -712,35 +725,32 @@ test("bad dates are rejected before any node lookup or purchase", async (t) => {
   assert.equal(f.calls.length, 0);
 });
 
-test("unavailable or wrong-network Ethereum nodes stop before signing or data purchases", async (t) => {
-  for (const options of [{ rpcFailure: true }, { rpcChain: "0x2105" }]) {
-    const f = await fixture(t, options);
-    let signatures = 0;
-    const run = await runComparison({
-      window: "2026-11-09",
-      payer: account.address,
-      request: f.request,
-      approve: () => assert.fail("Unexpected purchase approval"),
-      sign: () => {
-        signatures++;
-      },
-      persist: () => {},
-    });
-    assert.equal(run.status, "stopped");
-    assert.equal(run.pending, null);
-    assert.equal(run.id, null);
-    assert.match(run.error, /No data purchases were submitted/);
-    assert.doesNotMatch(JSON.stringify(run), /private node failure/);
-    assert.equal(signatures, 0);
-    assert.equal(f.calls.length, 0);
-    const response = await fetch(`${f.base}/api/runs`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ payer: account.address, window: "2026-11-09" }),
-    });
-    assert.equal(response.status, 503);
-    assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
-  }
+test("a Testril day lookup failure stops before signing or data purchases", async (t) => {
+  const f = await fixture(t, { bindingRefusal: true });
+  let signatures = 0;
+  const run = await runComparison({
+    window: "2026-11-09",
+    payer: account.address,
+    request: f.request,
+    approve: () => assert.fail("Unexpected purchase approval"),
+    sign: () => {
+      signatures++;
+    },
+    persist: () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(run.pending, null);
+  assert.equal(run.id, null);
+  assert.match(run.error, /No data purchases were submitted/);
+  assert.equal(signatures, 0);
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+  const response = await fetch(`${f.base}/api/runs`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ payer: account.address, window: "2026-11-09" }),
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "SCOPE_UNAVAILABLE");
 });
 
 const memory = () => {
@@ -908,4 +918,245 @@ test("a payment from an address the run did not name is not forwarded to Nansen"
     payment: await sign(session),
   });
   assert.equal(paid.payment.confirmed, true);
+});
+
+test("signed payments that fail quote checks are rejected with a distinct reason and are not forwarded", async (t) => {
+  const f = await fixture(t);
+  const session = privateKeyToAccount(`0x${"0".repeat(62)}22`);
+  const logs = [];
+  const previous = console.error;
+  console.error = (value) => logs.push(value);
+  t.after(() => {
+    console.error = previous;
+  });
+  async function quotedRun() {
+    const { id } = await f.request("api/runs", {
+      payer: account.address,
+      window: 12,
+      sessionPayer: session.address,
+    });
+    const body = { action: "transactions", id: crypto.randomUUID(), page: 1 };
+    const quote = await f.request(`api/runs/${id}/step`, body);
+    return { id, body, quote };
+  }
+  const sign = (quote, accepted = quote.accepted) =>
+    signPayment(
+      sessionWallet(wallet(), {
+        privateKey: `0x${"0".repeat(62)}22`,
+      }),
+      session.address,
+      quote.challenge,
+      accepted,
+      quote.plan,
+    );
+  async function step(id, body) {
+    const response = await fetch(`${f.base}/api/runs/${id}/step`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  function logged(reason) {
+    return logs
+      .map((value) => {
+        try {
+          return JSON.parse(String(value));
+        } catch {
+          return null;
+        }
+      })
+      .find((row) => row?.reason === reason);
+  }
+
+  const missing = await quotedRun();
+  const unpaid = await f.request("api/runs", {
+    payer: account.address,
+    window: 12,
+    sessionPayer: session.address,
+  });
+  const noQuote = await step(unpaid.id, {
+    action: "transactions",
+    id: crypto.randomUUID(),
+    page: 1,
+    payment: await sign(missing.quote),
+  });
+  assert.equal(noQuote.status, 400);
+  assert.equal(noQuote.body.code, "PAYMENT_QUOTE_MISSING");
+  assert.equal(
+    noQuote.body.error,
+    "This payment does not match a stored quote.",
+  );
+  assert.equal(logged("PAYMENT_QUOTE_MISSING").run, unpaid.id);
+
+  const wrongPage = await quotedRun();
+  const page = await step(wrongPage.id, {
+    ...wrongPage.body,
+    id: crypto.randomUUID(),
+    page: 2,
+    payment: await sign(wrongPage.quote),
+  });
+  assert.equal(page.status, 400);
+  assert.equal(page.body.code, "PAYMENT_QUOTE_ACTION_OR_PAGE");
+  assert.equal(
+    page.body.error,
+    "This payment is for a different action or page than the stored quote.",
+  );
+  assert.equal(logged("PAYMENT_QUOTE_ACTION_OR_PAGE").run, wrongPage.id);
+
+  const expired = await quotedRun();
+  const stored = await f.store.load(expired.id);
+  stored.challenge.at = Date.now() - 90001;
+  await f.store.save(stored);
+  const late = await step(expired.id, {
+    ...expired.body,
+    payment: await sign(expired.quote),
+  });
+  assert.equal(late.status, 400);
+  assert.equal(late.body.code, "PAYMENT_QUOTE_EXPIRED");
+  assert.equal(late.body.error, "The payment quote expired.");
+  assert.equal(logged("PAYMENT_QUOTE_EXPIRED").run, expired.id);
+
+  const mismatched = await quotedRun();
+  const details = await step(mismatched.id, {
+    ...mismatched.body,
+    payment: await sign(mismatched.quote, {
+      ...mismatched.quote.accepted,
+      amount: "99999",
+    }),
+  });
+  assert.equal(details.status, 400);
+  assert.equal(details.body.code, "PAYMENT_QUOTE_DETAILS");
+  assert.equal(
+    details.body.error,
+    "The payment details do not match the stored quote.",
+  );
+  const detailLog = logged("PAYMENT_QUOTE_DETAILS");
+  assert.equal(detailLog.run, mismatched.id);
+  assert.deepEqual(detailLog.differed, ["amount"]);
+  assert.doesNotMatch(JSON.stringify(logs), /signature|privateKey|payload/);
+
+  const signed = await quotedRun();
+  const other = privateKeyToAccount(`0x${"0".repeat(62)}33`);
+  const foreign = await step(signed.id, {
+    ...signed.body,
+    payment: await signPayment(
+      sessionWallet(wallet(), { privateKey: `0x${"0".repeat(62)}33` }),
+      other.address,
+      signed.quote.challenge,
+      signed.quote.accepted,
+      signed.quote.plan,
+    ),
+  });
+  assert.equal(foreign.status, 400);
+  assert.equal(foreign.body.code, "PAYMENT_SIGNER");
+  assert.equal(
+    foreign.body.error,
+    "The payment was not signed by this run's wallet or temporary key.",
+  );
+  assert.equal(logged("PAYMENT_SIGNER").run, signed.id);
+
+  assert.equal(f.calls.filter((c) => c.paid).length, 0);
+
+  const { id, body, quote } = await quotedRun();
+  const paid = await f.request(`api/runs/${id}/step`, {
+    ...body,
+    payment: await sign(quote),
+  });
+  assert.equal(paid.payment.confirmed, true);
+  assert.equal(f.calls.filter((c) => c.paid).length, 1);
+});
+
+test("runComparison surfaces a known payment-rejection reason and keeps payment-check guidance", async (t) => {
+  const f = await fixture(t);
+  const ref = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const request = async (path, body) => {
+    if (body?.payment) {
+      const error = new Error("secret provider payload");
+      error.code = "PAYMENT_QUOTE_EXPIRED";
+      error.ref = ref;
+      throw error;
+    }
+    return f.request(path, body);
+  };
+  const run = await runComparison({
+    window: 12,
+    payer: account.address,
+    request,
+    approve: async () => true,
+    sign: (q) =>
+      signPayment(wallet(), account.address, q.challenge, q.accepted, q.plan),
+    persist: () => {},
+    sleep: async () => {},
+  });
+  assert.equal(run.status, "stopped");
+  assert.equal(
+    run.error,
+    "The payment quote expired. Check any submitted payment before another run. Reference: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.",
+  );
+  assert.doesNotMatch(run.error, /secret provider payload/);
+  assert.doesNotMatch(run.error, /could not finish/);
+});
+
+test("day lookup takes the block boundaries from Testril without paying", async () => {
+  const report = {
+    chain_id: 1,
+    wallet: "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+    token: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    from_time: "2026-11-09T00:00:00Z",
+    to_time: "2026-11-10T00:00:00Z",
+  };
+  const bound = `sha256:${"ab".repeat(32)}`;
+  const calls = [];
+  const answer = (read) => async (name, args, payment) => {
+    calls.push({ name, args, payment });
+    if (name === "bind")
+      return { value: { outcome: "success", bound_function_id: bound } };
+    return read;
+  };
+  assert.deepEqual(
+    await resolveDay(
+      report,
+      answer({
+        value: {
+          outcome: "error",
+          kind: "range_unavailable",
+          from_block: 26373603,
+          to_block: 26380784,
+        },
+      }),
+    ),
+    { ...report, from_block: 26373603, to_block: 26380784 },
+  );
+  assert.deepEqual(
+    await resolveDay(
+      report,
+      answer({
+        value: {
+          outcome: "success",
+          from_block: 26373603,
+          to_block: 26380784,
+        },
+      }),
+    ),
+    { ...report, from_block: 26373603, to_block: 26380784 },
+  );
+  assert.deepEqual(
+    calls.map((c) => [c.name, c.payment]),
+    [
+      ["bind", undefined],
+      ["provenance", undefined],
+      ["bind", undefined],
+      ["provenance", undefined],
+    ],
+  );
+  assert.equal(calls[0].args.function_slug, "erc20.wallet_transfers");
+  for (const read of [
+    { challenge: { x402Version: 2, error: "payment_required" } },
+    { value: { outcome: "error", kind: "range_unavailable" } },
+    { value: { outcome: "error", kind: "invalid_params" } },
+  ])
+    await assert.rejects(resolveDay(report, answer(read)), (error) =>
+      error.message.includes("block boundaries"),
+    );
 });

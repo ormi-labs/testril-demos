@@ -37,7 +37,6 @@ export function createApp({
   providers = createProviders({
     testrilUrl: process.env.TESTRIL_MCP_URL,
     nansenUrl: process.env.NANSEN_URL,
-    ethereumRpcUrl: process.env.ETHEREUM_RPC_URL,
   }),
   store = fileStore(resolve(root, "runtime")),
 } = {}) {
@@ -63,7 +62,7 @@ export function createApp({
       else {
         const path = url.pathname === "/" ? "/index.html" : url.pathname;
         if (
-          !/^(?:\/(?:index\.html|style\.css|source\.zip)|\/build\/app\.js|\/assets\/[a-z-]+\.svg|\/recordings\/(?:hour-1[23]|(?:day|totals)-2026-11-10)\.json|\/verification\/(?:evidence\.json|source\.zip))$/.test(
+          !/^(?:\/(?:index\.html|style\.css|source\.zip)|\/build\/app\.js|\/assets\/[a-z-]+\.svg|\/recordings\/(?:hour-1[23]|(?:day|totals)-2026-12-16)\.json|\/verification\/(?:evidence\.json|source\.zip))$/.test(
             path,
           )
         )
