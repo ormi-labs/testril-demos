@@ -12,6 +12,24 @@ import { confirmedReceipt, nansenRows } from "./providers.mjs";
 import { failure, describeFailure } from "./errors.mjs";
 import { nansenCounterparties } from "./transfer-total.mjs";
 
+function rejectPayment(run, reason, differed) {
+  console.error(
+    JSON.stringify({
+      demo: "pool-flows",
+      run: run.id,
+      reason,
+      ...(differed?.length ? { differed } : {}),
+    }),
+  );
+  throw failure(reason);
+}
+function differedKeys(expected, actual) {
+  return [
+    ...new Set([...Object.keys(expected ?? {}), ...Object.keys(actual ?? {})]),
+  ].filter(
+    (key) => JSON.stringify(expected?.[key]) !== JSON.stringify(actual?.[key]),
+  );
+}
 const actions = [
   "bind",
   "coverage",
@@ -98,7 +116,7 @@ export async function execute(run, input, { providers, persist }) {
   if (
     !input ||
     Object.keys(input).some(
-      (k) => !["action", "page", "payment", "id"].includes(k),
+      (k) => !["action", "page", "payment", "id", "cursor"].includes(k),
     ) ||
     !actions.includes(input.action) ||
     (input.action === "transactions" && totals) ||
@@ -127,6 +145,14 @@ export async function execute(run, input, { providers, persist }) {
       input.page > maxPages)
   )
     throw failure("INVALID_REQUEST");
+  if (
+    input.cursor !== undefined &&
+    (input.action !== "read" ||
+      typeof input.cursor !== "string" ||
+      !input.cursor ||
+      input.cursor.length > 4096)
+  )
+    throw failure("INVALID_REQUEST");
   if (input.action === "job" && !run.job) throw failure("INVALID_REQUEST");
   if (input.action === "source-provenance" && !run.sourceBound)
     throw failure("INVALID_REQUEST");
@@ -134,6 +160,7 @@ export async function execute(run, input, { providers, persist }) {
     bound_function_id: run.bound,
     from_time: report.from_time,
     to_time: report.to_time,
+    ...(input.cursor !== undefined && { cursor: input.cursor }),
   };
   const saved = run.challenge;
   let paymentRecord, paidBy;
@@ -146,14 +173,23 @@ export async function execute(run, input, { providers, persist }) {
   };
   const started = performance.now();
   if (input.payment) {
+    if (!saved) rejectPayment(run, "PAYMENT_QUOTE_MISSING");
     if (
-      !saved ||
       saved.action !== input.action ||
       saved.page !== input.page ||
-      Date.now() - saved.at > 90000 ||
+      saved.cursor !== input.cursor
+    )
+      rejectPayment(run, "PAYMENT_QUOTE_ACTION_OR_PAGE");
+    if (Date.now() - saved.at > 90000)
+      rejectPayment(run, "PAYMENT_QUOTE_EXPIRED");
+    if (
       JSON.stringify(saved.accepted) !== JSON.stringify(input.payment.accepted)
     )
-      throw failure("INVALID_REQUEST");
+      rejectPayment(
+        run,
+        "PAYMENT_QUOTE_DETAILS",
+        differedKeys(saved.accepted, input.payment.accepted),
+      );
     // Nansen's one-off authorizations may come from the run's temporary key.
     const from = input.payment.payload?.authorization?.from;
     if (
@@ -162,18 +198,28 @@ export async function execute(run, input, { providers, persist }) {
         (a) => a && a.toLowerCase() === from?.toLowerCase(),
       )
     )
-      throw failure("INVALID_REQUEST");
+      rejectPayment(run, "PAYMENT_SIGNER");
     paidBy = provider === "nansen" ? from : run.payer;
     const deposit = input.payment.payload?.deposit?.amount ?? "0";
-    if (deposit !== saved.plan.depositAmount) throw failure("INVALID_REQUEST");
-    if (
-      saved.accepted.scheme === "batch-settlement" &&
-      (JSON.stringify(input.payment.payload?.channelConfig) !==
-        JSON.stringify(saved.plan.config) ||
-        input.payment.payload?.voucher?.channelId !== saved.plan.channelId ||
-        input.payment.payload.voucher.maxClaimableAmount !== saved.plan.maximum)
-    )
-      throw failure("INVALID_REQUEST");
+    if (deposit !== saved.plan.depositAmount)
+      rejectPayment(run, "PAYMENT_QUOTE_DETAILS", ["deposit"]);
+    if (saved.accepted.scheme === "batch-settlement") {
+      const differed = [
+        ...(JSON.stringify(input.payment.payload?.channelConfig) !==
+        JSON.stringify(saved.plan.config)
+          ? ["channelConfig"]
+          : []),
+        ...(input.payment.payload?.voucher?.channelId !== saved.plan.channelId
+          ? ["channelId"]
+          : []),
+        ...(input.payment.payload.voucher.maxClaimableAmount !==
+        saved.plan.maximum
+          ? ["maxClaimableAmount"]
+          : []),
+      ];
+      if (differed.length)
+        rejectPayment(run, "PAYMENT_QUOTE_DETAILS", differed);
+    }
     const charges = atoms(run.charges) + atoms(saved.accepted.amount),
       deposits = atoms(run.deposits) + atoms(deposit);
     if (charges > atoms(chargeCap) || deposits > atoms(depositCap))
@@ -197,6 +243,7 @@ export async function execute(run, input, { providers, persist }) {
     saved &&
     saved.action === input.action &&
     saved.page === input.page &&
+    saved.cursor === input.cursor &&
     Date.now() - saved.at < 90000
   ) {
     return { outcome: "payment_required", ...saved };
@@ -219,7 +266,7 @@ export async function execute(run, input, { providers, persist }) {
             function_slug: report.function_slug,
             params: totals
               ? {
-                  swap: { wallet: report.wallet, tokens: [report.token] },
+                  dependency: { wallet: report.wallet, tokens: [report.token] },
                   by: "day",
                 }
               : { wallet: report.wallet, tokens: [report.token] },
@@ -304,6 +351,7 @@ export async function execute(run, input, { providers, persist }) {
       run.challenge = {
         action: input.action,
         ...(input.page ? { page: input.page } : {}),
+        ...(input.cursor !== undefined && { cursor: input.cursor }),
         at: Date.now(),
         accepted,
         plan,
@@ -354,19 +402,26 @@ export async function execute(run, input, { providers, persist }) {
           }
           if (input.action === "read") {
             // A read answers one page and names the next with `next_cursor`.
-            // Pool Flows reports a whole day, so a page that is not the last
-            // one is never presented as the day: it stops the run instead.
+            // Return this page with its cursor; the runner asks for each next
+            // page (quoted and paid on its own) until the cursor is empty.
+            const nextCursor =
+              provider === "testril" &&
+              typeof value.next_cursor === "string" &&
+              value.next_cursor !== ""
+                ? value.next_cursor
+                : null;
             if (
               provider === "testril" &&
               value.next_cursor !== undefined &&
               value.next_cursor !== null &&
-              value.next_cursor !== ""
+              typeof value.next_cursor !== "string"
             )
-              throw new Error("Incomplete read page");
+              throw new Error("Invalid read cursor");
             value = {
               rows: totals
                 ? validateCounterparties(value.values, report)
                 : validateRows(value.values, report, provider),
+              ...(nextCursor && { next_cursor: nextCursor }),
             };
           }
           if (input.action === "materialize") {

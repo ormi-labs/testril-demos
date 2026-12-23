@@ -13,6 +13,16 @@ class Stop extends Error {
     this.code = code;
   }
 }
+const paymentRejectionMessages = {
+  PAYMENT_QUOTE_MISSING: "This payment does not match a stored quote.",
+  PAYMENT_QUOTE_ACTION_OR_PAGE:
+    "This payment is for a different action or page than the stored quote.",
+  PAYMENT_QUOTE_EXPIRED: "The payment quote expired.",
+  PAYMENT_QUOTE_DETAILS: "The payment details do not match the stored quote.",
+  PAYMENT_SIGNER:
+    "The payment was not signed by this run's wallet or temporary key.",
+};
+const paymentGuidance = "Check any submitted payment before another run.";
 // Testril refused a signed payment and settled nothing; the caller re-checks
 // the day before deciding whether to pay again.
 class Refused extends Error {}
@@ -79,7 +89,7 @@ export async function runComparison({
   const started = performance.now();
   let active;
   let nansenCalls = 0;
-  async function action(provider, name, page) {
+  async function action(provider, name, page, cursor) {
     const target = run.providers[provider],
       phase = phaseFor(name),
       id = crypto.randomUUID();
@@ -87,7 +97,12 @@ export async function runComparison({
     target.stage = name;
     target.status = "running";
     await save();
-    const body = { action: name, id, ...(page ? { page } : {}) };
+    const body = {
+      action: name,
+      id,
+      ...(page ? { page } : {}),
+      ...(cursor ? { cursor } : {}),
+    };
     const start = performance.now();
     let wait = 0;
     let reply = await request(`api/runs/${run.id}/step`, body);
@@ -280,7 +295,28 @@ export async function runComparison({
     }
     if (!Array.isArray(read.rows))
       throw new Stop("INVALID_RESULT", "Testril did not return transfers.");
-    t.rows = read.rows;
+    // Follow each next page the read names, as a client reading the whole day would.
+    t.rows = [...read.rows];
+    const seenCursors = new Set();
+    let cursor = read.next_cursor;
+    while (typeof cursor === "string" && cursor !== "") {
+      if (seenCursors.has(cursor) || seenCursors.size >= 20)
+        throw new Stop(
+          "INCOMPLETE_REPORT",
+          "Testril kept naming another page of this day. The run stopped without presenting a partial day.",
+        );
+      seenCursors.add(cursor);
+      const next = await action("testril", "read", undefined, cursor);
+      if (!Array.isArray(next.rows))
+        throw new Stop("INVALID_RESULT", "Testril did not return transfers.");
+      t.rows.push(...next.rows);
+      if (t.rows.length > maxRows)
+        throw new Stop(
+          "REPORT_TOO_LARGE",
+          "The report exceeds this demo's row limit.",
+        );
+      cursor = next.next_cursor;
+    }
     t.provenance = await action("testril", "provenance");
     if (method === "totals")
       t.sourceProvenance = await action("testril", "source-provenance");
@@ -340,7 +376,11 @@ export async function runComparison({
         ? error.message
         : !run.id
           ? "Could not check the day. No data purchases were submitted. Try another day or try again later."
-          : "The request could not finish. Check any submitted payment before another run.";
+          : `${
+              Object.hasOwn(paymentRejectionMessages, error?.code)
+                ? paymentRejectionMessages[error.code]
+                : "The request could not finish."
+            } ${paymentGuidance}`;
     if (typeof error?.ref === "string" && /^[a-f0-9-]{36}$/.test(error.ref)) {
       run.failureReference = error.ref;
       run.error += ` Reference: ${error.ref}.`;

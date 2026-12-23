@@ -13,8 +13,8 @@ const recording = (name) =>
     ),
   );
 const elapsed = (ms) => `${(ms / 1000).toFixed(2)} s`;
-const day = recording("day-2026-11-10.json");
-const totals = recording("totals-2026-11-10.json");
+const day = recording("day-2026-12-16.json");
+const totals = recording("totals-2026-12-16.json");
 const dayRead = [
   phaseDuration(day.providers.testril, "query"),
   phaseDuration(day.providers.nansen, "query"),
@@ -231,8 +231,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     await expect(
       page.getByRole("heading", { name: heading, exact: true }),
     ).toBeVisible();
-  await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
-  await expect(reading(page, "nansen", "cost")).toHaveText("$0.690000");
+  await expect(reading(page, "testril", "cost")).toHaveText("$0.000349");
+  await expect(reading(page, "nansen", "cost")).toHaveText("$0.750000");
   await expect(reading(page, "testril", "time")).toHaveText(
     elapsed(dayRead[0]),
   );
@@ -244,7 +244,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(relative(page, "testril", "cost")).toBeEmpty();
   await expect(relative(page, "testril", "time")).toBeEmpty();
   await expect(relative(page, "nansen", "cost")).toHaveText(
-    "96× Testril's cost",
+    "2149× Testril's cost",
   );
   await expect(relative(page, "nansen", "time")).toHaveText(
     vsTestrilTime(dayRead[1], dayRead[0]),
@@ -291,7 +291,9 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByText("Compare USDC flows", { exact: true }),
   ).toBeVisible();
-  await expect(metric(page, "cost").getByRole("heading")).toHaveText("Cost");
+  await expect(metric(page, "cost").getByRole("heading")).toHaveText(
+    "Read-only cost",
+  );
   await expect(metric(page, "time").getByRole("heading")).toHaveText("Time");
   const costBars = metric(page, "cost").locator(
     '[data-provider="testril"] .bar-track, [data-provider="nansen"] .bar-track',
@@ -310,13 +312,13 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   expect(testrilShare).toBeGreaterThan(0);
   expect(testrilShare).toBeLessThan(0.02);
   expect(nansenShare).toBe(1);
-  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7772");
   await expect(page.locator("#totals-summary-agreement")).toBeEmpty();
   await expect(reading(page, "testril", "cost", "totals")).toHaveText(
-    "$0.007193",
+    "$0.000042",
   );
   await expect(reading(page, "nansen", "cost", "totals")).toHaveText(
-    "$0.050000",
+    "$0.100000",
   );
   await expect(reading(page, "dune", "cost", "totals")).toBeEmpty();
   await expect(reading(page, "dune", "time", "totals")).toBeEmpty();
@@ -324,8 +326,27 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(reading(page, "allium", "time", "totals")).toBeEmpty();
   await expect(relative(page, "testril", "cost", "totals")).toBeEmpty();
   await expect(relative(page, "nansen", "cost", "totals")).toHaveText(
-    "7× Testril's cost",
+    "2381× Testril's cost",
   );
+  for (const [method, testril, nansen, ratio] of [
+    ["transfers", "$0.000902", "$0.750000", "831×"],
+    ["totals", "$0.000079", "$0.100000", "1266×"],
+  ]) {
+    const readWrite = metric(page, "read-write", method);
+    await expect(readWrite.getByRole("heading")).toHaveText("Read-write cost");
+    await expect(readWrite.locator("strong")).toHaveText([testril, nansen]);
+    await expect(readWrite.locator(".relative")).toHaveText(
+      `${ratio} Testril's cost`,
+    );
+    await expect(
+      readWrite.getByText("Includes Testril preparation paid in this run."),
+    ).toBeVisible();
+    await expect(
+      readWrite.getByText(
+        "Nansen’s write/indexing cost is unknown and excluded.",
+      ),
+    ).toBeVisible();
+  }
   await expect(relative(page, "nansen", "time", "totals")).toHaveText(
     vsTestrilTime(totalsRead[1], totalsRead[0]),
   );
@@ -353,17 +374,18 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await assertProviderNamesBold(page, "totals");
   await measureProviderNameSpacing(page, "totals");
   await page.selectOption("#comparison-method", "totals");
-  await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
+  await expect(reading(page, "testril", "cost")).toHaveText("$0.000349");
   await expect(page.locator("#agreement")).toBeEmpty();
-  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7772");
+  await expect(page.locator("#report-window")).toHaveText("Day: 2026-12-16");
   await page.getByText("Counterparty totals", { exact: true }).click();
-  await expect(page.locator("#transfers tr")).toHaveCount(787);
+  await expect(page.locator("#transfers tr")).toHaveCount(976);
   await page.selectOption("#ledger-provider", "nansen");
-  await expect(page.locator("#transfers tr")).toHaveCount(787);
+  await expect(page.locator("#transfers tr")).toHaveCount(976);
   await page.selectOption("#ledger-provider", "testril");
   await page.selectOption("#comparison-method", "transactions");
   await expect(page.locator("#recorded-scope")).toHaveText(
-    /Day: 2026-11-10\s+Pool:\s+Uni V3 USDC\/WETH ↗/,
+    /Day: 2026-12-16\s+Pool:\s+Uni V3 USDC\/WETH ↗/,
   );
   const poolLink = page.getByRole("link", { name: "Uni V3 USDC/WETH ↗" });
   await expect(poolLink).toHaveAttribute(
@@ -375,8 +397,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(page.locator(".full-costs")).not.toHaveAttribute("open");
   await page.getByText("Full costs & times", { exact: true }).click();
   const preparation = page.getByRole("row", { name: /^Data prep/ });
-  await expect(preparation.locator("td").nth(0)).toHaveText("$0.860760");
-  await expect(preparation.locator("td").nth(1)).toHaveText("Unknown");
+  await expect(preparation.locator("td").nth(0)).toHaveText("$0.000553");
+  await expect(preparation.locator("td").nth(1)).toHaveText("8.99 s");
   await expect(preparation.locator("td").nth(2)).toHaveText("Unknown");
   await expect(page.locator("#testril-query-time")).toHaveText(
     elapsed(dayRead[0]),
@@ -425,8 +447,8 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(source).toHaveAttribute("rel", "noopener noreferrer");
   await expect(source).not.toHaveAttribute("download", /.*/);
   await page.getByText("Payment evidence", { exact: true }).click();
-  await expect(page.locator("#payment-evidence")).toContainText("1 payment");
-  await expect(page.locator("#payment-evidence")).toContainText("69 payments");
+  await expect(page.locator("#payment-evidence")).toContainText("2 payments");
+  await expect(page.locator("#payment-evidence")).toContainText("75 payments");
   const footnotes = page.locator("#provider-footnotes");
   await expect(footnotes).toHaveCount(1);
   await expect(page.locator(".method .provider-status-notes")).toHaveCount(0);
@@ -471,11 +493,11 @@ test("historical layout gives cost and time equal prominence and exposes both fu
     .catch(() => info.outputPath("historical.png"));
   await page.screenshot({ path: screenshotPath, fullPage: true });
   await page.getByText("Transfer ledger", { exact: true }).click();
-  await expect(page.locator("#transfers tr")).toHaveCount(7139);
+  await expect(page.locator("#transfers tr")).toHaveCount(7772);
   await page.selectOption("#ledger-provider", "nansen");
-  await expect(page.locator("#transfers tr")).toHaveCount(7139);
+  await expect(page.locator("#transfers tr")).toHaveCount(7772);
   await expect(page.locator("#ledger-caption")).toContainText(
-    "Nansen: 7139 transfers · complete ledger",
+    "Nansen: 7772 transfers · complete ledger",
   );
   expect(paid).toEqual([]);
   expect(
@@ -519,7 +541,7 @@ test("historical layout gives cost and time equal prominence and exposes both fu
   await expect(
     page.getByRole("tab", { name: "Historical Run", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7772");
 });
 
 test("choosing another day completes real HTTP peers, paid pages and a dated export", async ({
@@ -564,7 +586,7 @@ test("choosing another day completes real HTTP peers, paid pages and a dated exp
     2,
   );
   await expect(page.locator("#testril-provenance-cost")).toHaveText(
-    "$0.000017",
+    "$0.000000",
   );
   expect(starts).toHaveLength(1);
   expect(starts[0].window).toBe("2026-11-09");
@@ -793,7 +815,7 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
 }, info) => {
   await installWallet(page);
   await page.goto("/");
-  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7772");
   await page.selectOption("#comparison-method", "totals");
   await page.getByText("Counterparty totals", { exact: true }).click();
   await page.getByRole("tab", { name: "Run with your Wallet" }).click();
@@ -841,7 +863,7 @@ test("daily totals use separate summaries, preserve the historical ledger and ex
   );
   await page.getByRole("tab", { name: "Historical Run", exact: true }).click();
   await page.selectOption("#comparison-method", "transactions");
-  await expect(page.locator("#transfer-count")).toHaveText("7139");
+  await expect(page.locator("#transfer-count")).toHaveText("7772");
   await expect(page.locator("#agreement")).toBeEmpty();
 });
 test("cancel stops without signing, and missing wallets are explained", async ({
@@ -947,7 +969,176 @@ test("hosted failures retain a safe request reference without exposing arbitrary
   );
 });
 
-test("an old hourly pending purchase survives the daily UI upgrade without another signature", async ({
+test("a rejected signed payment shows its reason and keeps payment-check guidance", async ({
+  page,
+}) => {
+  await installWallet(page);
+  const ref = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  await page.route("**/api/runs/**/step", async (route) => {
+    if (route.request().postDataJSON()?.payment) {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "secret provider payload",
+          code: "PAYMENT_QUOTE_EXPIRED",
+          ref,
+        }),
+      });
+    } else await route.continue();
+  });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  await page.locator('#payment-dialog [value="approve"]').click();
+  await expect(page.locator("#notice")).toContainText(
+    "The payment quote expired.",
+  );
+  await expect(page.locator("#notice")).toContainText(
+    "Check any submitted payment before another run.",
+  );
+  await expect(page.locator("#notice")).toContainText(ref);
+  await expect(page.locator("#notice")).not.toContainText(
+    "secret provider payload",
+  );
+  await expect(page.locator("#notice")).not.toContainText(
+    "The request could not finish.",
+  );
+});
+
+const readJournal = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("testril-pool-flows", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("runs");
+          const all = tx.objectStore("runs").getAll();
+          tx.oncomplete = () => {
+            db.close();
+            resolve(all.result);
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+  );
+
+const seedJournal = (page, runs) =>
+  page.addInitScript(
+    (values) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("testril-pool-flows", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("runs", { keyPath: "method" });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("runs", "readwrite");
+          for (const value of values) tx.objectStore("runs").put(value);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+    runs,
+  );
+
+async function interruptedRun(method = "transactions") {
+  const run = JSON.parse(
+    await readFile(
+      new URL("../recordings/day-2026-12-16.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  return Object.assign(run, {
+    kind: "live",
+    method,
+    status: "stopped",
+    id: "cb7f5ee1-3335-4347-a766-46999e0a814c",
+    error:
+      "The request could not finish. Check any submitted payment before another run. Reference: cb7f5ee1-3335-4347-a766-46999e0a814c.",
+    pending: {
+      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      provider: "nansen",
+      action: "read",
+    },
+  });
+}
+
+test("an old failed run with an unresolved purchase is not shown on a fresh visit and does not block a new run", async ({
+  page,
+}) => {
+  await installWallet(page);
+  await seedJournal(page, [await interruptedRun()]);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#notice")).not.toContainText("cb7f5ee1");
+  await expect(reading(page, "testril", "cost")).toHaveText("—");
+  await expect(reading(page, "testril", "time")).toHaveText("—");
+  await expect(page.locator("#transfer-count")).toHaveText("—");
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await expect(page.locator("#run")).toBeEnabled();
+  await expect(page.locator('[data-run-method="totals"]')).toBeEnabled();
+  await expect(page.locator("#report-date")).toBeEnabled();
+  expect((await readJournal(page)).every((run) => !run.pending)).toBe(true);
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  for (let step = 0; step < 15; step++) {
+    await expect
+      .poll(
+        async () =>
+          (await page.locator("#notice").innerText()).startsWith(
+            "Run complete",
+          ) || (await page.getByRole("dialog").isVisible()),
+      )
+      .toBe(true);
+    if ((await page.locator("#notice").innerText()).startsWith("Run complete"))
+      break;
+    await page.locator('#payment-dialog [value="approve"]').click();
+  }
+  await expect(page.locator("#notice")).toContainText("Run complete");
+  await expect(page.locator("#notice")).not.toContainText("unresolved");
+  const saved = await readJournal(page);
+  expect(saved.find((run) => run.method === "transactions").status).toBe(
+    "done",
+  );
+});
+
+test("an old interrupted run without a pending purchase is not shown on a fresh visit", async ({
+  page,
+}) => {
+  const old = { ...(await interruptedRun()), status: "running", pending: null };
+  await seedJournal(page, [old]);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#notice")).not.toContainText("interrupted");
+  await expect(reading(page, "testril", "cost")).toHaveText("—");
+  await expect(page.locator("#transfer-count")).toHaveText("—");
+});
+
+test("an old hourly unfinished run in the legacy journal is not shown and is not migrated", async ({
   page,
 }) => {
   const old = JSON.parse(
@@ -979,54 +1170,53 @@ test("an old hourly pending purchase survives the daily UI upgrade without anoth
     if (r.method() === "POST") posts.push(r.url());
   });
   await page.goto("/");
-  await expect(page.locator("#recovery")).toBeVisible();
-  await expect(page.locator("#run")).toBeDisabled();
-  await expect(page.locator('[data-run-method="totals"]')).toBeDisabled();
-  await expect(page.locator("#report-date")).toBeDisabled();
-  await expect(page.locator("#archived-window")).toContainText("12:00–13:00");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: "Download pending attempt" }).click(),
-  ]);
-  const saved = JSON.parse(await readFile(await download.path(), "utf8"));
-  expect(saved.pending).toEqual(old.pending);
-  expect(saved.scope.hour).toBe(12);
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await expect(page.locator("#recovery")).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  await expect(page.locator("#report-date")).toBeEnabled();
+  await expect(page.locator("#archived-window")).toBeEmpty();
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("testril-wallet-statement:last-run"),
+    ),
+  ).toBeNull();
+  expect((await readJournal(page)).some((run) => run.pending)).toBe(false);
   expect(posts).toEqual([]);
 });
 
-test("discarding a stuck attempt needs a confirmation and lets the visitor start again", async ({
+test("a failed run stays visible during the visit, and discarding a stuck attempt needs a confirmation", async ({
   page,
 }) => {
-  const old = JSON.parse(
-    await readFile(
-      new URL("../recordings/hour-12.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  Object.assign(old, {
-    kind: "live",
-    status: "stopped",
-    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    pending: {
-      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-      provider: "testril",
-      action: "materialize",
-    },
+  await installWallet(page);
+  await page.route("**/api/runs/**/step", async (route) => {
+    if (route.request().postDataJSON()?.payment) {
+      await route.fetch();
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "unavailable" }),
+      });
+    } else await route.continue();
   });
-  await page.addInitScript(
-    (value) =>
-      localStorage.setItem(
-        "testril-wallet-statement:last-run",
-        JSON.stringify(value),
-      ),
-    old,
+  await page.route(/\/api\/runs\/[^/]+$/, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "unavailable" }),
+    }),
   );
-  const posts = [];
-  page.on("request", (r) => {
-    if (r.method() === "POST") posts.push(r.url());
-  });
   await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page
+    .getByRole("button", { name: "Connect wallet", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Run all transfers", exact: true })
+    .click();
+  await page.locator('#payment-dialog [value="approve"]').click();
+  await expect(page.locator("#notice")).toContainText("could not finish");
   await expect(page.locator("#recovery")).toBeVisible();
+  await expect(page.locator("#run")).toBeDisabled();
   const messages = [];
   page.on("dialog", (dialog) => {
     messages.push(dialog.message());
@@ -1041,7 +1231,6 @@ test("discarding a stuck attempt needs a confirmation and lets the visitor start
   expect(messages[0]).toMatch(/Check your wallet/);
   await expect(page.locator("#report-date")).toBeEnabled();
   await expect(page.locator("#notice")).toContainText("Attempt discarded");
-  expect(posts).toEqual([]);
 });
 
 test("unavailable browser journals block both methods without a purchase", async ({
@@ -1060,7 +1249,7 @@ test("unavailable browser journals block both methods without a purchase", async
     if (r.method() === "POST") posts.push(r.url());
   });
   await page.goto("/");
-  await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
+  await expect(reading(page, "testril", "cost")).toHaveText("$0.000349");
   await page.getByRole("tab", { name: "Run with your Wallet" }).click();
   await page
     .getByRole("button", { name: "Connect wallet", exact: true })
@@ -1071,14 +1260,49 @@ test("unavailable browser journals block both methods without a purchase", async
   expect(await page.evaluate(() => window.testSignatures)).toBe(0);
 });
 
+test("both methods keep read-only comparisons when earlier preparation is unknown", async ({
+  page,
+}) => {
+  for (const [file, run] of [
+    ["day", day],
+    ["totals", totals],
+  ]) {
+    const reused = structuredClone(run);
+    reused.providers.testril.payments =
+      reused.providers.testril.payments.filter(
+        (payment) => payment.phase !== "preparation",
+      );
+    await page.route(`**/recordings/${file}-2026-12-16.json`, (route) =>
+      route.fulfill({ json: reused }),
+    );
+  }
+  await page.goto("/");
+  for (const [method, ratio] of [
+    ["transfers", "2149×"],
+    ["totals", "2381×"],
+  ]) {
+    await expect(relative(page, "nansen", "cost", method)).toHaveText(
+      `${ratio} Testril's cost`,
+    );
+    const readWrite = metric(page, "read-write", method);
+    await expect(readWrite.locator("strong")).toHaveText(["—", "—"]);
+    await expect(readWrite.locator(".relative")).toBeEmpty();
+    await expect(
+      readWrite.getByText("Unavailable · Earlier preparation cost unknown."),
+    ).toBeVisible();
+  }
+  await page.getByText("Full costs & times", { exact: true }).click();
+  await expect(page.locator("#testril-preparation-cost")).toHaveText("Unknown");
+});
+
 test("a missing summary recording is explicit and preserves the transaction benchmark", async ({
   page,
 }) => {
-  await page.route("**/recordings/totals-2026-11-10.json", (route) =>
+  await page.route("**/recordings/totals-2026-12-16.json", (route) =>
     route.fulfill({ contentType: "application/json", body: "null" }),
   );
   await page.goto("/");
-  await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
+  await expect(reading(page, "testril", "cost")).toHaveText("$0.000349");
   await expect(
     page
       .getByRole("region", { name: "Daily totals" })
@@ -1089,5 +1313,5 @@ test("a missing summary recording is explicit and preserves the transaction benc
   await expect(page.locator("#agreement")).toContainText(
     "No recording for this method",
   );
-  await expect(reading(page, "testril", "cost")).toHaveText("$0.007193");
+  await expect(reading(page, "testril", "cost")).toHaveText("$0.000349");
 });

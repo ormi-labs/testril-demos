@@ -5,8 +5,10 @@ import {
   compareCounterparties,
   transferCount,
   decimal,
+  comparisonCosts,
   evidenceCosts,
   phaseDuration,
+  preparationCharge,
   vsTestrilCost,
   vsTestrilTime,
 } from "./model.js";
@@ -36,7 +38,7 @@ const stageText = {
   counterparties: "Reading daily totals",
   "source-provenance": "Reading source provenance",
 };
-let current, baseline, payer, wallet, journal;
+let current, payer, wallet, journal;
 const liveRuns = {};
 const pendingRun = () => Object.values(liveRuns).find((run) => run.pending);
 function reportFor(which) {
@@ -187,6 +189,7 @@ async function api(path, body) {
     const error = new Error(value.error ?? "The request could not finish.");
     if (typeof value.ref === "string" && /^[a-f0-9-]{36}$/.test(value.ref))
       error.ref = value.ref;
+    if (typeof value.code === "string") error.code = value.code;
     throw error;
   }
   return value;
@@ -253,12 +256,16 @@ function renderLedger() {
 }
 const providerNames = ["Testril", "Nansen"];
 for (const panel of document.querySelectorAll(".metrics")) {
-  for (const label of ["Cost", "Time"]) {
+  for (const [name, label] of [
+    ["cost", "Read-only cost"],
+    ["time", "Time"],
+  ]) {
     const metric = $("#comparison-metric").content.cloneNode(true);
-    metric.querySelector(".metric").dataset.metric = label.toLowerCase();
+    metric.querySelector(".metric").dataset.metric = name;
     metric.querySelector("h3").textContent = label;
     panel.append(metric);
   }
+  panel.append($("#read-write-cost").content.cloneNode(true));
 }
 
 function renderMetric(metric, values, amounts, relatives) {
@@ -335,13 +342,8 @@ function renderSummary(which) {
       : "Answers differ"
     : "";
   const costs = providers.map((provider) => phaseCost(provider, "query"));
-  const charges = providers.map((provider) =>
-    evidenceCosts(provider?.payments ?? [], "query"),
-  );
-  const chargeAmounts =
-    complete && charges.every((charge) => charge.confirmed)
-      ? charges.map((charge) => Number(charge.amount))
-      : null;
+  const { readOnly, readWrite, preparation } = comparisonCosts(run);
+  const chargeAmounts = readOnly?.map(Number);
   renderMetric(
     panel.querySelector('[data-metric="cost"]'),
     [
@@ -357,6 +359,21 @@ function renderSummary(which) {
       "",
     ],
   );
+  const writeMetric = panel.querySelector('[data-metric="read-write"]');
+  for (const [index, value] of [
+    ...writeMetric.querySelectorAll("strong"),
+  ].entries())
+    value.textContent = readWrite ? money(decimal(readWrite[index])) : "—";
+  writeMetric.querySelector(".relative").textContent = readWrite
+    ? vsTestrilCost(Number(readWrite[1]), Number(readWrite[0]))
+    : "";
+  writeMetric.querySelector(".preparation-context").textContent = readWrite
+    ? preparation.paidEarlier
+      ? "Includes Testril preparation paid earlier."
+      : "Includes Testril preparation paid in this run."
+    : readOnly && !preparation
+      ? "Unavailable · Earlier preparation cost unknown."
+      : "";
   const times = complete
     ? providers.map((provider) => phaseDuration(provider, "query"))
     : null;
@@ -383,7 +400,6 @@ function render() {
   current = reportFor(method);
   renderPlaceholders();
   fillStaticStatusNotes($("#provider-footnotes"));
-  baseline = recordings[method];
   for (const which of ["transactions", "totals"]) renderSummary(which);
   const counts = ["testril", "nansen"].map((name) => {
     const p = current?.providers[name];
@@ -427,13 +443,13 @@ function render() {
     : !current && mode === "recorded"
       ? "No recording for this method."
       : "Awaiting both results.";
-  const prep = t?.payments.some((p) => p.phase === "preparation");
-  if (t && !prep) {
+  const prep = preparationCharge(current);
+  if (t && (!prep || prep.paidEarlier)) {
     $("#testril-preparation-cost").textContent =
       t.status !== "done"
         ? "—"
-        : mode === "recorded" && baseline?.priorPreparation?.amount
-          ? money(decimal(baseline.priorPreparation.amount))
+        : prep?.paidEarlier
+          ? money(decimal(prep.amount))
           : "Unknown";
     $("#testril-preparation-time").textContent =
       t.status === "done" ? "Unknown" : "—";
@@ -441,9 +457,9 @@ function render() {
   $("#preparation-note").textContent =
     !t || t.status !== "done"
       ? ""
-      : prep
+      : prep && !prep.paidEarlier
         ? "Preparation purchased in this run. Time includes setup and coverage checks."
-        : `Reused prepared data at no new charge. Setup and coverage checks: ${elapsed(t.timing.preparation)}. ${mode === "recorded" && baseline?.priorPreparation?.amount ? "The listed preparation cost was paid earlier. Its duration is unknown." : "Earlier preparation costs and time are unknown."}`;
+        : `Reused prepared data at no new charge. Setup and coverage checks: ${elapsed(t.timing.preparation)}. ${prep?.paidEarlier ? "The listed preparation cost was paid earlier. Its duration is unknown." : "Earlier preparation costs and time are unknown."}`;
   const evidence = $("#payment-evidence");
   evidence.replaceChildren();
   if (Number.isFinite(current?.scopeResolutionMs))
@@ -533,8 +549,8 @@ function clearLedger() {
   $("#transfers").replaceChildren();
 }
 async function loadRecording() {
-  recordings.transactions = await api("recordings/day-2026-11-10.json");
-  recordings.totals = await api("recordings/totals-2026-11-10.json").catch(
+  recordings.transactions = await api("recordings/day-2026-12-16.json");
+  recordings.totals = await api("recordings/totals-2026-12-16.json").catch(
     () => null,
   );
   selectMode(mode);
@@ -846,15 +862,17 @@ async function restoreRuns() {
         throw new Error("Invalid saved run");
       run.method ??= "transactions";
       scope(run.scope.window ?? run.scope.hour, run.method);
-      if (run.status === "running") {
-        run.status = "stopped";
-        run.error =
-          "Run interrupted. Check any pending purchase before starting again.";
-      }
-      liveRuns[run.method] = run;
+      // Only completed runs come back on a fresh visit. Failed, cancelled,
+      // interrupted or unresolved runs from an earlier visit are not shown.
+      if (run.status === "done" && !run.pending) liveRuns[run.method] = run;
     }
+    await journal.forgetUnfinished();
     if (legacy) {
-      await journal.save(liveRuns[oldRun.method ?? "transactions"]);
+      const migrated = runs.find(
+        (run) => run.method === (oldRun.method ?? "transactions"),
+      );
+      if (migrated.status === "done" && !migrated.pending)
+        await journal.save(migrated);
       localStorage.removeItem(journalKey);
     }
     storageBlocked = false;

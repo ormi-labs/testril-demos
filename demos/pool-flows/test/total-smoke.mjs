@@ -2,7 +2,8 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { createPublicClient, http } from "viem";
+import { createPublicClient } from "viem";
+import { solidRpcTransport } from "../src/solidrpc.mjs";
 import { privateKeyToAccount } from "viem/accounts";
 import { scope, token } from "../public/model.js";
 import { selectOffer, paymentPlan, signPayment } from "../public/payments.js";
@@ -66,8 +67,10 @@ async function reserve(provider, quote) {
   await save();
   return record;
 }
+// Base reads go to SolidRPC over x402 first, and to the Ormi RPC proxy only
+// when a SolidRPC call fails. Missing settings fail here.
 const rpc = createPublicClient({
-  transport: http("https://mainnet.base.org", { retryCount: 0 }),
+  transport: solidRpcTransport(process.env, 8453),
 });
 const wallet = {
   async request({ method, params }) {
@@ -80,7 +83,10 @@ const wallet = {
     throw new Error("Unexpected wallet method.");
   },
 };
-const providers = createProviders();
+const providers = createProviders({
+  testrilUrl: process.env.TESTRIL_MCP_URL,
+  nansenUrl: process.env.NANSEN_URL,
+});
 console.log(
   JSON.stringify({ evidenceDirectory: directory, date: "2026-11-10" }),
 );

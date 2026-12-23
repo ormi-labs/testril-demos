@@ -1,17 +1,8 @@
-import { compare, scope } from "../public/model.js";
+import { compare } from "../public/model.js";
 
-export const expectedTransferCount = "7139";
-const report = scope("day");
+export const expectedTransferCount = "7772";
 
-function blockInDay(block) {
-  return (
-    Number.isSafeInteger(block) &&
-    block >= report.from_block &&
-    block < report.to_block
-  );
-}
-
-function inScope(rows, block) {
+function inScope(rows, report, requireBlock) {
   return rows.every((row) => {
     const token = row?.token?.toLowerCase();
     const from = row?.from?.toLowerCase();
@@ -21,32 +12,31 @@ function inScope(rows, block) {
       (from !== report.wallet && to !== report.wallet)
     )
       return false;
-    if (row.block === undefined) return block !== "required";
-    return blockInDay(row.block);
+    if (row.block === undefined) return !requireBlock;
+    return (
+      Number.isSafeInteger(row.block) &&
+      row.block >= report.from_block &&
+      row.block < report.to_block
+    );
   });
 }
 
-export function reconcilePoolLedgers({ testril, nansen } = {}) {
+export function reconcilePoolLedgers({ testril, nansen, scope } = {}) {
   if (!Array.isArray(testril) || !Array.isArray(nansen))
     throw new Error("Testril and Nansen ledgers are required.");
-  const pair = compare(testril, nansen);
-  const baselinesAgree =
-    pair.matches &&
-    inScope(testril, "required") &&
-    inScope(nansen, "if-present") &&
-    String(testril.length) === expectedTransferCount &&
-    String(nansen.length) === expectedTransferCount;
+  const testrilNansenMatch =
+    compare(testril, nansen).matches &&
+    inScope(testril, scope, true) &&
+    inScope(nansen, scope, false);
   return {
     expectedCount: expectedTransferCount,
-    day: report.from_time.slice(0, 10),
-    pool: report.wallet,
-    token: report.token,
+    day: scope.from_time.slice(0, 10),
+    pool: scope.wallet,
+    token: scope.token,
     testrilCount: String(testril.length),
     nansenCount: String(nansen.length),
-    testrilNansenMatch:
-      pair.matches &&
-      inScope(testril, "required") &&
-      inScope(nansen, "if-present"),
-    countsMatchExpected: baselinesAgree,
+    testrilNansenMatch,
+    countsMatchExpected:
+      testrilNansenMatch && String(testril.length) === expectedTransferCount,
   };
 }

@@ -1,3 +1,4 @@
+import { solidRpcTestEnv } from "./solidrpc-mock.mjs";
 import { recoverTypedDataAddress } from "viem";
 import { batchDomain, voucherTypes } from "../src/batch-payment.mjs";
 import { createServer } from "node:http";
@@ -25,7 +26,7 @@ export function testConfig() {
   const env = {
     TESTRIL_CHARGE_CAP_USDC: "0.1",
     TESTRIL_ESCROW_CAP_USDC: "0.1",
-    BASE_SEPOLIA_RPC_URL: "http://127.0.0.1:1",
+    ...solidRpcTestEnv(),
   };
   for (const [i, key, address] of [
     [1, "TREASURY_PRIVATE_KEY", "TREASURY_ADDRESS"],

@@ -38,9 +38,15 @@ With valid local keys and nonzero caps, the app opens **Live** automatically.
 The Send form does not ask you to refresh, and Send stays available. Select
 **Refresh**, beside Reset demo, for a new snapshot. That action prepares and reads one
 block for each balance, using Testril’s reported chain head. Balance reads and
-transfer-edge reads come exclusively from Testril. The local signer uses
-`https://sepolia.base.org` (or `BASE_SEPOLIA_RPC_URL`) to prepare, submit, and confirm
-wallet transactions.
+transfer-edge reads come exclusively from Testril. The local signer uses the
+SolidRPC x402 paid lane to prepare, submit, and confirm wallet transactions,
+and uses the Ormi RPC proxy only when a SolidRPC call fails, logging a warning
+for each fallback. The SolidRPC payer settings and the proxy URL are required
+for live mode and have no public default. Each SolidRPC and proxy HTTP
+request has a 30-second deadline covering the response body. A SolidRPC timeout
+triggers the same warning and fallback. After a signed POST times out, the
+transport falls back without submitting another payment. Receipt retries reuse
+the original signature.
 Balance scope uses Testril 0.13's `reads: { tokens: [...], owners: [...] }` parameters.
 On the first refresh after opening an engine, the demo rebinds its four Functions
 before reading. Saved binding IDs may no longer exist after a service upgrade;
@@ -149,7 +155,7 @@ Do not print, share, or commit the harness configuration. The code refuses any
 chain other than Base Sepolia (84532) and any payment network other than
 `eip155:84532`, but an EOA can hold funds on several networks. Use dedicated
 testnet-only wallets that have never held mainnet funds, and never point
-`TESTRIL_MCP_URL` or `BASE_SEPOLIA_RPC_URL` at mainnet services.
+`TESTRIL_MCP_URL` at mainnet services.
 
 Live Send opens a progress modal with separate **Base Sepolia · RPC** and
 **Testril** sections. RPC shows preparation, submission, and confirmation; Testril
