@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DeFi Hypothesis Check</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">DeFi Hypothesis Check</h1>
+        <h2 id="hypothesis-title">Hypothesis</h2>
+        <p id="hypothesis">
+          <em
+            >We believed that curators withdrawing liquidity from their pools
+            would be a better early warning of a market freeze than utilization
+            percentage.</em
+          >
+        </p>
+        <p id="hypothesis-method">
+          We used Testril to test this hypothesis. It was quick, and it was
+          cheap.
+        </p>
+      </section>
+
+      <section class="verdict" aria-labelledby="conclusion-title">
+        <h2 id="conclusion-title">Conclusion</h2>
+        <p>
+          <em
+            >Watching curators was not a better signal than utilization
+            percentage.</em
+          >
+        </p>
+      </section>
+      <figure class="comparison" aria-labelledby="chart-title">
+        <p id="chart-title" class="chart-title">Freezes predicted</p>
+        <div id="chart" class="chart"></div>
+        <p class="chart-legend">
+          <span class="legend curator">Curators</span>
+          <span class="legend naive">Utilization ≥ 95%</span>
+        </p>
+        <p id="recorded-error" role="status" hidden>
+          The recording could not load.
+        </p>
+      </figure>
+      <p class="study-note recording-status">Historical backtest.</p>
+
+      <section class="costs" aria-labelledby="costs-title">
+        <h2 id="costs-title">Costs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Approach</th>
+              <th scope="col">Fees</th>
+              <th scope="col">Effort</th>
+              <th scope="col">Catch</th>
+            </tr>
+          </thead>
+          <tbody id="cost-rows"></tbody>
+        </table>
+      </section>
+
+      <details id="background">
+        <summary>Background</summary>
+        <h3>What is Morpho?</h3>
+        <p>
+          Morpho is an Ethereum lending app. People lend USDC, a dollar
+          stablecoin. Borrowers pledge crypto as collateral. Utilization is the
+          share lent out.
+        </p>
+        <h3>What is a freeze?</h3>
+        <p>
+          Near 100% utilization, withdrawals can stall until funds return.
+          Several Morpho markets froze after the March 2026 Resolv stablecoin
+          hack.
+        </p>
+        <h3>How we tested our hypothesis</h3>
+        <p>
+          Curators run lending pools called vaults. We fixed the rules before
+          seeing data and compared withdrawals with an alarm set to fire about
+          as often, at 95% utilization or higher.
+        </p>
+      </details>
+      <details id="methodology">
+        <summary>Methodology</summary>
+        <p id="results"></p>
+        <p class="registration">
+          Pre-set rules · Freeze: ≥99% for 6+ hours · Signal: 2+ vaults withdraw
+          ≥max(10%, $500k) of market supply net in 24 h, 3σ above normal with
+          sufficient history
+        </p>
+        <p>Market-month: one market over 30 days.</p>
+        <p>45 freezes cluster in a few events. Aave was outside scope.</p>
+        <p id="windows"></p>
+        <p>
+          We sampled 25 markets per window. Some liquidity can remain at 99%
+          utilization. A freeze required six consecutive hourly samples at ≥99%,
+          with at least seven days between events in a market. We excluded
+          markets already frozen at the start. Warnings counted 6–72 hours
+          before a freeze.
+        </p>
+        <p>
+          The curator signal (L2) required net withdrawals from 2+ MetaMorpho
+          v1.0 or v1.1 vaults in 24 hours. Combined withdrawals had to reach 10%
+          of market supply or $500,000, whichever was larger, and exceed normal
+          hourly flow by 3 standard deviations (3σ). We used up to 30 days of
+          history. With fewer than 168 prior hours, we used size alone (42
+          starts). Public Allocator calls and V2 vaults were excluded.
+        </p>
+        <p>
+          We pre-declared 90%, 92%, 95%, and 97% utilization alarms and chose
+          the closest firing rate. The 95% alarm gave 187 alerts vs 189 for
+          curators. Quiet-market rates count all alerts in two control windows.
+          Curators predicted 9 of 45 freezes with a median warning of 59 hours.
+          Six freezes had alerts at onset or less than six hours earlier.
+        </p>
+        <p>
+          Exploratory settings used 5%, 10%, or 20% withdrawal size, 2σ or 3σ,
+          and 24- or 72-hour horizons. Curators predicted 2.2–24.4% of freezes.
+          The 90% alarm predicted more at both horizons (6.7% at 24 hours, 28.9%
+          at 72 hours).
+        </p>
+      </details>
+      <details id="cost-sources">
+        <summary>Sources &amp; Assumptions</summary>
+        <p>Estimate basis: published prices on 14 Dec 2026.</p>
+        <table class="scenarios">
+          <caption>
+            Testril scenario estimates (dynamic pricing unconfirmed)
+          </caption>
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col">Flat pricing</th>
+              <th scope="col">Dynamic pricing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Cold index</th>
+              <td>≈ $1,033</td>
+              <td>≈ $1</td>
+            </tr>
+            <tr>
+              <th scope="row">Cached run</th>
+              <td>≈ $1.78</td>
+              <td>≈ $0.10</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Flat indexing estimates: $926.42 for 7,720,125 market-state blocks and
+          $106.60 for 888,305 reallocation blocks. Dynamic scenarios: $0.1–$8 to
+          index, $0.03–$0.30 per cached run.
+        </p>
+        <p id="cost-workload"></p>
+        <p>
+          Hourly state, logs and block lookups include end snapshots. Daily APR
+          reads and independent prices are outside scope.
+        </p>
+        <p>
+          Alchemy’s pages give $0.50 and $0.45 per million units for the first
+          300M. At $0.50, 7,055,670 units cost about $3.53. Batching or doubling
+          the workload gives the range.
+        </p>
+        <p>
+          QuickNode estimates use 20 credits per call. Build offers 80M credits
+          for $49/month. The trial’s five-block log cap puts this scan over its
+          allowance.
+        </p>
+        <p>
+          Both Dune table pages returned HTTP 403 to curl. Schema details come
+          from listings and remain unverified. The 7-day, 2,500-credit trial’s
+          capacity for this study is unknown.
+        </p>
+        <ul id="source-links"></ul>
+      </details>
+    </main>
+    <footer class="wrap">
+      <span>Build from this example</span>
+      <div>
+        <a
+          id="run-export"
+          href="recordings/historical-run.json"
+          download="defi-hypothesis-check-run.json"
+          >Download data ↗</a
+        >
+        <a
+          href="https://github.com/ormi-labs/testril-demos/tree/main/demos/defi-hypothesis-check"
+          target="_blank"
+          rel="noopener noreferrer"
+          >View Source <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </footer>
+  </body>
+</html>
