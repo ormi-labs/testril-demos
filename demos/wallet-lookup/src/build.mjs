@@ -1,0 +1,37 @@
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { zipSync } from "fflate";
+
+const demo = "wallet-lookup";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const notShipped =
+  /^(?:node_modules|test-results|playwright-report)(?:\/|$)|^public\/build(?:\/|$)|^public\/source\.zip$|^\.env(?!\.example$)|\.DS_Store$/;
+
+await mkdir(resolve(root, "public/build"), { recursive: true });
+await build({
+  entryPoints: [resolve(root, "public/app.js")],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  outfile: resolve(root, "public/build/app.js"),
+  logLevel: "warning",
+});
+
+const files = {};
+async function collect(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const full = resolve(directory, entry.name);
+    const path = relative(root, full).replaceAll("\\", "/");
+    if (notShipped.test(path)) continue;
+    if (entry.isDirectory()) await collect(full);
+    else if (entry.isFile())
+      files[`${demo}/${path}`] = new Uint8Array(await readFile(full));
+  }
+}
+await collect(root);
+await writeFile(
+  resolve(root, "public/source.zip"),
+  zipSync(files, { level: 6 }),
+);

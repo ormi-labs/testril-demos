@@ -2,7 +2,7 @@
 
 ## Purpose & Audience
 
-This repository contains demos showcasing [Testril](https://testril.ai), using its MCP server at `https://dev.testril.ai/mcp`. It starts private under `ormi-labs` and is intended to become public. Write every contribution for someone encountering Testril and this code for the first time.
+This repository contains demos showcasing [Testril](https://testril.ai), using its MCP server at `https://api.testril.si/mcp`. It starts private under `ormi-labs` and is intended to become public. Write every contribution for someone encountering Testril and this code for the first time.
 
 **Readability and simplicity are primary requirements here.** Prefer a small, obvious example over a clever abstraction or an exhaustive feature showcase.
 
@@ -33,6 +33,18 @@ No runtime or build tooling is selected yet. Document each demo's runtime versio
 Use descriptive names, mostly pure functions, and consistent language-appropriate formatting. Follow `.editorconfig`. Use Testril's established vocabulary across arguments, fields, and errors. Avoid compatibility aliases, dead branches, and speculative abstractions. Report blockers directly.
 
 Prefer clearer code over comments. Keep files readable; 1,500 lines is an absolute ceiling.
+
+## Demo Pages
+
+A page shows results, not narration. Before handover:
+
+- Open with the demo's short name as the `h1` and a one-line subtitle; no intro paragraph.
+- State the page's context (window, pool, day) in one line, not a block of labelled cells.
+- No caption that narrates a chart or a step; titles and axes carry it.
+- Tables, methodology, per-step progress and counts sit behind a closed `<details>`; cards show the result.
+- Say a note once, not in every cell or section.
+- Enforce spending limits in code; do not display them.
+- Measure the visible words (`document.body.innerText` tokens containing a letter or digit, disclosures closed), empty and loaded, and check desktop and phone-width screenshots.
 
 ## Testing Guidelines
 
