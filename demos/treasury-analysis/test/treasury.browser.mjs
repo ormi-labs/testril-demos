@@ -511,12 +511,15 @@ test("invalid transfer preserves histories; refresh resumes cached reads and dow
   await expect(page.locator("#balance-b")).toHaveText("0.3");
   await expect(page.locator(".transfer-edge button")).toHaveCount(1);
   await expect(page.locator("#spent")).toHaveText("0.000071");
-  const source = page.getByRole("link", { name: "Download source" });
+  const source = page.getByRole("link", { name: "View Source" });
+  await expect(source).toHaveText("View Source ↗");
+  await expect(source.locator('span[aria-hidden="true"]')).toHaveText("↗");
   await expect(source).toHaveAttribute(
     "href",
     "https://github.com/ormi-labs/testril-demos/tree/main/demos/treasury-analysis",
   );
   await expect(source).toHaveAttribute("target", "_blank");
+  await expect(source).toHaveAttribute("rel", "noopener noreferrer");
 });
 
 test("live reset starts payment history with only the new wallet reads", async ({
