@@ -206,6 +206,23 @@ button:disabled {
 .costs p {
   max-width: 90ch;
 }
+.costs th,
+.costs td {
+  white-space: normal;
+}
+.costs th:first-child {
+  width: 22%;
+}
+.costs th:nth-child(2) {
+  width: 26%;
+}
+.costs th:nth-child(3) {
+  width: 18%;
+}
+#cost-rows tr:first-child th,
+#cost-rows tr:first-child td {
+  font-weight: 600;
+}
 details {
   border-bottom: 1px solid var(--line);
   padding: 6px 0;
@@ -319,6 +336,17 @@ a {
   }
   .costs {
     font-size: 12px;
+  }
+  .costs th:first-child {
+    width: 20%;
+  }
+  .costs th:nth-child(2) {
+    width: 30%;
+  }
+  .costs th,
+  .costs td {
+    padding: 4px;
+    overflow-wrap: anywhere;
   }
   footer.wrap {
     min-height: 96px;

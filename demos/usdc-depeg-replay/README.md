@@ -31,10 +31,18 @@ loader, admission control and failure handler.
 
 ## Costs
 
-Before paying, the agent gets an itemized quote with the exact USDC amount, and
-it pays only that. This recorded run paid $X.XX in total for its quotes. The
-page fills in the real amount when the recording has a top-level `spentAtoms`
-field, as the live run export does.
+The Costs table compares Testril with Ormi Subgraphs, Dune and an archive RPC
+provider (Alchemy, QuickNode) on fees, effort and catch. Pricing sources and the
+Testril quote basis (unpaid quotes from `api.testril.si/mcp`, 30 Dec 2026) are
+under **Sources & Assumptions**; edit them in `public/costs.js`.
+
+The Testril fees cell shows the quoted total, labelled "est.", until the
+recording has a top-level `spentAtoms` field, as the live run export does. Then
+it shows the total that run actually paid.
+
+Under the table: before paying, the agent gets an itemized quote with the exact
+USDC amount, and it pays only that. Runs with your wallet have a $0.25 spending
+cap.
 
 ## Limits and recovery
 

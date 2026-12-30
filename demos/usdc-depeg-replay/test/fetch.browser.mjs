@@ -21,6 +21,32 @@ const visibleWords = () =>
     .split(/\s+/u)
     .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
+async function expectCostsTable(page) {
+  const costs = page.locator(".costs");
+  await expect(costs.locator("thead th[scope=col]")).toHaveText([
+    "Approach",
+    "Fees",
+    "Effort",
+    "Catch",
+  ]);
+  const rows = costs.locator("#cost-rows tr");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.locator("th[scope=row]")).toHaveText([
+    "Testril",
+    "Ormi Subgraphs",
+    "Dune",
+    "Archive RPC (Alchemy, QuickNode)",
+  ]);
+  await expect(costs).toContainText(
+    "Before paying, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
+  );
+  await expect(costs).toContainText(
+    "Runs with your wallet have a $0.25 spending cap.",
+  );
+  await expect(page.locator("body")).not.toContainText("$X.XX");
+  await expect(page.locator("#cost-sources")).not.toHaveAttribute("open");
+}
+
 async function screenshot(page, name, fullPage) {
   if (!process.env.DEPEG_SCREENSHOTS) return;
   await page.evaluate(() => {
@@ -95,9 +121,8 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
   await expect(
     page.getByRole("tabpanel", { name: "Historical Run" }),
   ).toBeVisible();
-  await expect(page.locator("#recorded-cost")).toHaveText(
-    /^\s*This recorded run paid \$(?:X\.XX|\d+\.\d{2}) in total for its quotes\.\s*$/,
-  );
+  await expectCostsTable(page);
+  await expect(page.locator("#testril-fees")).toHaveText("$0.0302 est.");
   await expect(page.locator("#chart-note")).toHaveText(
     "Top line: hourly Chainlink USDC/USD price. Bars below: hourly net USDC burned (above zero) or minted (below zero).",
   );
@@ -125,7 +150,7 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
       .height,
   }));
   const historicalWords = await page.evaluate(visibleWords);
-  expect(historicalWords).toBeLessThanOrEqual(240);
+  expect(historicalWords).toBeLessThanOrEqual(270);
   expect(result.pageWidth).toBe(result.width);
   expect(result.chartHeight).toBeGreaterThan(220);
   expect(mcp).toBe(0);
@@ -158,7 +183,7 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
   await expect(runButton(page)).toBeVisible();
   await expect(page.locator("#cost")).toHaveText("$0.25 spending cap");
   const walletWords = await page.evaluate(visibleWords);
-  expect(walletWords).toBeLessThanOrEqual(240);
+  expect(walletWords).toBeLessThanOrEqual(270);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     result.width,
   );
@@ -197,12 +222,12 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   expect(await page.evaluate(() => window.walletSignatures)).toBe(1);
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(240);
+  expect(words).toBeLessThanOrEqual(270);
   console.info(
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
   await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeVisible();
+  await expect(page.locator("#cost-rows")).toBeVisible();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     "recordings/historical-run.json",
@@ -338,22 +363,18 @@ test("declining the deposit signs nothing and forwards no payment", async ({
   await expect(runButton(page)).toBeEnabled();
 });
 
-test("a recording with spentAtoms shows its real cost on Historical Run only", async ({
+test("a recording with spentAtoms shows its real total in the Testril fees cell", async ({
   page,
 }) => {
   await page.route("**/recordings/historical-run.json", async (route) => {
     const response = await route.fetch();
     const json = await response.json();
-    return route.fulfill({ response, json: { ...json, spentAtoms: "110000" } });
+    return route.fulfill({ response, json: { ...json, spentAtoms: "30200" } });
   });
   await page.goto("/");
-  await expect(page.locator("#recorded-cost")).toHaveText(
-    "This recorded run paid $0.11 in total for its quotes.",
-  );
-  await walletTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeHidden();
-  await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeVisible();
+  await expect(page.locator("#testril-fees")).toHaveText("$0.03");
+  await expect(page.locator("#cost-rows")).not.toContainText("est.");
+  await expect(page.locator("body")).not.toContainText("$X.XX");
 });
 
 test("a malformed recording shows an error and leaves the wallet button usable", async ({

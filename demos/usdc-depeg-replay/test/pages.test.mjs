@@ -40,9 +40,16 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     html,
     /Before paying, the agent gets an itemized quote with the exact USDC\s+amount, and it pays only that\./,
   );
+  assert.doesNotMatch(html, /\$X\.XX|recorded-cost/);
+  assert.match(html, /Runs with your wallet have a \$0\.25 spending cap\./);
   assert.match(
     html,
-    /This recorded run paid \$X\.XX in total for its quotes\./,
+    /<th scope="col">Approach<\/th>\s*<th scope="col">Fees<\/th>\s*<th scope="col">Effort<\/th>\s*<th scope="col">Catch<\/th>/,
+  );
+  assert.match(html, /<tbody id="cost-rows"><\/tbody>/);
+  assert.match(
+    html,
+    /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions</,
   );
   assert.match(html, /\$0\.25 spending cap/);
   assert.doesNotMatch(html, /Spending limits|fixture/i);

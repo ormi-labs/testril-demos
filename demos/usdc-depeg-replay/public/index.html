@@ -87,14 +87,30 @@
 
         <section class="costs" aria-labelledby="costs-title">
           <h2 id="costs-title">Costs</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Approach</th>
+                <th scope="col">Fees</th>
+                <th scope="col">Effort</th>
+                <th scope="col">Catch</th>
+              </tr>
+            </thead>
+            <tbody id="cost-rows"></tbody>
+          </table>
           <p>
             Before paying, the agent gets an itemized quote with the exact USDC
             amount, and it pays only that.
           </p>
-          <p id="recorded-cost">
-            This recorded run paid $X.XX in total for its quotes.
-          </p>
           <p>Runs with your wallet have a $0.25 spending cap.</p>
+          <details id="cost-sources">
+            <summary>Sources &amp; Assumptions</summary>
+            <p>
+              Testril quote basis: unpaid quotes from api.testril.si/mcp, 30 Dec
+              2026.
+            </p>
+            <ul id="source-links"></ul>
+          </details>
         </section>
 
         <details id="burner-details" hidden>

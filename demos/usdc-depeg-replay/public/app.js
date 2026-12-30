@@ -1,3 +1,4 @@
+import { asOf, costs, sources } from "./costs.js";
 import { newPress, runPress } from "../src/press.mjs";
 import { connectTestril } from "../src/testril.mjs";
 import { connectWallet, runIdentity } from "../src/wallet.mjs";
@@ -197,7 +198,6 @@ function selectMode(next) {
   }
   document.querySelector("#live-controls").hidden = !live;
   document.querySelector("#recorded-error").hidden = live || !recordingFailed;
-  document.querySelector("#recorded-cost").hidden = live || recordingFailed;
   for (const id of ["report", "burner-details", "check-details"])
     document.getElementById(id).hidden = !run;
   document.querySelector("#run-details").hidden =
@@ -351,6 +351,23 @@ discard.addEventListener("click", () =>
   }),
 );
 
+for (const [approach, fees, effort, catchText] of costs) {
+  const row = document.querySelector("#cost-rows").insertRow();
+  row.append(element("th", approach));
+  row.firstChild.scope = "row";
+  const feesCell = row.insertCell();
+  feesCell.textContent = fees;
+  if (approach === "Testril") feesCell.id = "testril-fees";
+  for (const text of [effort, catchText]) row.insertCell().textContent = text;
+}
+for (const [label, url] of sources) {
+  const link = element("a", label);
+  link.href = url;
+  const item = element("li");
+  item.append(link, ` · checked ${asOf}`);
+  document.querySelector("#source-links").append(item);
+}
+
 try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
@@ -359,8 +376,9 @@ try {
     throw new Error();
   recording = loaded;
   if (recording.spentAtoms !== undefined)
-    document.querySelector("#recorded-cost").textContent =
-      `This recorded run paid ${usd(recording.spentAtoms)} in total for its quotes.`;
+    document.querySelector("#testril-fees").textContent = usd(
+      recording.spentAtoms,
+    );
 } catch {
   recordingFailed = true;
 }
