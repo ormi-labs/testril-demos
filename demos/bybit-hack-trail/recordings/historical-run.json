@@ -110510,7 +110510,7 @@
     "label": "Recorded Testril run"
   },
   "finishedAt": "2026-12-30T08:50:52.928Z",
-  "carriedAtoms": "415683",
+  "carriedAtoms": "643067",
   "payments": [
     {
       "operation": "read",
@@ -110761,9 +110761,7 @@
       "bind": "native-all-12d",
       "jobId": "job:1699",
       "recordedIn": "run 1 (payments-rework.jsonl)"
-    }
-  ],
-  "earlierPayments": [
+    },
     {
       "operation": "materialize",
       "channelId": "0xaef80bfd57ff1291a8b068d6bee367c21c0615561c4cc14fd29e9643c074b0f4",
@@ -110870,5 +110868,5 @@
       "recordedIn": "first attempt (payments.jsonl)"
     }
   ],
-  "costNote": "spentAtoms is this run's own reads. carriedPayments are run 1's materializations of the two ETH balance binds this run reads (job:1698, job:1699); the cost shown is carriedAtoms plus spentAtoms. earlierPayments paid for the token balances (21 Feb to 1 Mar, jobs 1658-1661) and transfers (21 Feb to 1 Mar, first attempt) this run also reads from cache. They are wider than the 21-23 Feb read here and are not in the cost shown; they size the cold-run estimate. Transfer job ids were not recorded; wallets follow the first attempt's bind order. Run 1's batched token-balance-2d materialization (13127 atoms, job:1700) is not counted: this run reads per-wallet token balances, which that bind did not provide."
+  "costNote": "spentAtoms is this run's own reads (2400 atoms). carriedPayments are earlier materializations of the data this run reads: ETH balances in run 1 (jobs 1698 and 1699), token balances in an earlier attempt (jobs 1658-1661), and transfers in the first attempt. Token balances and transfers were indexed for 21 Feb to 1 Mar, wider than the 21-23 Feb read here. The cost shown is carriedAtoms plus spentAtoms. Transfer job ids were not recorded; wallets follow the first attempt's bind order. Run 1's batched token-balance-2d materialization (13127 atoms, job:1700) is not counted: this run reads per-wallet token balances, which that bind did not provide."
 }

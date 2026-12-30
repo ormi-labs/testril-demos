@@ -19,8 +19,8 @@ test("the shipped recording is the paid run", () => {
     fixture: false,
     spentAtoms: "2400",
     quotedAtoms: undefined,
-    carriedAtoms: "415683",
-    totalAtoms: "418083",
+    carriedAtoms: "643067",
+    totalAtoms: "645467",
   });
   assert.equal(recording.metadata.kind, "recorded");
   assert.equal(recording.report.checks.ok, true);
@@ -60,25 +60,30 @@ test("a real recorded run drops in with the amount it paid", () => {
   });
 });
 
-test("the cost shown is run 1's two ETH balance materializations plus this run's reads", () => {
-  const { carriedPayments, earlierPayments, payments } = recording;
+test("the cost shown is all earlier materializations this run reads plus this run's reads", () => {
+  const { carriedPayments, payments } = recording;
+  assert.equal("earlierPayments" in recording, false);
   const key = ({ channelId, submittedAt }) => channelId + submittedAt;
-  const all = [...carriedPayments, ...earlierPayments, ...payments];
+  const all = [...carriedPayments, ...payments];
   assert.equal(new Set(all.map(key)).size, all.length, "no payment twice");
   assert.deepEqual(
-    carriedPayments.map(({ bind, jobId, charge, operation }) => [
-      bind,
-      jobId,
-      charge,
-      operation,
-    ]),
+    carriedPayments
+      .filter(({ bind }) => bind.startsWith("native-"))
+      .map(({ bind, jobId, charge, operation }) => [
+        bind,
+        jobId,
+        charge,
+        operation,
+      ]),
     [
       ["native-core-3h", "job:1698", "41228", "materialize"],
       ["native-all-12d", "job:1699", "374455", "materialize"],
     ],
   );
   assert.deepEqual(
-    earlierPayments.map(({ bind, jobId, charge }) => [bind, jobId, charge]),
+    carriedPayments
+      .filter(({ bind }) => !bind.startsWith("native-"))
+      .map(({ bind, jobId, charge }) => [bind, jobId, charge]),
     [
       ["token-balance-cold-wallet-1", "job:1658", "54251"],
       ["token-balance-exploiter-1", "job:1659", "52764"],
@@ -167,11 +172,11 @@ test("a fully cold wallet run fits the payment limit and the deposit", () => {
       .filter(({ bind }) => bind.startsWith(prefix))
       .map(({ charge }) => BigInt(charge));
   const sum = (list) => list.reduce((a, b) => a + b, 0n);
-  const tokens = paid("token-balance-", recording.earlierPayments);
+  const tokens = paid("token-balance-", recording.carriedPayments);
   const dearest = tokens.reduce((a, b) => (a > b ? a : b));
   const rest =
     sum(paid("native-", recording.carriedPayments)) +
-    sum(paid("transfers-", recording.earlierPayments)) +
+    sum(paid("transfers-", recording.carriedPayments)) +
     BigInt(recording.spentAtoms);
   const scaledLikely = rest + sum(tokens) / 4n;
   const scaledDearest = rest + (dearest * 4n * 2n) / 8n;

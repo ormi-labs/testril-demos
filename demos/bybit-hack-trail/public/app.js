@@ -137,16 +137,6 @@ function render(report) {
     );
 }
 
-const exactUsd = (atoms) => {
-  const value = BigInt(atoms);
-  return (
-    "$" +
-    value / 1000000n +
-    "." +
-    (value % 1000000n).toString().padStart(6, "0")
-  );
-};
-
 const usd = (atoms) => {
   const value = Number(atoms) / 1e6;
   if (value > 0 && value < 0.01) {
@@ -391,14 +381,14 @@ try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
   const loaded = await response.json();
-  const { fixture, spentAtoms, quotedAtoms, carriedAtoms, totalAtoms } =
+  const { fixture, quotedAtoms, carriedAtoms, totalAtoms } =
     readRecording(loaded);
   recording = loaded;
   recordingIsFixture = fixture;
   recordedFee = usd(fixture ? quotedAtoms : totalAtoms);
   recordedFeeParts =
     BigInt(carriedAtoms ?? 0) > 0n
-      ? `Testril fees: ${exactUsd(carriedAtoms)} to index + ${exactUsd(spentAtoms)} reads = ${exactUsd(totalAtoms)}. Token balances and transfers were indexed by earlier runs and are not counted.`
+      ? "Testril fees include data indexed by earlier runs over a wider window."
       : "";
 } catch {
   recordingFailed = true;

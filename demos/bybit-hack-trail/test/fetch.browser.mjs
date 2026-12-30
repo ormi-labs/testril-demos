@@ -518,14 +518,14 @@ test("the shipped recording shows the cost of producing its data, not just its r
 }) => {
   await page.goto("/");
   await expect(page.locator("#cost-rows tr").first()).toContainText(
-    "Testril$0.42Minutes",
+    "Testril$0.65Minutes",
   );
   await expect(page.locator("body")).not.toContainText("$0.0024Minutes");
   const parts = page.locator("#fee-parts");
   await expect(parts).toBeHidden();
   await page.locator("#cost-sources summary").click();
   await expect(parts).toHaveText(
-    "Testril fees: $0.415683 to index + $0.002400 reads = $0.418083. Token balances and transfers were indexed by earlier runs and are not counted.",
+    "Testril fees include data indexed by earlier runs over a wider window.",
   );
   await openWallet(page);
   await expect(page.locator("#costs")).toBeHidden();

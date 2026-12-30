@@ -33,14 +33,9 @@ export function readRecording(recording) {
       : sum(carried).toString() !== (recording.carriedAtoms ?? "0")
   )
     throw new Error("The carried payments do not match the carried cost.");
-  const earlier = recording.earlierPayments ?? [];
-  if (carried.length || earlier.length) {
+  if (carried.length) {
     const seen = new Set();
-    for (const payment of [
-      ...(recording.payments ?? []),
-      ...carried,
-      ...earlier,
-    ]) {
+    for (const payment of [...(recording.payments ?? []), ...carried]) {
       const key = JSON.stringify([
         payment.channelId,
         payment.operation,

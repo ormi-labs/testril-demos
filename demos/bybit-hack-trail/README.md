@@ -43,22 +43,22 @@ The **Recorded run pending** notice stays hidden. A fixture is marked
 `spentAtoms` or `carriedPayments`, without `quotedAtoms`, or a real run without
 `spentAtoms`, is refused. The test fixture is `test/fixture-recording.json`.
 
-The recording holds three payment lists, each unchanged from its journal:
+The recording holds two payment lists, each unchanged from its journal:
 
-| Field             | Payments                                                                                                                                                          | Shown |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `payments`        | This run's own 22 reads, `spentAtoms` 2,400                                                                                                                       | Yes   |
-| `carriedPayments` | An earlier run's materializations of the two ETH balance binds this run reads: `native-core-3h` 41,228 (`job:1698`), `native-all-12d` 374,455 (`job:1699`)        | Yes   |
-| `earlierPayments` | Token balances (`job:1658` to `job:1661`, 224,524) and transfers (2,860), paid in earlier attempts for 21 Feb to 1 Mar; their job ids and wallets are in the file | No    |
+| Field             | Payments                                                                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `payments`        | This run's own 22 reads, `spentAtoms` 2,400                                                                                                                                                                                   |
+| `carriedPayments` | Earlier materializations of the data this run reads, with their job ids: ETH balances 415,683 (41,228 for `native-core-3h`, 374,455 for `native-all-12d`); token balances 224,524 (`job:1658` to `job:1661`); transfers 2,860 |
 
-The Costs table shows `carriedAtoms` plus `spentAtoms`: 415,683 + 2,400 = 418,083
-atoms, $0.42. The 2,400 alone, a cached re-read minutes after the carried
-payments, is not the cost of producing the data. `earlierPayments` are cached
-data for a wider window than the page reads, so they are not counted; the page
-says so. The earlier run's batched `token-balance-2d` materialization (13,127,
-`job:1700`) is not carried: it returned one wallet's rows, which failed the
-cross-check, and this run's per-wallet binds do not use it. `costNote` in the
-file says the same. Payments are never duplicated across the three lists.
+The Costs table shows `carriedAtoms` plus `spentAtoms`: 643,067 + 2,400 = 645,467
+atoms, $0.65. The 2,400 alone, a cached re-read minutes after the carried
+payments, is not the cost of producing the data. Token balances and transfers
+were indexed for 21 Feb to 1 Mar, a wider window than the 21-23 Feb read here;
+their full charges are included. The earlier run's batched `token-balance-2d`
+materialization (13,127, `job:1700`) is not carried: it returned one wallet's
+rows, which failed the cross-check, and this run's per-wallet binds do not use
+it. `costNote` in the file says the same. Payments are never duplicated across
+the two lists.
 
 ## Costs
 
@@ -95,8 +95,8 @@ which is unverified; 56,131 is the four paid charges scaled, 64,694 prices every
 wallet like the dearest. The unscaled total ($0.645467) is a conservative estimate based on known
 charges, and the basis for the limit and the deposit, set to the next whole
 cent above it. `test/recording.test.mjs` checks both
-totals against the limit and the deposit. The cost shown on Historical Run stays
-418,083 atoms, as described under Recorded run.
+totals against the limit and the deposit. The cost shown on Historical Run is
+645,467 atoms, as described under Recorded run.
 Unspent deposit stays
 in that run's escrow channel. Only the payer's own wallet can withdraw it, on
 Base in two transactions an hour apart (`initiateWithdraw`, then
