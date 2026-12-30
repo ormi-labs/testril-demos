@@ -96,3 +96,24 @@ test("the recording uses `dependency` and has no recorded cost until a real run 
     recording.metadata.kind !== "fixture",
   );
 });
+
+test("Ormi costs name no Gateway plan", async () => {
+  const { costs, sources } = await import("../public/costs.js");
+  const ormi = costs.find(([approach]) => approach === "Ormi Subgraphs");
+  assert.equal(ormi[1], "$25-75/mo per subgraph");
+  const source = sources.find(
+    ([, url]) => url === "https://ormilabs.com/pricing",
+  );
+  assert.equal(
+    source[0],
+    "Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month",
+  );
+  for (const file of [
+    "../public/costs.js",
+    "../public/index.html",
+    "../README.md",
+  ]) {
+    const text = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /gateway/i);
+  }
+});

@@ -44,6 +44,13 @@ async function expectCostsTable(page) {
   await expect(costs).toContainText(
     "Runs with your wallet have a $0.25 spending cap.",
   );
+  await expect(rows.nth(1).locator("td").first()).toHaveText(
+    "$25-75/mo per subgraph",
+  );
+  expect(await costs.textContent()).not.toMatch(/gateway/i);
+  expect(await costs.textContent()).toContain(
+    "Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month",
+  );
   await expect(page.locator("body")).not.toContainText("$X.XX");
   await expect(page.locator("#cost-sources")).not.toHaveAttribute("open");
 }

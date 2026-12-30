@@ -11,7 +11,7 @@ export const costs = [
   ],
   [
     "Ormi Subgraphs",
-    "$25/mo Gateway, $75/mo Production, per subgraph",
+    "$25-75/mo per subgraph",
     "Custom subgraph + sync",
     "Needs feed and mint/burn indexing from Mar 2023",
   ],
@@ -35,7 +35,7 @@ export const sources = [
     "https://api.testril.si/mcp",
   ],
   [
-    "Ormi pricing: Gateway $25, Production $75 per subgraph/month",
+    "Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month",
     "https://ormilabs.com/pricing",
   ],
   ["Dune pricing", "https://dune.com/pricing"],
