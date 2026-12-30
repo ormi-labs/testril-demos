@@ -7,25 +7,25 @@ export const costs = [
     "Testril",
     estimatedTestrilFees,
     "Minutes, three MCP queries",
-    "Quote first; pays only that",
+    "No API key or subscription",
   ],
   [
     "Ormi Subgraphs",
-    "$25-75/mo per subgraph",
+    "$25/mo Gateway, $75/mo Production, per subgraph",
     "Custom subgraph + sync",
-    "Must index USDC mints/burns and Chainlink prices back to Mar 2023",
+    "Needs feed and mint/burn indexing from Mar 2023",
   ],
   [
     "Dune",
-    "$75/mo (Analyst)",
+    "$85/mo (Analyst), $75/mo billed annually",
     "Custom hourly SQL",
-    "Decoded USDC transfers and Chainlink prices; credit use unknown",
+    "SQL over USDC and Chainlink data; credit use unknown",
   ],
   [
     "Archive RPC (Alchemy, QuickNode)",
     "Alchemy pay as you go, $0.50/1M CU; QuickNode $49/mo Build",
     "Hours + custom code",
-    "Compute and credit use unknown",
+    "Code for feed and logs; compute use unknown",
   ],
 ];
 

@@ -171,6 +171,12 @@ function render(report) {
 
 const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
 
+function exactUsd(atoms) {
+  const whole = BigInt(atoms) / 1_000_000n;
+  const fraction = (BigInt(atoms) % 1_000_000n).toString().padStart(6, "0");
+  return `$${whole}.${fraction.replace(/(?<=\d\d)0+$/, "")}`;
+}
+
 const button = document.querySelector("#fetch");
 const discard = document.querySelector("#discard");
 const status = document.querySelector("#fetch-status");
@@ -375,8 +381,11 @@ try {
   if (!loaded?.report?.view?.timeline || !loaded.report.checks)
     throw new Error();
   recording = loaded;
-  if (recording.spentAtoms !== undefined)
-    document.querySelector("#testril-fees").textContent = usd(
+  if (
+    /^\d+$/.test(recording.spentAtoms) &&
+    typeof recording.spentAtoms === "string"
+  )
+    document.querySelector("#testril-fees").textContent = exactUsd(
       recording.spentAtoms,
     );
 } catch {

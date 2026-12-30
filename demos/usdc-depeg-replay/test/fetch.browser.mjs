@@ -23,6 +23,7 @@ const visibleWords = () =>
 
 async function expectCostsTable(page) {
   const costs = page.locator(".costs");
+  await expect(costs.getByRole("table", { name: "Costs" })).toBeVisible();
   await expect(costs.locator("thead th[scope=col]")).toHaveText([
     "Approach",
     "Fees",
@@ -122,7 +123,6 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
     page.getByRole("tabpanel", { name: "Historical Run" }),
   ).toBeVisible();
   await expectCostsTable(page);
-  await expect(page.locator("#testril-fees")).toHaveText("$0.0302 est.");
   await expect(page.locator("#chart-note")).toHaveText(
     "Top line: hourly Chainlink USDC/USD price. Bars below: hourly net USDC burned (above zero) or minted (below zero).",
   );
@@ -363,19 +363,51 @@ test("declining the deposit signs nothing and forwards no payment", async ({
   await expect(runButton(page)).toBeEnabled();
 });
 
-test("a recording with spentAtoms shows its real total in the Testril fees cell", async ({
+const withSpentAtoms = (page, spentAtoms) =>
+  page.route("**/recordings/historical-run.json", async (route) => {
+    const response = await route.fetch();
+    const { spentAtoms: _recorded, ...json } = await response.json();
+    return route.fulfill({
+      response,
+      json: spentAtoms === undefined ? json : { ...json, spentAtoms },
+    });
+  });
+
+test("a recording without spentAtoms shows the quoted estimate", async ({
   page,
 }) => {
-  await page.route("**/recordings/historical-run.json", async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    return route.fulfill({ response, json: { ...json, spentAtoms: "30200" } });
-  });
+  await withSpentAtoms(page, undefined);
   await page.goto("/");
-  await expect(page.locator("#testril-fees")).toHaveText("$0.03");
-  await expect(page.locator("#cost-rows")).not.toContainText("est.");
-  await expect(page.locator("body")).not.toContainText("$X.XX");
+  await expect(page.locator("#testril-fees")).toHaveText("$0.0302 est.");
 });
+
+for (const [spentAtoms, shown] of [
+  ["30200", "$0.0302"],
+  ["30000", "$0.03"],
+  ["110000", "$0.11"],
+  ["1234567", "$1.234567"],
+  ["0", "$0.00"],
+]) {
+  test(`a recording with spentAtoms ${spentAtoms} shows ${shown} in the Testril fees cell`, async ({
+    page,
+  }) => {
+    await withSpentAtoms(page, spentAtoms);
+    await page.goto("/");
+    await expect(page.locator("#testril-fees")).toHaveText(shown);
+    await expect(page.locator("#cost-rows")).not.toContainText("est.");
+    await expect(page.locator("body")).not.toContainText("$X.XX");
+  });
+}
+
+for (const spentAtoms of [null, "abc", "-1", 1.5, 30200]) {
+  test(`a recording with spentAtoms ${JSON.stringify(spentAtoms)} keeps the estimate`, async ({
+    page,
+  }) => {
+    await withSpentAtoms(page, spentAtoms);
+    await page.goto("/");
+    await expect(page.locator("#testril-fees")).toHaveText("$0.0302 est.");
+  });
+}
 
 test("a malformed recording shows an error and leaves the wallet button usable", async ({
   page,
