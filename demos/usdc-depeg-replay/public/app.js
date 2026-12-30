@@ -382,8 +382,8 @@ try {
     throw new Error();
   recording = loaded;
   if (
-    /^\d+$/.test(recording.spentAtoms) &&
-    typeof recording.spentAtoms === "string"
+    typeof recording.spentAtoms === "string" &&
+    /^\d+$/.test(recording.spentAtoms)
   )
     document.querySelector("#testril-fees").textContent = exactUsd(
       recording.spentAtoms,

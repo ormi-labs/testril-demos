@@ -400,13 +400,15 @@ for (const [spentAtoms, shown] of [
   });
 }
 
-for (const spentAtoms of [null, "abc", "-1", 1.5, 30200]) {
+for (const spentAtoms of [null, "abc", "-1", 1.5, 30200, { toString: null }]) {
   test(`a recording with spentAtoms ${JSON.stringify(spentAtoms)} keeps the estimate`, async ({
     page,
   }) => {
     await withSpentAtoms(page, spentAtoms);
     await page.goto("/");
     await expect(page.locator("#testril-fees")).toHaveText("$0.0302 est.");
+    await expect(page.locator("#recorded-error")).toBeHidden();
+    await expect(page.locator("#timeline svg")).toBeVisible();
   });
 }
 
