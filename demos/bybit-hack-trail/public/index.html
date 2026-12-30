@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bybit hack trail (Feb 2025) · Testril demos</title>
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="build/app.js"></script>
+  </head>
+  <body>
+    <header class="wrap masthead">
+      <a href="https://testril.si"
+        ><img src="assets/wordmark.svg" alt="Testril" width="132" height="28"
+      /></a>
+    </header>
+    <main class="wrap">
+      <section class="intro" aria-labelledby="demo-title">
+        <h1 id="demo-title">Bybit hack trail (Feb 2025)</h1>
+        <h2 id="question-title">Where did the stolen funds go?</h2>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Run mode">
+        <button
+          id="recorded"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="true"
+        >
+          Historical Run
+        </button>
+        <button
+          id="live"
+          type="button"
+          role="tab"
+          aria-controls="run-panel"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          Run with your Wallet
+        </button>
+      </div>
+      <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
+        <p id="recorded-error" role="status" hidden>
+          The recorded run could not load.
+        </p>
+        <aside id="pending-notice" role="note" hidden>
+          <strong>Recorded run pending</strong>
+          <span
+            >The live recorded run awaits approval. These figures are
+            placeholder fixture data, not historical facts.</span
+          >
+        </aside>
+        <div id="live-controls" hidden>
+          <section class="controls" aria-label="Run the trail">
+            <span id="cost">$0.50 spending cap</span>
+            <button id="fetch" type="button" disabled>
+              Run it with my wallet
+            </button>
+          </section>
+          <p id="escrow-note">
+            The $0.50 spending cap funds a fresh escrow channel for this run.
+            Unspent USDC stays in that channel; the demo has no withdrawal
+            control.
+          </p>
+          <p id="fetch-status" role="status" hidden></p>
+          <button id="discard" type="button" hidden>
+            Discard this attempt
+          </button>
+        </div>
+        <div id="report" hidden>
+          <figure class="comparison" aria-labelledby="chart-title">
+            <p id="check-warning" role="alert" hidden></p>
+            <div id="answer"></div>
+            <p id="chart-title" class="chart-title">
+              Ethereum · 21–28 Feb 2025 (UTC), hourly
+            </p>
+            <section class="scrubber" aria-label="Time and token">
+              <div class="scrub-row">
+                <button id="play" type="button" aria-pressed="false">
+                  Play
+                </button>
+                <input
+                  id="hour"
+                  type="range"
+                  min="0"
+                  max="191"
+                  step="1"
+                  value="0"
+                  aria-label="Hour of the window"
+                />
+                <output id="hour-label" for="hour"></output>
+              </div>
+              <div class="chips">
+                <div role="group" aria-label="Jump to">
+                  <button type="button" class="chip" data-jump="hack">
+                    Hack hour
+                  </button>
+                  <button type="button" class="chip" data-jump="day">
+                    +24h
+                  </button>
+                  <button type="button" class="chip" data-jump="end">
+                    End of window
+                  </button>
+                </div>
+                <div id="tokens" role="group" aria-label="Token"></div>
+              </div>
+            </section>
+            <div id="flow" class="flow scroll"></div>
+            <div
+              id="selection"
+              class="selection"
+              aria-live="polite"
+              hidden
+            ></div>
+            <div id="balances" class="flow"></div>
+          </figure>
+        </div>
+
+        <section class="costs" aria-labelledby="costs-title">
+          <h2 id="costs-title">Costs</h2>
+          <p>
+            An agent traced this with Testril: no API key, no account, no
+            subscription and no custom indexer.
+          </p>
+          <p>
+            Before paying, the agent gets an itemized quote with the exact USDC
+            amount, and it pays only that.
+          </p>
+          <p id="recorded-cost">
+            This recorded run paid $X.XX in total for its quotes.
+          </p>
+          <p>Runs with your wallet have a $0.50 spending cap.</p>
+        </section>
+
+        <details id="wallet-details" hidden>
+          <summary>Addresses and sources</summary>
+          <div class="table-wrap">
+            <table>
+              <thead id="wallet-head"></thead>
+              <tbody id="wallets"></tbody>
+            </table>
+          </div>
+          <ul id="token-sources"></ul>
+        </details>
+        <details id="check-details" hidden>
+          <summary id="checks-summary">Cross-check</summary>
+          <ul id="checks"></ul>
+        </details>
+        <details id="run-details" hidden>
+          <summary>Run details</summary>
+          <p id="run-metadata"></p>
+          <ol id="fetch-binds"></ol>
+          <pre id="payment-status" hidden></pre>
+        </details>
+      </div>
+
+      <details id="background">
+        <summary>Background</summary>
+        <h3>What happened?</h3>
+        <p>
+          On 21 February 2025, staked-Ether tokens left Bybit's Cold Wallet 1
+          for addresses controlled by the thieves. Per the FBI, the theft is
+          attributed to North Korea (TraderTraitor) in
+          <a
+            href="https://www.ic3.gov/PSA/2025/PSA250226"
+            target="_blank"
+            rel="noopener noreferrer"
+            >PSA250226</a
+          >.
+        </p>
+        <h3>How we traced it</h3>
+        <p>
+          Two Ethereum datasets for each of six addresses through Testril's MCP
+          server: <code>erc20.wallet_transfers</code> for every stETH, mETH and
+          cmETH transfer, read hour by hour, and
+          <code>erc20.token_balance</code> for hourly balances. Each paid query
+          uses x402 to pay in USDC. The cross-check counts each transfer once,
+          compares both sides of every transfer between trail addresses, and
+          reconciles each hourly balance against that hour's transfers.
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <span>Build from this example</span>
+      <div>
+        <a
+          id="run-export"
+          hidden
+          href="recordings/historical-run.json"
+          download="bybit-hack-trail-run.json"
+          >Download this run</a
+        >
+        <a
+          href="https://github.com/ormi-labs/testril-demos/tree/main/demos/bybit-hack-trail"
+          target="_blank"
+          rel="noopener noreferrer"
+          >View Source <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </footer>
+  </body>
+</html>
