@@ -195,19 +195,42 @@ export function ignoredReason(transfer) {
 const sum = (items) => items.reduce((total, value) => total + value, 0n);
 const strings = (values) => values.map(String);
 
-function theftFlows(transfers) {
+// The kept transfers of a token from one address to another, with their
+// blocks. A read says which block each transfer is in, so the page can place
+// a transfer on the timeline.
+function movesOf(transfers) {
   const kept = transfers.filter((transfer) => !ignoredReason(transfer));
   return (from, to, symbol) =>
-    sum(
-      kept
-        .filter(
-          (transfer) =>
-            transfer.from === from &&
-            transfer.to === to &&
-            transfer.token === addressOfSymbol[symbol],
-        )
-        .map((transfer) => transfer.value),
-    );
+    kept
+      .filter(
+        (transfer) =>
+          transfer.from === from &&
+          transfer.to === to &&
+          transfer.token === addressOfSymbol[symbol],
+      )
+      .map(({ block, value }) => ({ block, value }));
+}
+
+function theftFlows(transfers) {
+  const moves = movesOf(transfers);
+  return (from, to, symbol) =>
+    sum(moves(from, to, symbol).map((move) => move.value));
+}
+
+// When the Primary Receiver's tokens reached the DEX Swapper and the cmETH
+// Holder, and when the DEX Swapper sent them to each venue.
+export function transferMoves(fetched) {
+  const moves = movesOf(uniqueTransfers(placedTransfers(fetched)));
+  const [, exp1, exp2, exp4] = coreOwners;
+  return {
+    stETH: moves(exp1, exp2, "stETH"),
+    mETH: moves(exp1, exp2, "mETH"),
+    cmETH: moves(exp1, exp4, "cmETH"),
+    venues: venues.map(({ id, address, symbol }) => ({
+      id,
+      sent: moves(exp2, address, symbol),
+    })),
+  };
 }
 
 function dispersalView(fetched, core) {

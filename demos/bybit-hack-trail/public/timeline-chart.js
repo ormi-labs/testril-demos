@@ -1,9 +1,7 @@
 import { hourLabel } from "../src/report.mjs";
 import { activate, ethOf, svg } from "./dom.js";
+import { blockClock, dayLabel, emptiedHour } from "./timeline-model.js";
 
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const dayLabel = (hour) =>
-  `${Number(hour.slice(8, 10))} ${months[Number(hour.slice(5, 7)) - 1]}`;
 const thousands = (value) => Math.round(value).toLocaleString("en-US");
 const narrow = 520;
 
@@ -42,7 +40,7 @@ export function scenes(view) {
   const marks = [
     ["Theft", index("2025-02-21T14")],
     ["cmETH recovered", index(outside.cmethRecoveredAt)],
-    ["Swap Consolidator empties", index(dispersal.consolidatorDrainHour)],
+    ["Swap Consolidator empties", index(emptiedHour(dispersal))],
     ["83% in bitcoin, reported", index(outside.laundering.reportedOn)],
   ].filter(([, at]) => at >= 0);
   const steps = heist.series.cold1.length;
@@ -54,6 +52,7 @@ export function scenes(view) {
         .filter(([hour]) => hour.endsWith("T00")),
       tickLabel: dayLabel,
       readLabel: (at) => hourLabel(dispersal.hours[at]),
+      markerAt: (stop) => stop.hourIndex,
       marks,
       panels: [
         {
@@ -92,7 +91,8 @@ export function scenes(view) {
       ]),
       tickLabel: (label) => label,
       readLabel: (at) =>
-        `about ${14 + Math.floor((at * 3) / steps)}:${String(Math.floor(((at * 180) / steps) % 60)).padStart(2, "0")} UTC, block ${heist.fromBlock + at}`,
+        `about ${blockClock(at, steps).slice(11)} UTC, block ${heist.fromBlock + at}`,
+      markerAt: (stop) => stop.blockStep,
       marks: [],
       panels: [
         {
@@ -268,18 +268,23 @@ export function drawScene(scene, width) {
         ),
       ),
     );
-  const cursor = svg("line", {
-    y1: pad.top + header,
-    y2: top,
-    class: "cursor",
-    visibility: "hidden",
-  });
+  const line = (name) =>
+    svg("line", {
+      y1: pad.top + header,
+      y2: top,
+      class: name,
+      visibility: "hidden",
+    });
+  const cursor = line("cursor");
+  const marker = line("position");
+  // The marker goes behind the legends and labels, which have a halo.
+  chart.prepend(marker);
   chart.append(cursor);
-  return { chart, x, cursor, pad, width };
+  return { chart, x, cursor, marker, pad, width };
 }
 
 export function initTimeline(box, tabs, readout) {
-  const state = { view: null, tab: "days", at: null };
+  const state = { view: null, tab: "days", at: null, stop: null };
   let drawn;
 
   function read(at) {
@@ -292,6 +297,19 @@ export function initTimeline(box, tabs, readout) {
       .flatMap((panel) => panel.series)
       .map((entry) => `${entry.label} ${thousands(entry.values[at])} ETH`)
       .join(" · ")}`;
+  }
+
+  // The timeline's position stays on the chart until it moves; hovering only
+  // reads values. A position outside this tab's window has no marker.
+  function place() {
+    if (!drawn || !state.stop) return;
+    const at = scenes(state.view)[state.tab].markerAt(state.stop);
+    const shown = at !== null && at >= 0;
+    if (shown) {
+      drawn.marker.setAttribute("x1", drawn.x(at));
+      drawn.marker.setAttribute("x2", drawn.x(at));
+    }
+    drawn.marker.setAttribute("visibility", shown ? "visible" : "hidden");
   }
 
   function draw() {
@@ -315,6 +333,7 @@ export function initTimeline(box, tabs, readout) {
       read(Math.min(Math.max((state.at ?? 0) + step, 0), scene.count - 1));
     });
     box.replaceChildren(chart);
+    place();
     if (state.at !== null) read(state.at);
   }
 
@@ -354,6 +373,10 @@ export function initTimeline(box, tabs, readout) {
     show(view) {
       state.view = view;
       draw();
+    },
+    mark(stop) {
+      state.stop = stop;
+      place();
     },
   };
 }

@@ -75,6 +75,21 @@
           <figure class="comparison" aria-label="Where the stolen funds went">
             <p id="check-warning" role="alert" hidden></p>
             <div id="answer"></div>
+            <div class="scrubber">
+              <button id="play" type="button">Play</button>
+              <input
+                id="timeline-range"
+                type="range"
+                min="0"
+                max="0"
+                step="1"
+                value="0"
+                aria-label="Time (UTC)"
+              />
+              <output id="timeline-time" for="timeline-range"></output>
+            </div>
+            <ol id="events" class="events" aria-label="Key events"></ol>
+
             <div id="flow" class="flow"></div>
             <div
               id="selection"
@@ -83,6 +98,7 @@
               hidden
             ></div>
             <div id="timeline" class="timeline">
+              <h3 id="chart-title">Wallet ETH balances</h3>
               <div class="view-tabs" role="tablist" aria-label="Balance chart">
                 <button
                   id="tab-days"
@@ -121,6 +137,25 @@
               bitcoin (Bybit CEO).
             </p>
           </figure>
+
+          <section class="addresses" aria-labelledby="addresses-title">
+            <h2 id="addresses-title">Addresses</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Wallet</th>
+                    <th scope="col">Address</th>
+                  </tr>
+                </thead>
+                <tbody id="address-rows"></tbody>
+              </table>
+            </div>
+            <details id="dispersal-addresses">
+              <summary id="dispersal-summary"></summary>
+              <div id="dispersal-lists"></div>
+            </details>
+          </section>
         </div>
 
         <section class="costs" id="costs" aria-labelledby="costs-title">
@@ -155,18 +190,13 @@
         </details>
 
         <details id="wallet-details" hidden>
-          <summary>Addresses &amp; sources</summary>
+          <summary>Sources</summary>
           <div class="table-wrap">
             <table>
-              <thead id="wallet-head"></thead>
               <tbody id="wallets"></tbody>
             </table>
           </div>
           <ul id="token-sources"></ul>
-          <p>
-            Dispersal wallets:
-            <span id="dispersal-sources"></span>
-          </p>
         </details>
         <details id="check-details" hidden>
           <summary id="checks-summary">Cross-check</summary>

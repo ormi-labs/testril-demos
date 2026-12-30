@@ -201,7 +201,7 @@ test("the pending fixture tells the whole story at a glance and cites its source
   await expect(chart).toContainText("Swap Consolidator empties");
   await expect(chart).toContainText("83% in bitcoin, reported");
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(380);
+  expect(words).toBeLessThanOrEqual(450);
   const result = await page.evaluate(() => ({
     width: innerWidth,
     pageWidth: document.documentElement.scrollWidth,
@@ -255,13 +255,12 @@ test("the pending fixture tells the whole story at a glance and cites its source
   await expect(selection).toContainText("The shares overlap");
 
   // Tables and sources sit behind closed disclosures.
-  await page.getByText("Addresses & sources").click();
+  await page.locator("#wallet-details summary").click();
   await expect(page.locator("#wallets tr")).toHaveCount(6);
   await expect(page.locator("#wallets")).toContainText("DEX Swapper");
   await expect(page.locator("#wallets")).toContainText(
-    "0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516",
+    "Sweeper contract 0xbdd0…9516",
   );
-  await expect(page.locator("#dispersal-sources a")).toHaveCount(49);
   await expect(page.locator("#token-sources a")).toHaveCount(3);
   await page.getByText("✓ Cross-check passed (10)").click();
   await expect(page.locator("#checks li")).toHaveCount(10);
@@ -343,7 +342,7 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   expect(await page.evaluate(() => window.walletSignatures)).toBe(1);
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(420);
+  expect(words).toBeLessThanOrEqual(490);
   console.info(
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
@@ -665,4 +664,616 @@ test("a recording missing its theft is refused, and a rendering failure is caugh
   await page.reload();
   await expect(page.locator("#recorded-error")).toBeVisible();
   await expect(page.locator("#report")).toBeHidden();
+});
+
+// How much of a bar has moved: its height in the diagram, its width stacked.
+const movedSize = (page, id) =>
+  page.evaluate((segment) => {
+    const box = document
+      .querySelector(`[data-segment="${segment}"]`)
+      .getBoundingClientRect();
+    return document.querySelector("#flow .stack") ? box.width : box.height;
+  }, id);
+
+// A wallet or bar is faint until the timeline reaches it.
+const reached = (page, id, which = 0) =>
+  page.evaluate(
+    ([dataId, at]) =>
+      !document
+        .querySelectorAll(`#flow [data-id="${dataId}"]`)
+        [at].closest(".unreached"),
+    [id, which],
+  );
+
+const eventButton = (page, name) =>
+  page.locator("#events button", { hasText: name });
+
+test("the timeline opens on the end state, plays from the start and jumps to key events", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  const range = page.locator("#timeline-range");
+  const time = page.locator("#timeline-time");
+  const last = Number(await range.getAttribute("max"));
+  expect(last).toBeGreaterThan(30);
+  await expect(range).toHaveValue(String(last));
+  await expect(time).toHaveText("4 Mar");
+  await expect(page.locator("#events li")).toHaveCount(6);
+  await expect(page.locator("#events [aria-current]")).toContainText(
+    "CEO report",
+  );
+  await expect(page.locator("#flow .unreached")).toHaveCount(0);
+  const full = await movedSize(page, "dispersal-ETH");
+  expect(full).toBeGreaterThan(50);
+
+  // The dated list names each event with its time.
+  await expect(page.locator("#events")).toHaveText(
+    /Theft21 Feb · about 14:16Swaps21 Feb · blocks 21895377–21895630Dispersal21 Feb · blocks 21895451–21895793cmETH recovered22 Feb · 09:00 hourSwap Consolidator empties3 Mar · 18:00 hourCEO report4 Mar/,
+  );
+
+  // Clicking an event shows the diagram as of that moment.
+  await eventButton(page, "Theft").click();
+  await expect(time).toHaveText("21 Feb, about 14:16 UTC, block 21895251");
+  await expect(page.locator("#events [aria-current]")).toContainText("Theft");
+  expect(await reached(page, "cold1")).toBe(true);
+  expect(await reached(page, "exp1")).toBe(true);
+  for (const id of ["exp2", "exp5", "dispersal", "recovered", "outcome"])
+    expect(await reached(page, id), id).toBe(false);
+  expect(await movedSize(page, "dispersal-ETH")).toBe(0);
+
+  await eventButton(page, "Swaps").click();
+  await expect(time).toHaveText("21 Feb, block 21895630");
+  for (const id of ["exp2", "exp5", "exp4"])
+    expect(await reached(page, id), id).toBe(true);
+  expect(await reached(page, "recovered")).toBe(false);
+  const sent = await movedSize(page, "dispersal-ETH");
+  expect(sent).toBeGreaterThan(0);
+  expect(sent).toBeLessThan(full / 10);
+
+  await eventButton(page, "Dispersal").click();
+  await expect(time).toHaveText("21 Feb, block 21895793");
+  expect(await movedSize(page, "dispersal-ETH")).toBeCloseTo(full, 0);
+  expect(await reached(page, "recovered")).toBe(false);
+  expect(await reached(page, "exp5", 1)).toBe(false);
+
+  await eventButton(page, "cmETH recovered").click();
+  await expect(time).toHaveText("22 Feb, 09:00 UTC hour");
+  expect(await reached(page, "recovered")).toBe(true);
+  expect(await reached(page, "exp5", 1)).toBe(false);
+
+  await eventButton(page, "Swap Consolidator empties").click();
+  await expect(time).toHaveText("3 Mar, 18:00 UTC hour");
+  expect(await reached(page, "exp5", 1)).toBe(true);
+  expect(await reached(page, "outcome")).toBe(false);
+
+  await eventButton(page, "CEO report").click();
+  await expect(time).toHaveText("4 Mar");
+  expect(await reached(page, "outcome")).toBe(true);
+  await expect(page.locator("#flow .unreached")).toHaveCount(0);
+
+  // The scrubber moves the same position.
+  await range.fill("10");
+  await expect(time).toContainText("block ");
+  await expect(page.locator("#events [aria-current]")).toContainText("Theft");
+  await range.press("ArrowRight");
+  await expect(range).toHaveValue("11");
+
+  // Play from the end starts again from the beginning and stops at the end.
+  await range.fill(String(last));
+  const play = page.locator("#play");
+  await expect(play).toHaveText("Play");
+  await play.click();
+  await expect(play).toHaveText("Pause");
+  await expect(range).toHaveValue("0");
+  await expect(time).toHaveText("21 Feb 14:00 UTC");
+  expect(await reached(page, "exp1")).toBe(false);
+  await page.clock.runFor(350 * 5 + 10);
+  await expect(range).toHaveValue("5");
+  await play.click();
+  await expect(play).toHaveText("Play");
+  await page.clock.runFor(350 * 5);
+  await expect(range).toHaveValue("5");
+  await play.click();
+  await page.clock.runFor(350 * (last + 2));
+  await expect(range).toHaveValue(String(last));
+  await expect(play).toHaveText("Play");
+  await expect(page.locator("#flow .unreached")).toHaveCount(0);
+});
+
+// Moves the scrubber to the stop at a block, by reading each stop's label.
+async function goToBlock(page, block) {
+  const range = page.locator("#timeline-range");
+  const last = Number(await range.getAttribute("max"));
+  for (let at = 0; at <= last; at++) {
+    await range.fill(String(at));
+    const label = await page.locator("#timeline-time").textContent();
+    if (label.endsWith(`block ${block}`)) return;
+  }
+  throw new Error(`No stop at block ${block}`);
+}
+
+const ribbonPath = (page, venue) =>
+  page
+    .locator(`#flow path[fill="url(#venue-${venue})"]:not(.ghost)`)
+    .getAttribute("d");
+
+test("the consolidator, venues and cmETH Holder fill only after their own recorded receipt", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const desktop = info.project.name === "desktop";
+  const full = await movedSize(page, "exp5-ETH");
+  const fullDodo = desktop ? await ribbonPath(page, "dodo") : null;
+  const dodo = () =>
+    desktop ? ribbonPath(page, "dodo") : movedSize(page, "exp2-dodo");
+  const fullDodoSize = desktop ? null : await movedSize(page, "exp2-dodo");
+
+  // Block 21895387: the first venue was paid; nothing else has received.
+  await goToBlock(page, 21895387);
+  expect(await movedSize(page, "exp5-ETH")).toBe(0);
+  expect(await reached(page, "exp4")).toBe(false);
+  expect(await dodo()).not.toBe(desktop ? fullDodo : fullDodoSize);
+  if (!desktop) expect(await dodo()).toBe(0);
+
+  // The consolidator's first receipt is at block 21895396, its last at
+  // 21895630; it is not full at the swaps' last venue send.
+  await goToBlock(page, 21895396);
+  const first = await movedSize(page, "exp5-ETH");
+  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThan(full / 5);
+  await goToBlock(page, 21895607);
+  expect(await movedSize(page, "exp5-ETH")).toBeLessThan(full * 0.99);
+  await goToBlock(page, 21895630);
+  expect(await movedSize(page, "exp5-ETH")).toBeCloseTo(full, 0);
+
+  // DODO's one send is at block 21895553; the cmETH Holder gets its cmETH at
+  // block 21895586.
+  await goToBlock(page, 21895543);
+  expect(await dodo()).not.toBe(desktop ? fullDodo : fullDodoSize);
+  await goToBlock(page, 21895553);
+  expect(await dodo()).toBe(desktop ? fullDodo : fullDodoSize);
+  await goToBlock(page, 21895577);
+  expect(await reached(page, "exp4")).toBe(false);
+  await goToBlock(page, 21895586);
+  expect(await reached(page, "exp4")).toBe(true);
+});
+
+test("the balance chart has a heading and a marker that follows the timeline", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Wallet ETH balances" }),
+  ).toBeVisible();
+  const marker = page.locator("#timeline-chart .position");
+  const visible = () => expect(marker).toHaveAttribute("visibility", "visible");
+  const at = async () => Number(await marker.getAttribute("x1"));
+  const marks = async () =>
+    (
+      await page
+        .locator("#timeline-chart line.mark")
+        .evaluateAll((lines) =>
+          lines.map((line) => Number(line.getAttribute("x1"))),
+        )
+    ).toSorted((a, b) => a - b);
+  await visible();
+
+  // On the 12-day tab it sits on the chart's own marks: theft, cmETH
+  // recovered, the consolidator empty and the report.
+  const [theftMark, cmethMark, emptiedMark, reportMark] = await marks();
+  for (const [name, mark] of [
+    ["cmETH recovered", cmethMark],
+    ["Swap Consolidator empties", emptiedMark],
+    ["CEO report", reportMark],
+  ]) {
+    await eventButton(page, name).click();
+    await visible();
+    expect(Math.abs((await at()) - mark), name).toBeLessThan(0.01);
+  }
+  // Samples are end-of-hour balances. Before the theft the marker is one
+  // sample before the 14:00 sample, so the chart shows what the flow shows.
+  const spacing = (cmethMark - theftMark) / 19;
+  await page.locator("#timeline-range").fill("0");
+  expect(Math.abs((await at()) - (theftMark - spacing))).toBeLessThan(0.01);
+  await eventButton(page, "Theft").click();
+  expect(await at()).toBeGreaterThan(theftMark - spacing);
+  expect(await at()).toBeLessThan(theftMark);
+
+  // On the 3-hour tab it sits on the block, and is absent after the window.
+  await page.locator("#tab-hours").click();
+  await visible();
+  const block = {};
+  for (const name of ["Theft", "Swaps", "Dispersal"]) {
+    await eventButton(page, name).click();
+    await visible();
+    block[name] = await at();
+  }
+  // Blocks 21895251, 21895630 and 21895793 are steps 80, 459 and 622.
+  const ratio = (block.Swaps - block.Theft) / (block.Dispersal - block.Theft);
+  expect(Math.abs(ratio - (459 - 80) / (622 - 80))).toBeLessThan(0.002);
+  await eventButton(page, "cmETH recovered").click();
+  await expect(marker).toHaveAttribute("visibility", "hidden");
+
+  // The marker is drawn behind the legends, which have a halo.
+  const layers = await page.evaluate(() => {
+    const chart = document.querySelector("#timeline-chart svg");
+    const key = chart.querySelector("text.key");
+    return {
+      first: chart.firstElementChild.getAttribute("class"),
+      paintOrder: getComputedStyle(key).paintOrder,
+      halo: getComputedStyle(key).strokeWidth,
+    };
+  });
+  expect(layers).toEqual({
+    first: "position",
+    paintOrder: "stroke",
+    halo: "3px",
+  });
+  await eventButton(page, "Theft").click();
+  await page.locator("#timeline-range").fill("0");
+  await visible();
+
+  // Hovering reads values and leaves the marker where the timeline is.
+  const before = await at();
+  await page
+    .locator("#timeline-chart svg")
+    .click({ position: { x: 300, y: 60 } });
+  await expect(page.locator("#readout")).toContainText("block ");
+  expect(await at()).toBe(before);
+});
+
+test("the scrubber never covers the flow diagram as the page scrolls", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".scrubber")).toHaveCSS("position", "static");
+  const flow = page.locator("#flow");
+  for (const fraction of [0, 0.15, 0.3, 0.5, 0.8]) {
+    await page.evaluate(
+      (at) => scrollTo(0, document.documentElement.scrollHeight * at),
+      fraction,
+    );
+    const [bar, drawing] = await Promise.all([
+      page.locator(".scrubber").boundingBox(),
+      flow.boundingBox(),
+    ]);
+    const apart =
+      bar.y + bar.height <= drawing.y + 0.5 ||
+      drawing.y + drawing.height <= bar.y + 0.5;
+    expect(apart, `at ${fraction} of the page`).toBe(true);
+  }
+  // Focusing the range scrolls it into view without moving it over the flow.
+  await page.locator("#timeline-range").focus();
+  const [bar, drawing] = await Promise.all([
+    page.locator(".scrubber").boundingBox(),
+    flow.boundingBox(),
+  ]);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(drawing.y + 0.5);
+});
+
+const address = {
+  cold1: "0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4",
+  exp1: "0x47666fab8bd0ac7003bce3f5c3585383f09486e2",
+  exp2: "0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e",
+  exp4: "0x1542368a03ad1f03d96d51b414f4738961cf4443",
+  exp5: "0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92",
+};
+const shortOf = (value) => `${value.slice(0, 6)}…${value.slice(-4)}`;
+
+test("each wallet shows its address in the diagram and in an open table", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const shown = page.locator("#flow a.address");
+  await expect(shown).toHaveCount(6);
+  // An address link is its own control, never inside a wallet's button.
+  expect(
+    await shown.evaluateAll(
+      (links) =>
+        links.filter((link) => link.closest('[role="button"], button')).length,
+    ),
+  ).toBe(0);
+  for (const [id, full] of Object.entries(address)) {
+    const link = page.locator(
+      `#flow a.address[href="https://etherscan.io/address/${full}"]`,
+    );
+    await expect(link, id).toHaveCount(1);
+    await expect(link).toHaveText(shortOf(full));
+    await expect(link).toBeVisible();
+  }
+  await expect(shown.last()).toHaveText("Addresses below");
+
+  // The table is open and sits between the figure and the costs.
+  const table = page.locator(".addresses table");
+  await expect(table).toBeVisible();
+  await expect(page.locator("#address-rows tr")).toHaveCount(5);
+  const rows = await page.locator("#address-rows tr").allInnerTexts();
+  expect(rows.map((row) => row.replace(/\s+/g, " ").trim())).toEqual([
+    `Bybit Cold Wallet 1 ${address.cold1}`,
+    `Primary Receiver ${address.exp1}`,
+    `DEX Swapper ${address.exp2}`,
+    `cmETH Holder ${address.exp4}`,
+    `Swap Consolidator ${address.exp5}`,
+  ]);
+  for (const full of Object.values(address))
+    await expect(
+      page.locator(
+        `#address-rows a[href="https://etherscan.io/address/${full}"]`,
+      ),
+    ).toHaveText(full);
+  const edges = await page.evaluate(() => ({
+    figure: document.querySelector("figure").getBoundingClientRect().bottom,
+    provenance: document.querySelector("#provenance").getBoundingClientRect()
+      .bottom,
+    table: document.querySelector(".addresses").getBoundingClientRect(),
+    costs: document.querySelector("#costs").getBoundingClientRect().top,
+  }));
+  expect(edges.table.top).toBeGreaterThanOrEqual(edges.provenance);
+  expect(edges.table.top).toBeGreaterThanOrEqual(edges.figure);
+  expect(edges.table.bottom).toBeLessThanOrEqual(edges.costs);
+  await expect(page.locator("#wallet-details")).not.toHaveAttribute("open", "");
+
+  // The 49 dispersal wallets are real addresses, grouped by sender.
+  const dispersal = page.locator("#dispersal-addresses");
+  await expect(dispersal.locator("summary")).toHaveText("49 dispersal wallets");
+  await expect(dispersal.locator("a").first()).toBeHidden();
+  await dispersal.locator("summary").click();
+  await expect(dispersal.locator("h3")).toHaveText([
+    "From the Primary Receiver (40)",
+    "From the Swap Consolidator (9)",
+  ]);
+  await expect(dispersal.locator("ol").first().locator("li")).toHaveCount(40);
+  await expect(dispersal.locator("ol").last().locator("li")).toHaveCount(9);
+  const links = await dispersal
+    .locator("a")
+    .evaluateAll((all) => all.map((a) => [a.textContent, a.href]));
+  expect(links).toHaveLength(49);
+  expect(new Set(links.map(([text]) => text)).size).toBe(49);
+  for (const [text, href] of links) {
+    expect(text).toMatch(/^0x[0-9a-f]{40}$/);
+    expect(href).toBe(`https://etherscan.io/address/${text}`);
+  }
+  await expect(page.locator("#wallets")).not.toContainText(address.cold1);
+});
+
+test("the diagram's address list link opens the dispersal wallets", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#dispersal-addresses")).not.toHaveAttribute(
+    "open",
+    "",
+  );
+  await page.locator('#flow a[href="#dispersal-addresses"]').click();
+  await expect(page.locator("#dispersal-addresses")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await expect(page.locator("#dispersal-addresses a").first()).toBeVisible();
+  // An address link opens Etherscan without selecting the wallet.
+  await expect(page.locator("#selection")).toBeHidden();
+});
+
+test("addresses and the timeline stay clear of other text and of the ribbons at desktop widths", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "drawn on desktop only");
+  const overlaps = () => {
+    const flow = document.querySelector("#flow svg");
+    const box = (element) => {
+      const { x, y, width, height } = element.getBBox();
+      return { left: x, right: x + width, top: y + 1, bottom: y + height - 1 };
+    };
+    const meets = (a, b) =>
+      a.left < b.right &&
+      b.left < a.right &&
+      a.top < b.bottom &&
+      b.top < a.bottom;
+    const texts = [...flow.querySelectorAll("text")];
+    const solid = [
+      ...flow.querySelectorAll(
+        ".ribbon:not(.ghost), .bar:not(.ghost), .card, .takeover-box",
+      ),
+    ];
+    const addresses = [...flow.querySelectorAll("a.address text")];
+    const onShapes = addresses.filter((text) => {
+      const { left, right, top, bottom } = box(text);
+      const points = [];
+      for (const x of [left, (left + right) / 2, right])
+        for (const y of [top, (top + bottom) / 2, bottom])
+          points.push(new DOMPoint(x, y));
+      return solid.some(
+        (shape) =>
+          shape.isPointInFill(points[0]) ||
+          points.some((point) => shape.isPointInFill(point)),
+      );
+    });
+    const names = (list) => list.map((text) => text.textContent);
+    const touching = texts.filter((a, i) =>
+      texts.some((b, j) => i < j && meets(box(a), box(b))),
+    );
+    const bounds = [".scrubber", "#events", "#timeline-chart"].map((query) =>
+      document.querySelector(query).getBoundingClientRect(),
+    );
+    const parts = [...document.querySelector(".scrubber").children].map(
+      (child) => child.getBoundingClientRect(),
+    );
+    const apart = parts.every((a, i) =>
+      parts.every(
+        (b, j) =>
+          i >= j ||
+          a.right <= b.left + 0.5 ||
+          b.right <= a.left + 0.5 ||
+          a.bottom <= b.top ||
+          b.bottom <= a.top,
+      ),
+    );
+    return {
+      addresses: addresses.length,
+      onShapes: names(onShapes),
+      touching: names(touching),
+      scrubberParts: apart,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      eventsBelowScrubber: bounds[1].top >= bounds[0].bottom,
+    };
+  };
+  await page.goto("/");
+  for (const width of [1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator("#flow a.address")).toHaveCount(6);
+    for (const name of ["Theft", "Dispersal", "CEO report"]) {
+      await eventButton(page, name).click();
+      expect(await page.evaluate(overlaps), `${name} at ${width}px`).toEqual({
+        addresses: 6,
+        onShapes: [],
+        touching: [],
+        scrubberParts: true,
+        overflow: 0,
+        eventsBelowScrubber: true,
+      });
+    }
+  }
+});
+
+test("on a phone, addresses sit under their wallets and nothing overflows", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "stacked on a phone only");
+  await page.goto("/");
+  await expect(page.locator("#flow .stack")).toBeVisible();
+  await expect(page.locator("#flow a.address")).toHaveCount(6);
+  for (const [id, full] of Object.entries(address)) {
+    const link = page.locator(
+      `#flow a.address[href="https://etherscan.io/address/${full}"]`,
+    );
+    await expect(link, id).toHaveText(shortOf(full));
+    const [row, small] = await Promise.all([
+      page.locator(`#flow button[data-id="${id}"]`).first().boundingBox(),
+      link.boundingBox(),
+    ]);
+    expect(small.y, id).toBeGreaterThanOrEqual(row.y + row.height);
+    expect(small.x + small.width, id).toBeLessThanOrEqual(390);
+  }
+  const found = await page.evaluate(() => {
+    const parts = [...document.querySelector(".scrubber").children].map(
+      (child) => child.getBoundingClientRect(),
+    );
+    const items = [...document.querySelectorAll("#flow .stack-item")].map(
+      (item) => item.getBoundingClientRect(),
+    );
+    return {
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      scrubberStacked: parts.every((a, i) =>
+        parts.every(
+          (b, j) =>
+            i >= j ||
+            a.right <= b.left + 0.5 ||
+            b.right <= a.left + 0.5 ||
+            a.bottom <= b.top + 0.5 ||
+            b.bottom <= a.top + 0.5,
+        ),
+      ),
+      itemsApart: items.every((a, i) =>
+        items.every(
+          (b, j) =>
+            i >= j ||
+            a.bottom <= b.top + 0.5 ||
+            b.bottom <= a.top + 0.5 ||
+            a.right <= b.left ||
+            b.right <= a.left,
+        ),
+      ),
+      tableOverflow: [
+        ...document.querySelectorAll(
+          ".addresses tbody td, .addresses tbody th",
+        ),
+      ].filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length,
+    };
+  });
+  expect(found).toEqual({
+    overflow: 0,
+    scrubberStacked: true,
+    itemsApart: true,
+    tableOverflow: 0,
+  });
+  // The table's column headers are hidden visually, not removed.
+  await expect(page.getByRole("columnheader", { name: "Address" })).toHaveCount(
+    1,
+  );
+  const head = await page
+    .locator(".addresses thead")
+    .evaluate((node) => getComputedStyle(node).display);
+  expect(head).not.toBe("none");
+  // Walking the timeline fills the stack in as it goes.
+  await eventButton(page, "Theft").click();
+  expect(await movedSize(page, "dispersal-ETH")).toBe(0);
+  await eventButton(page, "CEO report").click();
+  expect(await movedSize(page, "dispersal-ETH")).toBeGreaterThan(100);
+});
+
+test("unreached events and every address stay readable", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#timeline-range").fill("0");
+  const found = await page.evaluate(() => {
+    const channels = (color) =>
+      color
+        .match(/[\d.]+/g)
+        .slice(0, 3)
+        .map(Number);
+    const luminance = (color) => {
+      const [r, g, b] = channels(color).map((value) => {
+        const unit = value / 255;
+        return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (high + 0.05) / (low + 0.05);
+    };
+    const faded = (element) => {
+      for (let node = element; node; node = node.parentElement)
+        if (Number(getComputedStyle(node).opacity) < 1) return true;
+      return false;
+    };
+    const events = [
+      ...document.querySelectorAll("#events li:not(.reached) button"),
+    ];
+    const text = [
+      ...events.flatMap((button) => [button, button.querySelector("span")]),
+    ].map((node) =>
+      ratio(
+        getComputedStyle(node).color,
+        getComputedStyle(events.find((button) => button.contains(node)))
+          .backgroundColor,
+      ),
+    );
+    const links = [
+      ...document.querySelectorAll(
+        "#flow a.address text, #flow a.address, .addresses a",
+      ),
+    ].filter((link) => link.getClientRects().length);
+    return {
+      unreachedEvents: events.length,
+      lowestEventContrast: Math.min(...text),
+      fadedControls: events.filter(faded).length,
+      fadedLinks: links.filter(faded).length,
+      lowestLinkContrast: Math.min(
+        ...links.map((link) =>
+          ratio(
+            getComputedStyle(link).fill !== "none" && link.tagName === "text"
+              ? getComputedStyle(link).fill
+              : getComputedStyle(link).color,
+            "rgb(255, 255, 255)",
+          ),
+        ),
+      ),
+    };
+  });
+  expect(found.unreachedEvents).toBe(6);
+  expect(found.lowestEventContrast).toBeGreaterThanOrEqual(4.5);
+  expect(found.fadedControls).toBe(0);
+  expect(found.fadedLinks).toBe(0);
+  expect(found.lowestLinkContrast).toBeGreaterThanOrEqual(4.5);
 });
