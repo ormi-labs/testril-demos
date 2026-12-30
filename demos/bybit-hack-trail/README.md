@@ -37,12 +37,28 @@ loader, admission control and failure handler.
 
 ## Recorded run
 
-`recordings/historical-run.json` is the paid run, marked `metadata.kind: "recorded"`,
-with a top-level `spentAtoms`. The Costs table shows what it paid, and the
-**Recorded run pending** notice stays hidden. A fixture is marked
-`metadata.kind: "fixture"` and carries `quotedAtoms` instead.
-A fixture with `spentAtoms` or without `quotedAtoms`, or a real run without
+`recordings/historical-run.json` is the paid run, marked `metadata.kind: "recorded"`.
+The **Recorded run pending** notice stays hidden. A fixture is marked
+`metadata.kind: "fixture"` and carries `quotedAtoms` instead. A fixture with
+`spentAtoms` or `carriedPayments`, without `quotedAtoms`, or a real run without
 `spentAtoms`, is refused. The test fixture is `test/fixture-recording.json`.
+
+The recording holds three payment lists, each unchanged from its journal:
+
+| Field             | Payments                                                                                                                                                          | Shown |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `payments`        | This run's own 22 reads, `spentAtoms` 2,400                                                                                                                       | Yes   |
+| `carriedPayments` | An earlier run's materializations of the two ETH balance binds this run reads: `native-core-3h` 41,228 (`job:1698`), `native-all-12d` 374,455 (`job:1699`)        | Yes   |
+| `earlierPayments` | Token balances (`job:1658` to `job:1661`, 224,524) and transfers (2,860), paid in earlier attempts for 21 Feb to 1 Mar; their job ids and wallets are in the file | No    |
+
+The Costs table shows `carriedAtoms` plus `spentAtoms`: 415,683 + 2,400 = 418,083
+atoms, $0.42. The 2,400 alone, a cached re-read minutes after the carried
+payments, is not the cost of producing the data. `earlierPayments` are cached
+data for a wider window than the page reads, so they are not counted; the page
+says so. The earlier run's batched `token-balance-2d` materialization (13,127,
+`job:1700`) is not carried: it returned one wallet's rows, which failed the
+cross-check, and this run's per-wallet binds do not use it. `costNote` in the
+file says the same. Payments are never duplicated across the three lists.
 
 ## Costs
 
@@ -53,13 +69,35 @@ ETH balances of 54 wallets and token transfers and balances of 4 wallets over
 none is estimated.
 
 Before paying Testril, the agent gets an itemized quote with the exact USDC
-amount, and it pays only that.
+amount, and it pays only that. The Testril row on Historical Run is the cost
+described under Recorded run. A wallet run shows what it paid, only after it
+finishes.
 
 ## Limits and recovery
 
-Each run is limited in code: `src/payments.mjs` refuses a quote or deposit above
-its payment limit, and the page does not show that limit. A fixed deposit funds
-the charges. Unspent deposit stays
+Each run is limited in code: `src/payments.mjs` refuses a quote, a cumulative
+voucher or a deposit above 650,000 atoms ($0.65), and the page does not show
+that limit. A fixed deposit of 650,000 atoms funds the charges. The limit is
+sized for a fully cold run, with nothing indexed yet, from known charges. The
+four per-wallet token-balance binds were last paid for 21 Feb to 1 Mar, wider
+than the 2 days read, so there are two estimates:
+
+| Charges             | Scaled to the 2 days read (2/8) | As paid, unscaled |
+| ------------------- | ------------------------------- | ----------------- |
+| Native balances     | 415,683                         | 415,683           |
+| Four token balances | 56,131 to 64,694                | 224,524           |
+| Four transfer binds | 2,860                           | 2,860             |
+| Reads               | 2,400                           | 2,400             |
+| **Total**           | **477,074 to 485,637**          | **645,467**       |
+
+The scaled figures ($0.477 to $0.486) assume cost is linear in the window,
+which is unverified; 56,131 is the four paid charges scaled, 64,694 prices every
+wallet like the dearest. The unscaled total ($0.645467) is a conservative estimate based on known
+charges, and the basis for the limit and the deposit, set to the next whole
+cent above it. `test/recording.test.mjs` checks both
+totals against the limit and the deposit. The cost shown on Historical Run stays
+418,083 atoms, as described under Recorded run.
+Unspent deposit stays
 in that run's escrow channel. Only the payer's own wallet can withdraw it, on
 Base in two transactions an hour apart (`initiateWithdraw`, then
 `finalizeWithdraw` after the 3600 s withdraw delay), paying a little ETH for
@@ -158,7 +196,8 @@ cp live-smoke-run.json recordings/historical-run.json
 npm run build
 ```
 
-The recording keeps the same schema, so the page needs no other change. Its
+The recording keeps the same schema, so the page needs no other change. A run
+on a fresh index has no `carriedPayments`, and its cost is `spentAtoms`. Its
 `spentAtoms` and `metadata.kind` fields tell the page and tests whether a run
 is recorded. The smoke script refuses to start without the opt-in flag,
 `TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same capped client and

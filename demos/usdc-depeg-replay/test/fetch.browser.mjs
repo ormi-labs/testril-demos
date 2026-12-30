@@ -146,12 +146,12 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
     "Top line: hourly Chainlink USDC/USD price. Bars below: hourly net USDC burned (above zero) or minted (below zero).",
   );
   await expect(page.locator("#chart-answer")).toHaveText(
-    "The price bottomed at $0.8833 on 11 March (UTC) as holders redeemed, then recovered to near $1 by 13 March, after the 12 March backstop.",
+    "The price bottomed at $0.8833 on 11 March (UTC). Burns surged before the drop, slowed over the weekend, and surged again on 13 March once the price was near $1.",
   );
   await expect(page.locator("#method")).toHaveText(
-    "An agent did this with Testril. It took three queries and cost $0.012868 in total, with no API key, account, subscription or custom indexer.",
+    "An agent did this with Testril. It took three queries and cost $0.013 in total, with no API key, account, subscription or custom indexer.",
   );
-  await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
+  await expect(page.locator("#testril-fees")).toHaveText("$0.013");
   await expect(page.locator("#headline")).toContainText("$0.8833");
   await expect(page.locator("#headline")).toContainText("$6.20B");
   await expect(page.locator("#headline")).toContainText("$1.67B");
@@ -250,10 +250,8 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   await expect(page.locator("#costs")).toBeVisible();
   const fees = await page.locator("#testril-fees").textContent();
   expect(fees).toMatch(/^\$\d+\.\d{2,6}$/);
-  expect(await page.locator("#cost").textContent()).toContain(
-    `${Number(fees.slice(1)).toFixed(2)} paid`,
-  );
-  await expect(page.locator("#testril-fees")).not.toHaveText("$0.012868");
+  expect(await page.locator("#cost").textContent()).toContain(`${fees} paid`);
+  await expect(page.locator("#testril-fees")).not.toHaveText("$0.013");
   await expect(page.locator("#historical-cost-note")).toBeHidden();
   await expect(
     page.locator("#source-links li[data-historical]"),
@@ -272,7 +270,7 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   await recordedTab(page).click();
   await expect(page.locator("#cost-rows")).toBeVisible();
-  await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
+  await expect(page.locator("#testril-fees")).toHaveText("$0.013");
   await expect(page.locator("#costs")).toBeVisible();
   await expect(page.locator("#historical-cost-note")).toHaveJSProperty(
     "hidden",
@@ -451,18 +449,23 @@ const withSpentAtoms = (page, spentAtoms) =>
     });
   });
 
-test("the real recording shows its exact cost everywhere", async ({ page }) => {
+test("the real recording shows its cost to three decimals everywhere", async ({
+  page,
+}) => {
   await page.goto("/");
-  await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
-  await expect(page.locator("#method-amount")).toHaveText("$0.012868");
+  await expect(page.locator("#testril-fees")).toHaveText("$0.013");
+  await expect(page.locator("#method-amount")).toHaveText("$0.013");
 });
 
 for (const [spentAtoms, shown] of [
-  ["12868", "$0.012868"],
-  ["30200", "$0.0302"],
+  ["12868", "$0.013"],
+  ["30200", "$0.03"],
+  ["999", "$0.000999"],
+  ["1000", "$0.001"],
+  ["12", "$0.000012"],
   ["30000", "$0.03"],
   ["110000", "$0.11"],
-  ["1234567", "$1.234567"],
+  ["1234567", "$1.235"],
   ["0", "$0.00"],
 ]) {
   test(`a recording with spentAtoms ${spentAtoms} shows ${shown} in the Testril fees cell`, async ({
