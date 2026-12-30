@@ -5,6 +5,7 @@ import { fixtureBinds, fixtureFetched } from "./fixture.mjs";
 const data = fixtureFetched();
 const document = {
   metadata: { kind: "fixture" },
+  quotedAtoms: "330000",
   state: "done",
   scope: fixtureBinds,
   data,

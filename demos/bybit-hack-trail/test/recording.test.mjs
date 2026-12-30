@@ -14,6 +14,7 @@ test("the shipped recording is a fixture with no cost until a real run drops in"
   assert.deepEqual(readRecording(recording), {
     fixture: true,
     spentAtoms: undefined,
+    quotedAtoms: "330000",
   });
   assert.equal(recording.report.checks.ok, true);
   assert.equal("spentAtoms" in recording, false);
@@ -32,6 +33,7 @@ test("a real recorded run drops in with the amount it paid", () => {
   assert.deepEqual(readRecording(real), {
     fixture: false,
     spentAtoms: "333000",
+    quotedAtoms: undefined,
   });
 });
 
@@ -53,6 +55,11 @@ test("a recording that claims a cost as a fixture, or lacks one as a real run, i
       }),
     /count of USDC atoms/,
   );
+});
+
+test("a fixture without a quoted total is refused", () => {
+  const { quotedAtoms: _, ...unquoted } = recording;
+  assert.throws(() => readRecording(unquoted), /quoted total/);
 });
 
 test("a recording missing its answer, addresses, flows or cross-check is refused", () => {

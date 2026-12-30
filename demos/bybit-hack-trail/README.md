@@ -5,7 +5,10 @@ six public addresses on Ethereum from 21 to 28 February 2025 UTC. A time scrubbe
 over the 192 hours of that window moves an interactive flow graph, an hourly
 balance chart and a wallet table together. Per the FBI
 ([PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)), the theft is attributed
-to North Korea (TraderTraitor).
+to North Korea (TraderTraitor). The trail follows the staked tokens, not the
+plain ETH that made up most of the theft: about 401,346 ETH
+([CertiK](https://www.certik.com/skynet-report/bybit-incident-technical-analysis)),
+against 90,375 stETH, 8,000 mETH and 15,000 cmETH.
 
 An agent can do this with Testril in twelve queries, with no API key, account,
 subscription or custom indexer. Historical Run opens by default. Select **Run
@@ -34,14 +37,22 @@ loader, admission control and failure handler.
 
 `recordings/historical-run.json` is a fixture, marked `metadata.kind:
 "fixture"`. Its transfers and balances are placeholder sample data, so the page
-shows a **Recorded run pending** notice and the cost line stays at `$X.XX`.
+shows a **Recorded run pending** notice and the Costs table shows the fixture's
+unpaid `quotedAtoms` as `$0.33 (est.)`.
 Nothing on a fixture page is a historical fact. When a real recording is
 copied over it (`metadata.kind` is not `fixture`, with a top-level
 `spentAtoms`), the notice disappears and the page shows the real answer and the
-amount the run paid. A fixture with `spentAtoms`, or a real run without it, is
+amount the run paid in the Costs table, without "est.". A fixture with
+`spentAtoms` or without `quotedAtoms`, or a real run without `spentAtoms`, is
 refused.
 
 ## Costs
+
+The Costs table compares Testril with Ormi Subgraphs, Dune and archive RPC
+(Alchemy, QuickNode) for transfers plus hourly balances of stETH, mETH and
+cmETH for six addresses over 21-28 Feb 2025 on Ethereum. The competitor rows
+and their sources, checked 30 Dec 2026, are in `public/costs.js`. Credit and
+compute use is unknown, so none is estimated.
 
 Before paying, the agent gets an itemized quote with the exact USDC amount, and
 it pays only that. This recorded run paid $X.XX in total for its quotes. The
@@ -52,7 +63,10 @@ field, as the live run export does.
 
 Each run has a **$0.50 spending cap** for service charges and a **$0.50 cap**
 on new deposits. The fixed deposit funds the charges. Unspent deposit stays
-in that run's escrow channel. There is no withdrawal control in the demo.
+in that run's escrow channel. Only the payer's own wallet can withdraw it, on
+Base in two transactions an hour apart (`initiateWithdraw`, then
+`finalizeWithdraw` after the 3600 s withdraw delay), paying a little ETH for
+gas. The demo has no withdrawal control.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
 The relay checks terms and caps independently: the signed voucher is cumulative
 from zero and the fixed deposit uses a single ERC-3009 nonce per channel.

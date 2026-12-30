@@ -1,5 +1,6 @@
 import { newPress, runPress } from "../src/press.mjs";
 import { readRecording } from "../src/recording.mjs";
+import { alternatives, asOf, sources } from "./costs.js";
 import { formatExact, formatWhole, hourLabel } from "../src/report.mjs";
 import { stateAt } from "../src/timeline.mjs";
 import { connectTestril } from "../src/testril.mjs";
@@ -518,6 +519,38 @@ function render(report) {
 
 const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
 
+function showCosts(testrilFees) {
+  const rows = [
+    [
+      "Testril",
+      testrilFees,
+      "Minutes, two MCP query types across six wallets",
+      "Pay-per-query in USDC; no API key or account",
+    ],
+    ...alternatives,
+  ];
+  const body = document.querySelector("#cost-rows");
+  body.replaceChildren();
+  for (const [approach, fees, effort, catchText] of rows) {
+    const row = body.insertRow();
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = approach;
+    row.append(label);
+    for (const text of [fees, effort, catchText])
+      row.insertCell().textContent = text;
+  }
+}
+for (const [label, url, note] of sources) {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = url;
+  link.textContent = label;
+  item.append(link, ` · checked ${asOf}`);
+  if (note) item.append(` (${note})`);
+  document.querySelector("#source-links").append(item);
+}
+
 const button = document.querySelector("#fetch");
 const discard = document.querySelector("#discard");
 const status = document.querySelector("#fetch-status");
@@ -547,7 +580,8 @@ function selectMode(next) {
   }
   document.querySelector("#live-controls").hidden = !live;
   document.querySelector("#recorded-error").hidden = live || !recordingFailed;
-  document.querySelector("#recorded-cost").hidden = live || recordingFailed;
+  document.querySelector("#recorded-cost").hidden =
+    live || recordingFailed || recordingIsFixture;
   document.querySelector("#pending-notice").hidden =
     live || recordingFailed || !recordingIsFixture;
   document
@@ -710,14 +744,16 @@ try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
   const loaded = await response.json();
-  const { fixture, spentAtoms } = readRecording(loaded);
+  const { fixture, spentAtoms, quotedAtoms } = readRecording(loaded);
   recording = loaded;
   recordingIsFixture = fixture;
+  showCosts(fixture ? `${usd(quotedAtoms)} (est.)` : usd(spentAtoms));
   if (!fixture)
     document.querySelector("#recorded-cost").textContent =
       `This recorded run paid ${usd(spentAtoms)} in total for its quotes.`;
 } catch {
   recordingFailed = true;
+  showCosts("Unavailable");
 }
 try {
   selectMode(mode);

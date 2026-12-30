@@ -36,7 +36,15 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /\$0\.50 spending cap/);
   assert.match(
     html,
-    /id="escrow-note">\s*The \$0\.50 spending cap funds a fresh escrow channel[\s\S]*?no withdrawal\s+control/,
+    /id="escrow-note">\s*The \$0\.50 deposit funds a fresh escrow channel[\s\S]*?withdraw it later on\s+Base in two transactions an hour apart/,
+  );
+  assert.match(
+    html,
+    /id="scope-note"[\s\S]*?certik\.com\/skynet-report[\s\S]*?90,375 stETH, 8,000 mETH\s+and 15,000 cmETH/,
+  );
+  assert.match(
+    html,
+    /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions/,
   );
   assert.match(html, /per the FBI|Per the FBI/);
 

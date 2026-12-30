@@ -18,6 +18,16 @@
       <section class="intro" aria-labelledby="demo-title">
         <h1 id="demo-title">Bybit hack trail (Feb 2025)</h1>
         <h2 id="question-title">Where did the stolen funds go?</h2>
+        <p id="scope-note">
+          This trail follows the staked tokens taken in the theft, stETH, mETH
+          and cmETH, not the plain ETH that made up most of it: about
+          <a
+            href="https://www.certik.com/skynet-report/bybit-incident-technical-analysis"
+            target="_blank"
+            rel="noopener noreferrer"
+            >401,346 ETH</a
+          >, against 90,375 stETH, 8,000 mETH and 15,000 cmETH.
+        </p>
       </section>
 
       <div class="tabs" role="tablist" aria-label="Run mode">
@@ -60,9 +70,9 @@
             </button>
           </section>
           <p id="escrow-note">
-            The $0.50 spending cap funds a fresh escrow channel for this run.
-            Unspent USDC stays in that channel; the demo has no withdrawal
-            control.
+            The $0.50 deposit funds a fresh escrow channel for this run. Unspent
+            USDC stays in that channel, and your wallet can withdraw it later on
+            Base in two transactions an hour apart, paying a little ETH for gas.
           </p>
           <p id="fetch-status" role="status" hidden></p>
           <button id="discard" type="button" hidden>
@@ -124,6 +134,17 @@
             An agent traced this with Testril: no API key, no account, no
             subscription and no custom indexer.
           </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Approach</th>
+                <th scope="col">Fees</th>
+                <th scope="col">Effort</th>
+                <th scope="col">Catch</th>
+              </tr>
+            </thead>
+            <tbody id="cost-rows"></tbody>
+          </table>
           <p>
             Before paying, the agent gets an itemized quote with the exact USDC
             amount, and it pays only that.
@@ -133,6 +154,17 @@
           </p>
           <p>Runs with your wallet have a $0.50 spending cap.</p>
         </section>
+
+        <details id="cost-sources">
+          <summary>Sources &amp; Assumptions</summary>
+          <p>Estimate basis: published prices on 30 Dec 2026.</p>
+          <p>
+            Workload: transfers plus hourly balances of stETH, mETH and cmETH
+            for six addresses over 21–28 Feb 2025 on Ethereum. Credit and
+            compute use for Dune, Alchemy and QuickNode is unknown.
+          </p>
+          <ul id="source-links"></ul>
+        </details>
 
         <details id="wallet-details" hidden>
           <summary>Addresses and sources</summary>

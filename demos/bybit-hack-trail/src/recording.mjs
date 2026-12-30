@@ -1,7 +1,7 @@
 import { hours } from "./report.mjs";
 
 // A recording is a fixture until a real run replaces it. A real run records
-// what it paid; a fixture has nothing to report.
+// what it paid; a fixture only carries the quoted total, which nothing paid.
 export function readRecording(recording) {
   const kind = recording?.metadata?.kind;
   const view = recording?.report?.view;
@@ -19,5 +19,11 @@ export function readRecording(recording) {
     throw new Error("Only a recorded run reports what it paid.");
   if (!fixture && !/^\d+$/.test(recording.spentAtoms))
     throw new Error("The recorded cost is not a count of USDC atoms.");
-  return { fixture, spentAtoms: recording.spentAtoms };
+  if (fixture && !/^\d+$/.test(recording.quotedAtoms))
+    throw new Error("The quoted total is not a count of USDC atoms.");
+  return {
+    fixture,
+    spentAtoms: recording.spentAtoms,
+    quotedAtoms: fixture ? recording.quotedAtoms : undefined,
+  };
 }

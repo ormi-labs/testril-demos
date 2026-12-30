@@ -115,9 +115,29 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
     "Bybit: Cold Wallet 1 sent 1,000 stETH, 100 mETH and 200 cmETH to Bybit Exploiter 1.",
   );
   await expect(page.locator("#answer")).toHaveClass(/placeholder/);
-  await expect(page.locator("#recorded-cost")).toHaveText(
-    /^\s*This recorded run paid \$X\.XX in total for its quotes\.\s*$/,
+  await expect(page.locator("#recorded-cost")).toBeHidden();
+  await expect(page.locator("#cost-rows tr")).toHaveCount(4);
+  await expect(page.locator("#cost-rows tr").first()).toContainText(
+    "Testril$0.33 (est.)Minutes, two MCP query types across six wallets",
   );
+  await expect(page.locator("#cost-rows")).toContainText(
+    "$25-75/mo per subgraph",
+  );
+  await expect(page.locator("#scope-note")).toContainText(
+    "about 401,346 ETH, against 90,375 stETH, 8,000 mETH and 15,000 cmETH",
+  );
+  await expect(page.locator("#scope-note a")).toHaveAttribute(
+    "href",
+    "https://www.certik.com/skynet-report/bybit-incident-technical-analysis",
+  );
+  const sources = page.locator("#cost-sources");
+  await expect(sources.locator("li").first()).toBeHidden();
+  await sources.locator("summary").click();
+  await expect(sources).toContainText("published prices on 30 Dec 2026");
+  await expect(
+    sources.locator("a[href='https://dune.com/pricing']"),
+  ).toBeVisible();
+  await sources.locator("summary").click();
   await expect(page.locator("body")).toContainText(
     "Before paying, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
   );
@@ -129,7 +149,7 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
   const background = page.locator("#background");
   await expect(background.locator("p").first()).toBeHidden();
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(260);
+  expect(words).toBeLessThanOrEqual(380);
   const result = await page.evaluate(() => ({
     width: innerWidth,
     pageWidth: document.documentElement.scrollWidth,
@@ -257,7 +277,7 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
   await expect(runButton(page)).toBeVisible();
   await expect(page.locator("#cost")).toHaveText("$0.50 spending cap");
   await expect(page.locator("#escrow-note")).toContainText(
-    "Unspent USDC stays in that channel",
+    "Unspent USDC stays in that channel, and your wallet can withdraw it later on Base in two transactions an hour apart",
   );
   const walletWords = await page.evaluate(visibleWords);
   expect(walletWords).toBeLessThanOrEqual(260);
@@ -304,12 +324,12 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   expect(await page.evaluate(() => window.walletSignatures)).toBe(1);
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(260);
+  expect(words).toBeLessThanOrEqual(380);
   console.info(
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
   await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeVisible();
+  await expect(page.locator("#recorded-cost")).toBeHidden();
   await expect(page.locator("#pending-notice")).toBeVisible();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
@@ -469,6 +489,10 @@ test("a real recorded run hides the pending notice and shows what it paid on His
   await expect(page.locator("#recorded-cost")).toHaveText(
     "This recorded run paid $0.33 in total for its quotes.",
   );
+  await expect(page.locator("#cost-rows tr").first()).toContainText(
+    "Testril$0.33Minutes",
+  );
+  await expect(page.locator("#cost-rows tr").first()).not.toContainText("est.");
   await expect(page.locator("body")).not.toContainText("$X.XX");
   await walletTab(page).click();
   await expect(page.locator("#recorded-cost")).toBeHidden();
