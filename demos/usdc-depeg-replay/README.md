@@ -1,4 +1,6 @@
-# USDC Depeg Replay
+# Market Event Replay
+
+The USDC depeg, March 2023.
 
 Replay the Chainlink USDC/USD price beside hourly USDC burns and mints on
 Ethereum from 10–14 March 2023 UTC. The report shows the lowest price, peak net
@@ -52,7 +54,7 @@ Each run deposits funds into an escrow channel to pay the service charges.
 Unspent funds stay in that run's escrow channel. There is no withdrawal
 control in the demo.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
-The relay checks terms and caps independently: the signed voucher is cumulative
+The relay checks payment terms independently: the signed voucher is cumulative
 from zero and the fixed deposit uses a single ERC-3009 nonce per channel.
 
 Offers must be for Base USDC, payable to Testril's Safe, with the supported

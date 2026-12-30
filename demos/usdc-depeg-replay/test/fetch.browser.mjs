@@ -129,6 +129,13 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
     if (request.url().endsWith("/mcp")) mcp++;
   });
   await page.goto("/");
+  await expect(page).toHaveTitle("Market Event Replay · Testril demos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Market Event Replay",
+  );
+  await expect(page.locator("#demo-subtitle")).toHaveText(
+    "The USDC depeg, March 2023",
+  );
   await expect(recordedTab(page)).toHaveAttribute("aria-selected", "true");
   await expect(walletTab(page)).toHaveAttribute("tabindex", "-1");
   await expect(

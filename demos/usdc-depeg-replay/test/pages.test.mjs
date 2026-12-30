@@ -20,8 +20,11 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     /script-src 'self'/,
   );
   const html = await page.text();
-  assert.match(html, /<title>USDC Depeg Replay · Testril demos<\/title>/);
-  assert.match(html, /<h1 id="demo-title">USDC Depeg Replay<\/h1>/);
+  assert.match(html, /<title>Market Event Replay · Testril demos<\/title>/);
+  assert.match(
+    html,
+    /<h1 id="demo-title">Market Event Replay<\/h1>\s*<p id="demo-subtitle">The USDC depeg, March 2023<\/p>/,
+  );
   assert.match(html, /src="build\/app\.js"/);
 
   assert.match(html, /<h2 id="question-title">What happened to USDC/);

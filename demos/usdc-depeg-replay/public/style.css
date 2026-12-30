@@ -53,6 +53,10 @@ h1 {
 p {
   margin: 5px 0 0;
 }
+#demo-subtitle {
+  margin: -6px 0 14px;
+  color: var(--muted);
+}
 .intro h2,
 .costs h2 {
   margin: 0;
