@@ -4,8 +4,12 @@ The Bybit theft, Feb 2025.
 
 Where did the funds stolen from Bybit go? A flow diagram drawn to scale shows
 the theft, the conversion, the recovered cmETH, the dispersal across 49 wallets
-and, as reported by Bybit's CEO, the laundering outcome. A balance chart below
-it has two tabs: 12 days hourly, and the first 3 hours block by block. Per the
+and, as reported by Bybit's CEO, the laundering outcome. A timeline above it
+plays the story: Play and a scrubber fill the diagram in as the money moved, and
+a dated list of key events jumps to each one. The page opens on the end state.
+A balance chart below the diagram has two tabs, 12 days hourly and the first 3
+hours block by block, with a marker at the timeline's position. The wallet
+addresses sit under the diagram, with the 49 dispersal wallets in a list. Per the
 FBI ([PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)), the theft is
 attributed to North Korea (TraderTraitor). Most of it was plain ETH, about
 401,346 ETH ([CertiK](https://www.certik.com/skynet-report/bybit-incident-technical-analysis)),
@@ -162,6 +166,37 @@ them as separate cards, never as ribbons that sum to a whole.
 
 ## How the page reads the data
 
+- The timeline (`public/timeline-model.js`) steps through moments, not equal
+  slices of time: the start of the recorded window, every block where the theft,
+  a recorded transfer or a 10,000 ETH send moved something, then the hours the
+  hourly balances or a cited source name. Rows carry blocks, not timestamps, so
+  only the theft block is given a clock time; every other block stop shows its
+  block, and later stops show the recorded hour. Each element fills from its own
+  recorded series: the Swap Consolidator from its ETH balance, the venues from
+  the DEX Swapper's transfers to them, the cmETH Holder from its cmETH receipt
+  (`transferMoves` in `src/report.mjs`, from the recording's rows). Events:
+
+  | Event                     | Shown as                         | From                                                                                                          |
+  | ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+  | Theft                     | 21 Feb, about 14:16              | Block 21895251, Cold Wallet 1's drop; 14:16 is its cited time (14:15:11 to 14:16:11 UTC)                      |
+  | Swaps                     | 21 Feb, blocks 21895377–21895630 | First transfer into the DEX Swapper, last ETH receipt of the Swap Consolidator                                |
+  | Dispersal                 | 21 Feb, blocks 21895451–21895793 | Primary Receiver sends in blocks 21895451 to 21895739, Swap Consolidator sends in blocks 21895789 to 21895793 |
+  | cmETH recovered           | 22 Feb, 09:00 hour               | `outside.cmethRecoveredAt` in `src/actors.mjs`, the hour mETH Protocol reports                                |
+  | Swap Consolidator empties | 3 Mar, 18:00 hour                | First hourly balance at what it ends with; the drain starts at 15:00 and fills the 8,049 ETH branch           |
+  | CEO report                | 4 Mar                            | `outside.laundering.reportedOn`; the source gives a date, so no hour is shown                                 |
+
+  Hourly samples are end-of-hour balances, so the 12-day chart's marker for a
+  time sits one hour before the sample that shows it; at the start it agrees
+  with the flow, which shows nothing moved. Within the 3 hours the marker is
+  placed by the block's position in the window; the 3-hour tab is exact.
+
+- The balance chart's marker sits on the timeline's position: at the hour on the
+  12-day tab, at the block on the 3-hour tab, and absent there once the
+  timeline is past the 3 hours. Hovering the chart still only reads values.
+- Addresses are in the diagram under each wallet name and in the table below it,
+  each linked to Etherscan. The 49 dispersal wallets, from `src/dispersal.mjs`,
+  are listed in full under the table, 40 from the Primary Receiver and 9 from
+  the Swap Consolidator. **Sources** (closed) lists each wallet's citations.
 - The flow diagram is drawn to scale: every bar and ribbon is as tall as its
   amount, with tokens counted one to one against ETH. Narrow screens stack the
   same stages with proportional bars. Selecting a node shows its exact amounts
@@ -243,6 +278,11 @@ response after submission stops the attempt.
   `src/recording.mjs` validates a dropped-in recording.
 - `src/fetch.mjs` binds, checks coverage via materialization, follows jobs and
   reads the datasets, following page cursors. `src/press.mjs` produces the export.
+- `public/timeline-model.js` turns the view into the scrubber's moments and the
+  key events. `public/timeline-controls.js` is Play, the scrubber and the event
+  list. `public/flow.js` and `public/flow-stack.js` each return their drawing and
+  an `update(progress)` that the timeline calls. `public/timeline-chart.js` draws
+  the balance chart and its marker.
 - `src/payments.mjs`, `src/testril.mjs` and `src/wallet.mjs` validate offers,
   construct capped authorizations and check settlement.
 - `src/api.mjs` owns the asset allowlist and streamed MCP relay.
@@ -257,3 +297,7 @@ npm run build
 npm test
 npm run test:browser
 ```
+
+The timeline and addresses have unit tests (`test/timeline.test.mjs`) and
+browser tests for the end state, Play, event jumps, the chart marker, the
+address table and overlaps at 1024, 1280, 1600 and 390 px.

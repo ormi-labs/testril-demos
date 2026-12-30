@@ -6,7 +6,7 @@ export const assets = ["ETH", "stETH", "mETH", "cmETH"];
 
 export const fmt = (eth) => Math.round(eth).toLocaleString("en-US");
 const exact = (wei) => formatExact(BigInt(wei));
-const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+export const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 // Everything the flow diagram and its detail strip show, from the view alone.
 export function flowModel(view) {
@@ -120,7 +120,7 @@ function detailsOf(view, byId, summary, laundering) {
     dispersal: {
       title: `${summary.wallets} dispersal wallets`,
       lines: [
-        `${summary.fromPrimaryReceiver} from the Primary Receiver and ${summary.fromSwapConsolidator} from the Swap Consolidator, ${each} ETH each. They held ${exact(summary.allAtEnd)} ETH at the end of 4 Mar. Addresses are listed under Addresses & sources.`,
+        `${summary.fromPrimaryReceiver} from the Primary Receiver and ${summary.fromSwapConsolidator} from the Swap Consolidator, ${each} ETH each. They held ${exact(summary.allAtEnd)} ETH at the end of 4 Mar. Their addresses are listed below.`,
       ],
       sources: [etherscan("Primary Receiver", primary.address)],
     },

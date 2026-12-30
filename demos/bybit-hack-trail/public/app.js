@@ -1,14 +1,17 @@
 import { newPress, runPress } from "../src/press.mjs";
 import { readRecording } from "../src/recording.mjs";
 import { alternatives, asOf, sources } from "./costs.js";
-import { dispersalWallets } from "../src/dispersal.mjs";
+import { dispersal } from "../src/dispersal.mjs";
 import { connectTestril } from "../src/testril.mjs";
 import { connectWallet, runIdentity } from "../src/wallet.mjs";
 import { element, link } from "./dom.js";
 import { drawFlow } from "./flow.js";
-import { flowModel } from "./flow-model.js";
+import { flowModel, short } from "./flow-model.js";
 import { drawStack } from "./flow-stack.js";
 import { initTimeline } from "./timeline-chart.js";
+import { initControls } from "./timeline-controls.js";
+import { timelineModel } from "./timeline-model.js";
+import { transferMoves } from "../src/report.mjs";
 import {
   discardAttempt,
   runLock,
@@ -19,7 +22,7 @@ import {
 const demo = "bybit-hack-trail";
 const stackBelow = 640;
 
-const state = { view: null, selected: null, drawn: "" };
+const state = { view: null, selected: null, drawn: "", progress: null };
 const flowBox = document.querySelector("#flow");
 const selectionBox = document.querySelector("#selection");
 const timeline = initTimeline(
@@ -27,6 +30,18 @@ const timeline = initTimeline(
   document.querySelector(".view-tabs"),
   document.querySelector("#readout"),
 );
+
+const controls = initControls({
+  play: document.querySelector("#play"),
+  range: document.querySelector("#timeline-range"),
+  time: document.querySelector("#timeline-time"),
+  events: document.querySelector("#events"),
+  onMove(stop) {
+    state.progress = stop.progress;
+    state.update?.(stop.progress);
+    timeline.mark(stop);
+  },
+});
 
 function select(id) {
   state.selected = id;
@@ -56,28 +71,70 @@ function drawFlowBox() {
   if (key === state.drawn) return;
   state.drawn = key;
   const model = flowModel(state.view);
-  const draw = stacked ? drawStack : drawFlow;
-  flowBox.replaceChildren(draw(model, state.view, select));
+  const { element: drawing, update } = (stacked ? drawStack : drawFlow)(
+    model,
+    state.view,
+    select,
+  );
+  flowBox.replaceChildren(drawing);
+  state.update = update;
+  update(state.progress);
   if (state.selected) select(state.selected);
 }
 new ResizeObserver(drawFlowBox).observe(flowBox);
 
-function showRun(view) {
+function showRun(view, data) {
   if (state.view !== view) {
     state.view = view;
     state.selected = null;
     state.drawn = "";
     selectionBox.hidden = true;
     timeline.show(view);
+    controls.show(timelineModel(view, transferMoves(data)));
   }
   drawFlowBox();
 }
 
+const etherscanLink = (address) =>
+  link({ label: address, url: `https://etherscan.io/address/${address}` });
+
 function drawAddresses(view) {
+  document.querySelector("#address-rows").replaceChildren(
+    ...view.wallets.map((wallet) => {
+      const row = element("tr");
+      const address = element("td", undefined, "address");
+      address.append(etherscanLink(wallet.address));
+      row.append(element("th", wallet.label), address);
+      return row;
+    }),
+  );
+  document.querySelector("#dispersal-summary").textContent =
+    `${view.dispersalSummary.wallets} dispersal wallets`;
+  const groups = [
+    ["From the Primary Receiver", dispersal.fromPrimaryReceiver],
+    ["From the Swap Consolidator", dispersal.fromSwapConsolidator],
+  ];
+  document.querySelector("#dispersal-lists").replaceChildren(
+    ...groups.flatMap(([title, addresses]) => {
+      const list = element("ol", undefined, "address-list");
+      list.append(
+        ...addresses.map((address) => {
+          const item = element("li");
+          item.append(etherscanLink(address));
+          return item;
+        }),
+      );
+      return [element("h3", `${title} (${addresses.length})`), list];
+    }),
+  );
   document.querySelector("#wallets").replaceChildren(
     ...[
       ...view.wallets,
-      { ...view.sweeper, sources: [view.sweeper.source] },
+      {
+        ...view.sweeper,
+        label: `${view.sweeper.label} ${short(view.sweeper.address)}`,
+        sources: [view.sweeper.source],
+      },
     ].map((wallet) => {
       const row = element("tr");
       const links = element("td");
@@ -85,23 +142,8 @@ function drawAddresses(view) {
         if (index) links.append(" · ");
         links.append(link(source));
       });
-      row.append(
-        element("td", wallet.label),
-        element("td", wallet.address),
-        links,
-      );
+      row.append(element("th", wallet.label), links);
       return row;
-    }),
-  );
-  document.querySelector("#dispersal-sources").replaceChildren(
-    ...dispersalWallets.map((address, index) => {
-      const item = link({
-        label: String(index + 1),
-        url: `https://etherscan.io/address/${address}`,
-      });
-      item.title = address;
-      item.className = "address-link";
-      return item;
     }),
   );
   document.querySelector("#token-sources").replaceChildren(
@@ -113,7 +155,17 @@ function drawAddresses(view) {
   );
 }
 
-function render(report) {
+// The diagram's "Addresses below" link opens the list it points to.
+document.addEventListener(
+  "click",
+  (event) => {
+    if (event.target.closest?.('a[href="#dispersal-addresses"]'))
+      document.querySelector("#dispersal-addresses").open = true;
+  },
+  true,
+);
+
+function render(report, data) {
   document.querySelector("#report").hidden = false;
   const warning = document.querySelector("#check-warning");
   warning.hidden = report.checks.ok;
@@ -124,7 +176,7 @@ function render(report) {
     .querySelector("#answer")
     .replaceChildren(...report.view.answer.map((line) => element("p", line)));
   drawAddresses(report.view);
-  showRun(report.view);
+  showRun(report.view, data);
   document.querySelector("#checks-summary").textContent = report.checks.ok
     ? `✓ Cross-check passed (${report.checks.passed.length})`
     : "✗ Cross-check failed";
@@ -276,7 +328,7 @@ function checkSaved() {
 }
 
 function renderRun(run) {
-  render(run.report);
+  render(run.report, run.data);
   document.querySelector("#run-metadata").textContent =
     run === liveRun ? "Live run" : "Historical run";
   document

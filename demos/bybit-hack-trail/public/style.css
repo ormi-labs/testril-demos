@@ -64,7 +64,8 @@ p {
   margin: 5px 0 0;
 }
 .intro h2,
-.costs h2 {
+.costs h2,
+.addresses h2 {
   margin: 0;
   font-size: 20px;
   line-height: 1.2;
@@ -267,7 +268,8 @@ a {
     padding: 12px 0 8px;
   }
   .intro h2,
-  .costs h2 {
+  .costs h2,
+  .addresses h2 {
     font-size: 17px;
   }
   .tabs {
@@ -368,7 +370,8 @@ a {
   position: relative;
 }
 .comparison {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 18px;
 }
 .comparison > * {
@@ -679,12 +682,6 @@ svg text.series-3 {
 svg text.series-4 {
   fill: var(--s4);
 }
-.address-link {
-  margin-right: 6px;
-}
-#dispersal-sources {
-  overflow-wrap: anywhere;
-}
 @media (max-width: 560px) {
   .view-tabs {
     display: flex;
@@ -736,4 +733,171 @@ svg .takeover-head {
 .takeover-card span {
   color: var(--muted);
   font-size: 12px;
+}
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+}
+.scrubber button {
+  min-width: 68px;
+}
+.scrubber input {
+  flex: 1 1 120px;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.scrubber output {
+  flex: 0 0 32ch;
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.events {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.events button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  text-align: left;
+}
+.events button span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.events li:not(.reached) button {
+  border-style: dashed;
+  background: var(--visual);
+}
+.events button[aria-current] {
+  border-color: var(--accent);
+  background: var(--visual);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+#chart-title {
+  margin: 0;
+  font-size: 14px;
+}
+svg .position {
+  stroke: var(--burn);
+  stroke-width: 2;
+}
+svg .ghost {
+  fill-opacity: 0.1;
+}
+svg .ribbon.ghost.done,
+svg .bar.ghost.done {
+  visibility: hidden;
+}
+svg .bar.ghost {
+  fill: var(--muted);
+}
+svg .unreached rect.bar,
+.unreached .track {
+  opacity: 0.3;
+}
+svg .key,
+svg .end-label,
+svg .mark-label,
+svg .tick {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+svg a.address text {
+  fill: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.stack-item {
+  display: grid;
+  gap: 2px;
+}
+.stack-item .address {
+  padding-left: 10px;
+  font-size: 12px;
+}
+.addresses {
+  margin: 18px 0 0;
+  font-size: 13px;
+}
+.addresses h2 {
+  margin-bottom: 6px;
+}
+.addresses th {
+  font-weight: 600;
+}
+.addresses td.address,
+.address-list {
+  font:
+    12px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+.addresses .address a {
+  overflow-wrap: anywhere;
+}
+.addresses h3 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.address-list {
+  columns: 3 320px;
+  margin: 0;
+  padding-left: 28px;
+}
+.address-list li {
+  margin: 1px 0;
+  overflow-wrap: anywhere;
+}
+#wallets th {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .scrubber {
+    flex-wrap: wrap;
+  }
+  .scrubber input {
+    flex-basis: 0;
+  }
+  .scrubber output {
+    flex-basis: 100%;
+  }
+  .addresses th,
+  .addresses td {
+    display: block;
+    border-bottom: 0;
+    padding: 2px 4px;
+    white-space: normal;
+  }
+  .addresses tr {
+    display: block;
+    border-bottom: 1px solid var(--line);
+    padding: 3px 0;
+  }
+  .addresses thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
