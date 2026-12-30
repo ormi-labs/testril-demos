@@ -27,7 +27,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /<h2 id="question-title">What happened to USDC/);
   assert.match(
     html,
-    /<section class="costs"[\s\S]*?<h2 id="costs-title">Costs/,
+    /<section id="costs" class="costs"[\s\S]*?<h2 id="costs-title">Costs/,
   );
   assert.match(html, /<details id="background">\s*<summary>Background</);
   assert.match(html, /<details id="burner-details" hidden>/);
@@ -60,7 +60,8 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     html,
     /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions</,
   );
-  assert.match(html, /\$0\.25 spending cap/);
+  assert.doesNotMatch(html, /spending cap/i);
+  assert.match(html, /<span id="cost" hidden><\/span>/);
   assert.doesNotMatch(html, /Spending limits|fixture/i);
 
   assert.match(html, /role="tablist" aria-label="Run mode"/);

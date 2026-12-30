@@ -205,7 +205,9 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
   ).toBeVisible();
   await expect(page.locator("#report")).toBeHidden();
   await expect(runButton(page)).toBeVisible();
-  await expect(page.locator("#cost")).toHaveText("$0.25 spending cap");
+  await expect(page.locator("#cost")).toBeHidden();
+  await expect(page.locator("#costs")).toBeHidden();
+  await expect(page.locator("body")).not.toContainText(/spending cap/i);
   const walletWords = await page.evaluate(visibleWords);
   expect(walletWords).toBeLessThanOrEqual(300);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -237,7 +239,18 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   await openWallet(page);
   await runButton(page).click();
   await expect(page.locator("#cost")).toContainText("Live run");
-  await expect(page.locator("#cost")).toContainText("$0.25 spending cap");
+  await expect(page.locator("#cost")).not.toContainText(/spending cap/i);
+  await expect(page.locator("#costs")).toBeVisible();
+  const fees = await page.locator("#testril-fees").textContent();
+  expect(fees).toMatch(/^\$\d+\.\d{2,6}$/);
+  expect(await page.locator("#cost").textContent()).toContain(
+    `${Number(fees.slice(1)).toFixed(2)} paid`,
+  );
+  await expect(page.locator("#testril-fees")).not.toHaveText("$0.012868");
+  await expect(page.locator("#historical-cost-note")).toBeHidden();
+  await expect(
+    page.locator("#source-links li[data-historical]"),
+  ).toHaveJSProperty("hidden", true);
   await expect(page.locator("#burners tr")).not.toHaveCount(0);
   await expect(page.locator("#checks .failed")).toHaveCount(0);
   await expect(page.getByText("Download this run")).toHaveAttribute(
@@ -252,6 +265,15 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   await recordedTab(page).click();
   await expect(page.locator("#cost-rows")).toBeVisible();
+  await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
+  await expect(page.locator("#costs")).toBeVisible();
+  await expect(page.locator("#historical-cost-note")).toHaveJSProperty(
+    "hidden",
+    false,
+  );
+  await expect(
+    page.locator("#source-links li[data-historical]"),
+  ).toHaveJSProperty("hidden", false);
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     "recordings/historical-run.json",
@@ -262,6 +284,30 @@ test("one wallet signature shows a checked live result in the shared panel", asy
     "href",
     /^blob:/,
   );
+});
+
+test("the wallet tab hides costs until the run has finished", async ({
+  page,
+}) => {
+  await installWallet(page);
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await page.route("**/mcp", async (route) => {
+    await gate;
+    return route.continue();
+  });
+  await page.goto("/");
+  await openWallet(page);
+  await expect(page.locator("#costs")).toBeHidden();
+  await expect(page.locator("#cost")).toBeHidden();
+  await runButton(page).click();
+  await expect(page.locator("#fetch-status")).toBeVisible();
+  await expect(page.locator("#costs")).toBeHidden();
+  await expect(page.locator("#cost")).toBeHidden();
+  await expect(page.locator("body")).not.toContainText(/spending cap/i);
+  release();
+  await expect(page.locator("#cost")).toContainText("Live run");
+  await expect(page.locator("#costs")).toBeVisible();
 });
 
 for (const [field, value] of [

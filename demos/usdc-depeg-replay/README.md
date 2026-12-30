@@ -39,16 +39,18 @@ The recorded run was made on Testril 0.20.2 and paid $0.012868 in total: 12799
 atoms for the three materialize calls and 69 atoms for the three reads. The page
 reads that amount from the recording's top-level `spentAtoms` field and shows it
 in the intro and the Testril fees cell. Without a valid `spentAtoms`, the
-intro cost sentence stays hidden.
+intro cost sentence stays hidden. On **Run with your Wallet** the Costs
+section stays hidden until the run finishes, then shows the amount that run
+paid; the recorded run's breakdown appears only on **Historical Run**.
 
 Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and
 it pays only that.
 
 ## Limits and recovery
 
-Each run has a **$0.25 spending cap** for service charges and a **$0.25 cap**
-on new deposits. The fixed deposit funds the charges. Unspent deposit stays
-in that run's escrow channel. There is no withdrawal control in the demo.
+Each run deposits funds into an escrow channel to pay the service charges.
+Unspent funds stay in that run's escrow channel. There is no withdrawal
+control in the demo.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
 The relay checks terms and caps independently: the signed voucher is cumulative
 from zero and the fixed deposit uses a single ERC-3009 nonce per channel.
