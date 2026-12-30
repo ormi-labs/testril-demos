@@ -33,18 +33,19 @@ local server uses `PORT` (default `4180`) and `TESTRIL_MCP_URL` (default
 origin. Hosts can mount `createApi` from `src/api.mjs` with their own asset
 loader, admission control and failure handler.
 
-## Recorded run pending
+## Recorded run
 
-`recordings/historical-run.json` is a fixture, marked `metadata.kind:
-"fixture"`. Its transfers and balances are placeholder sample data, so the page
-shows a **Recorded run pending** notice and the Costs table shows the fixture's
-unpaid `quotedAtoms` as `$0.33 (est.)`.
-Nothing on a fixture page is a historical fact. When a real recording is
-copied over it (`metadata.kind` is not `fixture`, with a top-level
-`spentAtoms`), the notice disappears and the page shows the real answer and the
-amount the run paid in the Costs table, without "est.". A fixture with
-`spentAtoms` or without `quotedAtoms`, or a real run without `spentAtoms`, is
-refused.
+`recordings/historical-run.json` is the recorded Testril run, marked
+`metadata.kind: "recorded"`, with a top-level `spentAtoms` of `343566`. The
+page shows the real answer and, in the Costs table, the amount this run paid,
+without "est.". It also shows "This recorded run paid $0.34 in total for its
+quotes." The **Recorded run pending** notice stays hidden.
+
+A fixture, marked `metadata.kind: "fixture"`, is still supported: the page then
+shows the **Recorded run pending** notice and the fixture's unpaid
+`quotedAtoms` as `$0.33 (est.)`. A fixture with `spentAtoms` or without
+`quotedAtoms`, or a real run without `spentAtoms`, is refused. The test fixture
+is `test/fixture-recording.json`.
 
 ## Costs
 

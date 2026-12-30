@@ -40,7 +40,7 @@ test("a press through the demo's relay ends in the recording's report, its passe
   assert.equal(run.report.view.transfers, 15);
   const recording = JSON.parse(
     await readFile(
-      new URL("../recordings/historical-run.json", import.meta.url),
+      new URL("./fixture-recording.json", import.meta.url),
       "utf8",
     ),
   );

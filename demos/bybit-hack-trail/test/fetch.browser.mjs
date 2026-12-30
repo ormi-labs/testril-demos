@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { hashDomain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -82,9 +83,19 @@ async function installWallet(page, cancel) {
   );
 }
 
+const fixtureRecording = JSON.parse(
+  await readFile(new URL("./fixture-recording.json", import.meta.url), "utf8"),
+);
+async function serveFixture(page) {
+  await page.route("**/recordings/historical-run.json", (route) =>
+    route.fulfill({ json: fixtureRecording }),
+  );
+}
+
 test("the pending fixture renders, scrubs and cites its sources without a wallet", async ({
   page,
 }, info) => {
+  await serveFixture(page);
   let mcp = 0;
   page.on("request", (request) => {
     if (request.url().endsWith("/mcp")) mcp++;
@@ -329,8 +340,8 @@ test("one wallet signature shows a checked live result in the shared panel", asy
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
   await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeHidden();
-  await expect(page.locator("#pending-notice")).toBeVisible();
+  await expect(page.locator("#recorded-cost")).toBeVisible();
+  await expect(page.locator("#pending-notice")).toBeHidden();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     "recordings/historical-run.json",
@@ -508,7 +519,10 @@ test("a recorded run that does not say what it paid is refused", async ({
     const json = await response.json();
     return route.fulfill({
       response,
-      json: { ...json, metadata: { kind: "recorded" } },
+      json: (({ spentAtoms, ...rest }) => ({
+        ...rest,
+        metadata: { kind: "recorded" },
+      }))(json),
     });
   });
   await page.goto("/");
