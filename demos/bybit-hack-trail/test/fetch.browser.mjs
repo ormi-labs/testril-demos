@@ -22,6 +22,14 @@ const visibleWords = () =>
     .split(/\s+/u)
     .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
+// A node is a button when stacked and a bar or card in the diagram.
+const nodeTarget = (page, id) =>
+  page
+    .locator(
+      `#flow button[data-id="${id}"], #flow [data-id="${id}"] .bar, #flow [data-id="${id}"] .card`,
+    )
+    .first();
+
 async function screenshot(page, name, fullPage) {
   if (!process.env.BYBIT_SCREENSHOTS) return;
   await page.evaluate(() => {
@@ -92,7 +100,7 @@ async function serveFixture(page) {
   );
 }
 
-test("the pending fixture renders, scrubs and cites its sources without a wallet", async ({
+test("the pending fixture tells the whole story at a glance and cites its sources without a wallet", async ({
   page,
 }, info) => {
   await serveFixture(page);
@@ -101,64 +109,97 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
     if (request.url().endsWith("/mcp")) mcp++;
   });
   await page.goto("/");
+  const desktop = info.project.name === "desktop";
   await expect(recordedTab(page)).toHaveAttribute("aria-selected", "true");
   await expect(walletTab(page)).toHaveAttribute("tabindex", "-1");
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Bybit hack trail (Feb 2025)",
+      name: "Hack Investigation",
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Where did the stolen funds go?" }),
   ).toBeVisible();
-  await expect(page.locator("#pending-notice")).toContainText(
-    "Recorded run pending",
+  await expect(page.locator("#subtitle")).toHaveText(
+    "The Bybit theft, Feb 2025",
   );
-  await expect(page.locator("#pending-notice")).toContainText(
-    "awaits approval",
+  await expect(page.locator("#context")).toHaveText(
+    "Ethereum · 21 Feb – 4 Mar 2025 (UTC)",
   );
   await expect(page.locator("#pending-notice")).toContainText(
     "placeholder fixture data",
   );
   await expect(page.locator("#answer p")).toHaveCount(2);
   await expect(page.locator("#answer p").first()).toContainText(
-    "Bybit: Cold Wallet 1 sent 1,000 stETH, 100 mETH and 200 cmETH to Bybit Exploiter 1.",
+    "401,000 ETH, 90,000 stETH, 8,000 mETH and 15,000 cmETH left Bybit Cold Wallet 1 in block",
   );
   await expect(page.locator("#answer")).toHaveClass(/placeholder/);
-  await expect(page.locator("#recorded-cost")).toBeHidden();
+
+  // Costs: four rows, the Testril one from the recording, one quote sentence.
   await expect(page.locator("#cost-rows tr")).toHaveCount(4);
   await expect(page.locator("#cost-rows tr").first()).toContainText(
-    "Testril$0.33 (est.)Minutes, two MCP query types across six wallets",
+    "Testril$0.22Minutes, three MCP query typesPay-per-query in USDC; no API key or account",
   );
-  await expect(page.locator("#cost-rows")).toContainText(
-    "$25-75/mo per subgraph",
+  await expect(page.locator("#cost-rows tr").nth(3)).toContainText(
+    "Archive RPCAlchemy $0.50/1M CUs (Pay-go); QuickNode $49/mo (Build)Hours + custom codeArchive reads for 54 wallets; compute use unknown",
   );
-  await expect(page.locator("#scope-note")).toContainText(
-    "about 401,346 ETH, against 90,375 stETH, 8,000 mETH and 15,000 cmETH",
+  await expect(page.locator(".costs > p")).toHaveText(
+    "Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
   );
-  await expect(page.locator("#scope-note a")).toHaveAttribute(
-    "href",
-    "https://www.certik.com/skynet-report/bybit-incident-technical-analysis",
-  );
+  await expect(page.locator("body")).not.toContainText(/\best\./);
+  await expect(page.locator("#cost-sources")).toHaveCSS("margin-top", "24px");
   const sources = page.locator("#cost-sources");
   await expect(sources.locator("li").first()).toBeHidden();
   await sources.locator("summary").click();
   await expect(sources).toContainText("published prices on 30 Dec 2026");
+  await expect(sources).toContainText("ETH balances for 54 wallets");
   await expect(
     sources.locator("a[href='https://dune.com/pricing']"),
   ).toBeVisible();
+  await expect(
+    sources.locator("a[href*='certik.com/skynet-report']"),
+  ).toBeVisible();
   await sources.locator("summary").click();
-  await expect(page.locator("body")).toContainText(
-    "Before paying, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
-  );
-  await expect(page.locator("body")).toContainText("$0.50 spending cap");
   await expect(runButton(page)).toBeHidden();
-  await expect(page.locator("#flow svg")).toBeVisible();
-  await expect(page.locator("#balances svg")).toBeVisible();
+
+  // The flow is drawn to scale, with five stages and no unexplained labels.
+  await expect(page.locator("#flow")).toBeVisible();
+  const stages = page.locator(desktop ? "#flow svg text.stage" : "#flow h3");
+  await expect(stages).toHaveText([
+    "1 Takeover",
+    "2 Theft",
+    "3 Conversion & recovery",
+    "4 Dispersal",
+    "5 Laundering",
+  ]);
+  const size = async (id) => {
+    const box = await page.locator(`[data-segment="${id}"]`).boundingBox();
+    return desktop ? box.height : box.width;
+  };
+  const [eth, steth] = [await size("exp1-ETH"), await size("exp1-stETH")];
+  expect(eth / steth).toBeGreaterThan((401000 / 90000) * 0.95);
+  expect(eth / steth).toBeLessThan((401000 / 90000) * 1.05);
+  const visible = await page.evaluate(() => document.body.innerText);
+  expect(visible).not.toMatch(/Exploiter \d|Untracked/);
+  expect(visible).toContain("Bybit CEO, 4 Mar");
+  expect(visible).toContain("~83%");
+  await expect(page.locator("#flow")).toContainText(
+    "Recovered by mETH Protocol",
+  );
   await expect(page.locator("details[open]")).toHaveCount(0);
-  const background = page.locator("#background");
-  await expect(background.locator("p").first()).toBeHidden();
+
+  // The chart opens on 12 days, hourly, with its milestones.
+  await expect(page.locator("#tab-days")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const chart = page.locator("#timeline-chart svg");
+  await expect(chart.locator("polyline")).toHaveCount(3);
+  await expect(chart).toContainText("Theft");
+  await expect(chart).toContainText("cmETH recovered");
+  await expect(chart).toContainText("Swap Consolidator empties");
+  await expect(chart).toContainText("83% in bitcoin, reported");
   const words = await page.evaluate(visibleWords);
   expect(words).toBeLessThanOrEqual(380);
   const result = await page.evaluate(() => ({
@@ -167,118 +208,63 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
   }));
   expect(result.pageWidth).toBe(result.width);
   expect(mcp).toBe(0);
-  const desktop = info.project.name === "desktop";
   expect(page.viewportSize()).toEqual(
     desktop ? { width: 1280, height: 800 } : { width: 390, height: 844 },
   );
   console.info(
     `${info.project.name} Historical Run: ${words} visible words at ${result.width}px`,
   );
-  await screenshot(page, `historical-${info.project.name}`, !desktop);
+  await screenshot(page, `historical-${info.project.name}`, true);
 
-  // The scrubber moves the flow graph, the balances and the table together.
-  const label = page.locator("#hour-label");
-  const exploiterOne = page.locator('#flow g[data-id="exploiter-1"]');
-  const coldWallet = page.locator('#flow g[data-id="cold-wallet-1"]');
-  await expect(label).toHaveText("21 Feb 14:00 UTC");
-  await expect(page.locator("#hour")).toHaveAttribute(
-    "aria-valuetext",
-    "21 Feb 14:00 UTC",
+  // The 3-hour tab draws every block, and a hover reads a value.
+  await page.locator("#tab-hours").click();
+  await expect(page.locator("#tab-hours")).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
-  await expect(page.locator("#check-warning")).toBeHidden();
-  await expect(page.locator("#flow .route.active")).toHaveCount(3 - 2);
-  await expect(exploiterOne).toContainText("1,300 tokens");
-  await page.locator("#hour").fill("13");
-  await expect(label).toHaveText("21 Feb 13:00 UTC");
-  await expect(coldWallet).toContainText("1,300 tokens");
-  await expect(exploiterOne).toContainText("0 tokens");
-  await expect(page.locator("#flow .route")).toHaveCount(0);
-  await page.getByRole("button", { name: "+24h" }).click();
-  await expect(label).toHaveText("22 Feb 14:00 UTC");
-  await page.getByRole("button", { name: "End of window" }).click();
-  await expect(label).toHaveText("28 Feb 23:00 UTC");
-  await expect(page.locator("#hour")).toHaveValue("191");
-  await page.getByRole("button", { name: "Hack hour" }).click();
-  await expect(label).toHaveText("21 Feb 14:00 UTC");
+  await expect(chart.locator("polyline")).toHaveCount(5);
+  await expect(chart.locator("polyline").first()).toHaveAttribute(
+    "data-series",
+    "Bybit Cold Wallet 1",
+  );
+  await chart.click({ position: { x: 150, y: 60 } });
+  await expect(page.locator("#readout")).toContainText("block ");
+  await screenshot(page, `hours-${info.project.name}`, true);
+  await page.locator("#tab-hours").press("Home");
+  await expect(page.locator("#tab-days")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 
-  // The token filter limits every view.
-  await page.getByRole("button", { name: "mETH", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "mETH", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(exploiterOne).toContainText("100 mETH");
-  await page.getByRole("button", { name: "cmETH", exact: true }).click();
-  await expect(exploiterOne).toContainText("200 cmETH");
-  await page.getByRole("button", { name: "stETH", exact: true }).click();
-  await expect(exploiterOne).toContainText("1,000 stETH");
-  await page.getByRole("button", { name: "All", exact: true }).click();
-
-  // A node or route shows its exact amounts, address and public source.
-  await exploiterOne.focus();
+  // A node shows its exact amounts, address and public sources.
   const selection = page.locator("#selection");
-  await expect(selection).toContainText("Bybit Exploiter 1");
+  await expect(selection).toBeHidden();
+  await nodeTarget(page, "exp1").click();
+  await expect(selection).toContainText("Primary Receiver");
   await expect(selection).toContainText(
     "0x47666fab8bd0ac7003bce3f5c3585383f09486e2",
   );
-  await expect(selection).toContainText("stETH at 21 Feb 14:00 UTC: 1,000");
-  await expect(selection.getByRole("link")).toHaveAttribute(
+  await expect(selection.getByRole("link").first()).toHaveAttribute(
     "href",
     "https://etherscan.io/address/0x47666fab8bd0ac7003bce3f5c3585383f09486e2",
   );
-  await page.locator('#flow g[data-id="exploiter-2"]').click();
-  await expect(selection.getByRole("link")).toHaveCount(2);
+  await nodeTarget(page, "cold1").click();
   await expect(selection).toContainText("per the FBI");
-  await expect(page.locator("#balances svg")).toContainText(
-    "Bybit Exploiter 2, hourly balance",
-  );
-  await page.locator("#flow .hit").first().focus();
-  await expect(selection).toContainText("→");
-  await expect(selection).toContainText("so far");
-  // A route's details do not outlive the token filter that produced them.
-  await page.getByRole("button", { name: "mETH", exact: true }).click();
-  await expect(selection).toBeHidden();
-  await page.getByRole("button", { name: "All", exact: true }).click();
-
-  // Enter and Space select from the keyboard; Enter on a wallet also picks it
-  // for the chart.
-  await page.locator('#flow g[data-id="exploiter-4"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#balances svg")).toContainText(
-    "Bybit Exploiter 4, hourly balance",
-  );
-  await page.locator("#flow .hit").first().focus();
-  await page.keyboard.press("Space");
-  await expect(selection).toContainText("→");
-
-  // The chart scrubs too, and Play advances the hour until paused.
-  await page.locator("#balances svg").click({ position: { x: 150, y: 80 } });
-  await expect(label).not.toHaveText("21 Feb 14:00 UTC");
-  await page.getByRole("button", { name: "Hack hour" }).click();
-  await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-  await expect(label).not.toHaveText("21 Feb 14:00 UTC");
-  await page.locator("#balances svg").click({ position: { x: 150, y: 80 } });
-  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
-  const paused = await label.textContent();
-  await page.waitForTimeout(400);
-  await expect(label).toHaveText(paused);
+  await expect(selection).toContainText("Sweeper contract");
+  await nodeTarget(page, "outcome").click();
+  await expect(selection).toContainText("The shares overlap");
 
   // Tables and sources sit behind closed disclosures.
-  await page.getByText("Addresses and sources").click();
+  await page.getByText("Addresses & sources").click();
   await expect(page.locator("#wallets tr")).toHaveCount(6);
+  await expect(page.locator("#wallets")).toContainText("DEX Swapper");
   await expect(page.locator("#wallets")).toContainText(
     "0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516",
   );
-  await expect(page.locator("#wallets a")).toHaveCount(10);
-  await expect(page.locator("#wallets")).toContainText(
-    "FBI PSA250226 (per the FBI)",
-  );
-  await expect(page.locator("#token-sources")).toContainText(
-    "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
-  );
+  await expect(page.locator("#dispersal-sources a")).toHaveCount(49);
   await expect(page.locator("#token-sources a")).toHaveCount(3);
-  await page.getByText("✓ Cross-check passed (3)").click();
-  await expect(page.locator("#checks li")).toHaveCount(3);
+  await page.getByText("✓ Cross-check passed (10)").click();
+  await expect(page.locator("#checks li")).toHaveCount(10);
 
   await recordedTab(page).focus();
   await recordedTab(page).press("ArrowRight");
@@ -286,12 +272,24 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
   await expect(page.locator("#pending-notice")).toBeHidden();
   await expect(page.locator("#report")).toBeHidden();
   await expect(runButton(page)).toBeVisible();
-  await expect(page.locator("#cost")).toHaveText("$0.50 spending cap");
+  // Before a run, the wallet tab shows no Costs section and no fee figures.
+  await expect(page.locator("section.costs")).toBeHidden();
+  await expect(page.locator("#cost-sources")).toBeHidden();
+  const walletText = await page.evaluate(() => document.body.innerText);
+  expect(walletText).not.toMatch(/\$\d|spending cap/i);
   await expect(page.locator("#escrow-note")).toContainText(
     "Unspent USDC stays in that channel, and your wallet can withdraw it later on Base in two transactions an hour apart",
   );
   const walletWords = await page.evaluate(visibleWords);
   expect(walletWords).toBeLessThanOrEqual(260);
+  await expect(page.getByRole("link", { name: /View Source/ })).toHaveAttribute(
+    "target",
+    "_blank",
+  );
+  await expect(page.getByRole("link", { name: /View Source/ })).toHaveAttribute(
+    "rel",
+    /noopener noreferrer/,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     result.width,
   );
@@ -303,7 +301,9 @@ test("the pending fixture renders, scrubs and cites its sources without a wallet
   await walletTab(page).press("Home");
   await expect(recordedTab(page)).toBeFocused();
 
+  const background = page.locator("#background");
   await background.locator("summary").click();
+  await expect(background).toContainText("native.balance");
   await expect(background).toContainText("erc20.wallet_transfers");
   await expect(background).toContainText("erc20.token_balance");
   await expect(background).toContainText(
@@ -321,13 +321,21 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   await expect(page.locator("#cost")).toContainText("Live run", {
     timeout: 30000,
   });
-  await expect(page.locator("#cost")).toContainText("$0.50 spending cap");
+  await expect(page.locator("#cost")).not.toContainText("spending cap");
+  // The finished run shows Costs with what it paid (100 atoms a read).
+  await expect(page.locator("section.costs")).toBeVisible();
+  await expect(page.locator("#cost-rows tr").first()).toContainText(
+    /Testril\$\d+\.\d\dMinutes/,
+  );
+  await expect(page.locator("#cost-rows tr").first()).toContainText(
+    (await page.locator("#cost").textContent()).match(/\$\d+\.\d\d/)[0],
+  );
   await expect(page.locator("#pending-notice")).toBeHidden();
   await expect(page.locator("#answer")).not.toHaveClass(/placeholder/);
   await expect(page.locator("#answer p").first()).toContainText(
-    "Bybit: Cold Wallet 1 sent 1,000 stETH",
+    "401,000 ETH, 90,000 stETH",
   );
-  await expect(page.locator("#flow svg")).toBeVisible();
+  await expect(page.locator('#flow [data-id="cold1"]').first()).toBeVisible();
   await expect(page.locator("#checks .failed")).toHaveCount(0);
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
@@ -335,19 +343,18 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   );
   expect(await page.evaluate(() => window.walletSignatures)).toBe(1);
   const words = await page.evaluate(visibleWords);
-  expect(words).toBeLessThanOrEqual(380);
+  expect(words).toBeLessThanOrEqual(420);
   console.info(
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
   await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeVisible();
-  await expect(page.locator("#pending-notice")).toBeHidden();
+  await expect(page.locator("#pending-notice")).toBeVisible();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     "recordings/historical-run.json",
   );
   await openWallet(page);
-  await expect(page.locator("#flow svg")).toBeVisible();
+  await expect(page.locator('#flow [data-id="cold1"]').first()).toBeVisible();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     /^blob:/,
@@ -381,7 +388,7 @@ for (const [field, value] of [
     await runButton(page).click();
     await expect(page.getByRole("status")).toContainText(
       field === "amount"
-        ? "above the spending cap"
+        ? "above this run's payment limit"
         : "Unsupported payment terms",
     );
     expect(
@@ -426,7 +433,7 @@ test("checks a saved intent after reload and blocks signing until discard", asyn
   expect(paid).toBe(1);
   await page.reload();
   await expect(recordedTab(page)).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#flow svg")).toBeVisible();
+  await expect(page.locator('#flow [data-id="cold1"]').first()).toBeVisible();
   await openWallet(page);
   await expect(page.getByRole("status")).toContainText(
     "Payment status is unknown",
@@ -479,7 +486,7 @@ test("declining the deposit signs nothing and forwards no payment", async ({
   await expect(runButton(page)).toBeEnabled();
 });
 
-test("a real recorded run hides the pending notice and shows what it paid on Historical Run only", async ({
+test("a real recorded run hides the pending notice and shows what it paid", async ({
   page,
 }) => {
   await page.route("**/recordings/historical-run.json", async (route) => {
@@ -497,18 +504,11 @@ test("a real recorded run hides the pending notice and shows what it paid on His
   await page.goto("/");
   await expect(page.locator("#pending-notice")).toBeHidden();
   await expect(page.locator("#answer")).not.toHaveClass(/placeholder/);
-  await expect(page.locator("#recorded-cost")).toHaveText(
-    "This recorded run paid $0.33 in total for its quotes.",
-  );
   await expect(page.locator("#cost-rows tr").first()).toContainText(
     "Testril$0.33Minutes",
   );
-  await expect(page.locator("#cost-rows tr").first()).not.toContainText("est.");
-  await expect(page.locator("body")).not.toContainText("$X.XX");
-  await walletTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeHidden();
-  await recordedTab(page).click();
-  await expect(page.locator("#recorded-cost")).toBeVisible();
+  await expect(page.locator("#cost-rows tr").first()).not.toContainText("(est");
+  await expect(page.locator("body")).not.toContainText(/\$X\.X{2}/);
 });
 
 test("a recorded run that does not say what it paid is refused", async ({
@@ -570,30 +570,11 @@ test("a failed cross-check shows a warning with every disclosure closed", async 
   await expect(page.locator("details[open]")).toHaveCount(0);
 });
 
-test("with no Cold Wallet 1 transfer to Exploiter 1 the hack-hour jumps are hidden", async ({
-  page,
-}) => {
-  await alteredRecording(page, (json) => ({
-    ...json,
-    report: {
-      ...json.report,
-      view: { ...json.report.view, hackHour: null },
-    },
-  }));
-  await page.goto("/");
-  await expect(page.locator("#hour-label")).toHaveText("21 Feb 00:00 UTC");
-  await expect(page.getByRole("button", { name: "Hack hour" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "+24h" })).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "End of window" }),
-  ).toBeVisible();
-});
-
-test("a recording missing its flows is refused, and a rendering failure is caught", async ({
+test("a recording missing its theft is refused, and a rendering failure is caught", async ({
   page,
 }) => {
   await alteredRecording(page, (json) => {
-    const { flows: _, ...view } = json.report.view;
+    const { theft: _, ...view } = json.report.view;
     return { ...json, report: { ...json.report, view } };
   });
   await page.goto("/");

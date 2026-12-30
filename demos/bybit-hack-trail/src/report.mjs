@@ -1,139 +1,115 @@
+import {
+  delayedWithdraw,
+  outside,
+  sweeper,
+  tokens,
+  unsolicited,
+  venues,
+  walletOfAddress,
+  wallets,
+  zeroAddress,
+  zeroValueReason,
+} from "./actors.mjs";
+import { dispersal, dispersalWallets } from "./dispersal.mjs";
+import {
+  blockSeries,
+  countStepDowns,
+  filled,
+  hourSeries,
+  largestChange,
+} from "./series.mjs";
+
+export { tokens, wallets };
+
 const hourMs = 3600000;
-const windowStart = "2025-02-21T00:00:00Z";
-const windowEnd = "2025-03-01T00:00:00Z";
 const hourKey = (ms) => new Date(ms).toISOString().slice(0, 13);
+const hoursIn = ({ from_time, to_time }) => {
+  const hours = [];
+  for (let t = Date.parse(from_time); t < Date.parse(to_time); t += hourMs)
+    hours.push(hourKey(t));
+  return hours;
+};
 
-export const hours = [];
-for (let t = Date.parse(windowStart); t < Date.parse(windowEnd); t += hourMs)
-  hours.push(hourKey(t));
-const hourIndex = new Map(hours.map((hour, index) => [hour, index]));
+export const heistWindow = {
+  from_time: "2025-02-21T14:00:00Z",
+  to_time: "2025-02-21T17:00:00Z",
+};
+export const dispersalWindow = {
+  from_time: "2025-02-21T00:00:00Z",
+  to_time: "2025-03-05T00:00:00Z",
+};
+export const tokenWindow = {
+  from_time: "2025-02-21T00:00:00Z",
+  to_time: "2025-02-23T00:00:00Z",
+};
+export const heistHours = hoursIn(heistWindow);
+export const dispersalHours = hoursIn(dispersalWindow);
+export const tokenHours = hoursIn(tokenWindow);
+export const transferChunkHours = 12;
 
-export const tokens = [
-  {
-    symbol: "stETH",
-    address: "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
-    source: {
-      label: "Lido deployed contracts",
-      url: "https://docs.lido.fi/deployed-contracts/",
-    },
-  },
-  {
-    symbol: "mETH",
-    address: "0xd5f7838f5c461feff7fe49ea5ebaf7728bb0adfa",
-    source: {
-      label: "Mantle mETH Protocol docs",
-      url: "https://docs.mantle.xyz/meth/components/smart-contracts/staking-meth",
-    },
-  },
-  {
-    symbol: "cmETH",
-    address: "0xe6829d9a7ee3040e1276fa75293bde931859e8fa",
-    source: {
-      label: "Mantle cmETH Protocol docs",
-      url: "https://docs.mantle.xyz/meth/components/smart-contracts/restaking-cmeth",
-    },
-  },
-];
 const tokenAddresses = tokens.map((token) => token.address);
 const symbolOf = new Map(tokens.map((token) => [token.address, token.symbol]));
-
-const etherscan = (label, address) => ({
-  label: `Etherscan label "${label}"`,
-  url: `https://etherscan.io/address/${address}`,
-});
-const fbi = {
-  label: "FBI PSA250226 (per the FBI)",
-  url: "https://www.ic3.gov/PSA/2025/PSA250226",
-};
-const timeline = {
-  label: "Bybit security incident timeline",
-  url: "https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline",
-};
-
-function wallet(id, label, address, ...extraSources) {
-  return {
-    id,
-    label,
-    short: label.replace(/^Bybit:? /, ""),
-    address,
-    sources: [etherscan(label, address), ...extraSources],
-  };
-}
-
-export const wallets = [
-  wallet(
-    "cold-wallet-1",
-    "Bybit: Cold Wallet 1",
-    "0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4",
-    timeline,
-  ),
-  wallet(
-    "exploiter-1",
-    "Bybit Exploiter 1",
-    "0x47666fab8bd0ac7003bce3f5c3585383f09486e2",
-  ),
-  wallet(
-    "exploiter-2",
-    "Bybit Exploiter 2",
-    "0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e",
-    fbi,
-  ),
-  wallet(
-    "exploiter-4",
-    "Bybit Exploiter 4",
-    "0x1542368a03ad1f03d96d51b414f4738961cf4443",
-    fbi,
-  ),
-  wallet(
-    "exploiter-5",
-    "Bybit Exploiter 5",
-    "0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92",
-    fbi,
-  ),
-  wallet(
-    "exploiter-55",
-    "Bybit Exploiter 55",
-    "0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516",
-  ),
-];
-const walletOfAddress = new Map(
-  wallets.map((entry) => [entry.address, entry.id]),
+const addressOfSymbol = Object.fromEntries(
+  tokens.map((token) => [token.symbol, token.address]),
 );
-const [cold, firstExploiter] = wallets.map((entry) => entry.id);
-export const untracked = {
-  id: "untracked",
-  label: "Untracked addresses",
-  short: "Untracked",
-};
+export const coreOwners = wallets.map((entry) => entry.address);
+export const allOwners = [...coreOwners, ...dispersalWallets];
+const balanceOwners = coreOwners.slice(0, 4);
 
-const window = { from_time: windowStart, to_time: windowEnd };
+export const nativeCore = "native-core-3h";
+export const nativeAll = "native-all-12d";
+export const tokenBalance = "token-balance-2d";
+
+const transferNames = [
+  "transfers-cold-wallet-1",
+  "transfers-exploiter-1",
+  "transfers-exploiter-2",
+  "transfers-exploiter-4",
+];
 
 export const binds = [
-  ...wallets.map((entry) => ({
-    name: `transfers-${entry.id}`,
-    function_slug: "erc20.wallet_transfers",
+  {
+    name: nativeCore,
+    function_slug: "native.balance",
     chain_id: 1,
-    params: { wallet: entry.address, tokens: tokenAddresses },
-    window,
-    read: { chunk_hours: 1 },
-  })),
-  ...wallets.map((entry) => ({
-    name: `token-balance-${entry.id}`,
+    params: { owners: coreOwners },
+    window: heistWindow,
+  },
+  {
+    name: nativeAll,
+    function_slug: "native.balance",
+    chain_id: 1,
+    params: { owners: allOwners, by: "hour" },
+    window: dispersalWindow,
+  },
+  {
+    name: tokenBalance,
     function_slug: "erc20.token_balance",
     chain_id: 1,
     params: {
-      reads: { tokens: tokenAddresses, owners: [entry.address] },
+      reads: { tokens: tokenAddresses, owners: balanceOwners },
       by: "hour",
     },
-    window,
+    window: tokenWindow,
+  },
+  ...balanceOwners.map((wallet, index) => ({
+    name: transferNames[index],
+    function_slug: "erc20.wallet_transfers",
+    chain_id: 1,
+    params: { wallet, tokens: tokenAddresses },
+    window: tokenWindow,
+    read: { chunk_hours: transferChunkHours },
   })),
 ];
 export const bindsAt = () => binds;
-export const transferBinds = binds.filter(
-  (bind) => bind.function_slug === "erc20.wallet_transfers",
+export const nativeBinds = binds.filter(
+  (bind) => bind.function_slug === "native.balance",
 );
 export const tokenBalanceBinds = binds.filter(
   (bind) => bind.function_slug === "erc20.token_balance",
+);
+export const transferBinds = binds.filter(
+  (bind) => bind.function_slug === "erc20.wallet_transfers",
 );
 
 const unit = 10n ** 18n;
@@ -154,30 +130,18 @@ export function hourLabel(hour) {
   return `${Number(date.slice(8))} ${months[Number(date.slice(5, 7)) - 1]} ${time}:00 UTC`;
 }
 
-const listOf = (items) =>
-  items.length < 2
-    ? items.join("")
-    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-const amountsOf = (totals) =>
-  listOf(
-    tokens
-      .filter((token) => totals[token.symbol] > 0n)
-      .map((token) => `${formatWhole(totals[token.symbol])} ${token.symbol}`),
-  );
-
 export const transferKey = (row) => `${row.tx}:${row.log_index}`;
 
-// Wallet rows say which side the other address is on; reads say which hour
-// each block number belongs to.
+// Wallet rows say which side the other address is on; a read's block range
+// says which 12-hour chunk each transfer belongs to.
 export function placedTransfers({ rows, reads }) {
   return transferBinds.flatMap((bind) => {
-    const id = walletOfAddress.get(bind.params.wallet);
+    const id = walletOfAddress.get(bind.params.wallet).id;
     return rows[bind.name].map((row) => {
-      const read = reads[bind.name].find(
-        (candidate) =>
-          row.block >= candidate.from_block && row.block < candidate.to_block,
+      const chunk = reads[bind.name].findIndex(
+        (read) => row.block >= read.from_block && row.block < read.to_block,
       );
-      if (!read)
+      if (chunk < 0)
         throw new Error(
           `${bind.name} has a transfer at block ${row.block} outside the window.`,
         );
@@ -186,7 +150,8 @@ export function placedTransfers({ rows, reads }) {
       return {
         wallet: id,
         key: transferKey(row),
-        hour: hourIndex.get(read.from_time.slice(0, 13)),
+        chunk,
+        block: row.block,
         token: row.token.toLowerCase(),
         from: row.direction === "in" ? counterparty : own,
         to: row.direction === "out" ? counterparty : own,
@@ -206,125 +171,203 @@ export function uniqueTransfers(placed) {
   return [...unique.values()];
 }
 
-const zeros = () => Object.fromEntries(tokens.map((t) => [t.symbol, 0n]));
-
-function columnsOf(flows) {
-  const column = new Map([[cold, 0]]);
-  const queue = [cold];
-  for (const current of queue)
-    for (const flow of flows)
-      if (
-        flow.from === current &&
-        flow.to !== untracked.id &&
-        !column.has(flow.to)
-      ) {
-        column.set(flow.to, column.get(current) + 1);
-        queue.push(flow.to);
-      }
-  const deepest = Math.max(...column.values(), 1);
-  return {
-    column: (id) => column.get(id) ?? deepest,
-    untracked: deepest + 1,
-  };
+// Transfers that are not part of the theft are listed, never summed.
+export function ignoredReason(transfer) {
+  if (transfer.value === 0n) return zeroValueReason;
+  return unsolicited.get(transfer.from) ?? unsolicited.get(transfer.to);
 }
 
-function balancesOf(rows, bind) {
-  const series = Object.fromEntries(
-    tokens.map((token) => [token.symbol, hours.map(() => "0")]),
+const sum = (items) => items.reduce((total, value) => total + value, 0n);
+const strings = (values) => values.map(String);
+
+function theftFlows(transfers) {
+  const kept = transfers.filter((transfer) => !ignoredReason(transfer));
+  return (from, to, symbol) =>
+    sum(
+      kept
+        .filter(
+          (transfer) =>
+            transfer.from === from &&
+            transfer.to === to &&
+            transfer.token === addressOfSymbol[symbol],
+        )
+        .map((transfer) => transfer.value),
+    );
+}
+
+function dispersalView(fetched, core) {
+  const hourly = hourSeries(fetched.rows[nativeAll], dispersalHours, allOwners);
+  const column = (owner) =>
+    filled(dispersalHours.map((hour) => hourly.balances.get(owner).get(hour)));
+  const [exp1Hourly, exp5Hourly] = [coreOwners[1], coreOwners[4]].map(column);
+  const dispersalColumns = dispersalWallets.map(column);
+  const all49 = dispersalHours.map((_, hour) =>
+    sum(dispersalColumns.map((values) => values[hour])),
   );
-  for (const row of rows[bind.name]) {
-    const index = hourIndex.get(row.hour);
-    const symbol = symbolOf.get(row.token.toLowerCase());
-    if (index !== undefined && symbol) series[symbol][index] = row.balance;
-  }
-  return series;
+  const afterHeistDay = 24;
+  let drainStart = null;
+  for (let hour = afterHeistDay; hour < exp5Hourly.length; hour++)
+    if (exp5Hourly[hour] < exp5Hourly[hour - 1]) {
+      drainStart = hour;
+      break;
+    }
+  const drainFrom = drainStart === null ? null : exp5Hourly[drainStart - 1];
+  const counts = [
+    dispersal.fromPrimaryReceiver.length,
+    dispersal.fromSwapConsolidator.length,
+  ];
+  const stepDowns = [coreOwners[1], coreOwners[4]].map((owner) =>
+    countStepDowns(core.balances.get(owner)),
+  );
+  return {
+    dispersal: {
+      hours: dispersalHours,
+      all49: strings(all49),
+      primaryReceiver: strings(exp1Hourly),
+      swapConsolidator: strings(exp5Hourly),
+      consolidatorDrainHour:
+        drainStart === null ? null : dispersalHours[drainStart],
+    },
+    summary: {
+      wallets: counts[0] + counts[1],
+      fromPrimaryReceiver: stepDowns[0],
+      fromSwapConsolidator: stepDowns[1],
+      eachEth: "10000",
+      allAtEnd: all49.at(-1).toString(),
+      consolidatorSentLater:
+        drainFrom === null ? "0" : (drainFrom - exp5Hourly.at(-1)).toString(),
+    },
+  };
 }
 
 export function shape(fetched) {
+  const { rows, reads } = fetched;
   const transfers = uniqueTransfers(placedTransfers(fetched));
-  const flowTotals = new Map();
-  for (const { from, to, token, value, hour } of transfers) {
-    const [fromId, toId] = [from, to].map(
-      (address) => walletOfAddress.get(address) ?? untracked.id,
-    );
-    if (fromId === untracked.id || fromId === toId) continue;
-    const symbol = symbolOf.get(token);
-    const key = `${fromId}>${toId}>${symbol}`;
-    const flow = flowTotals.get(key) ?? {
-      from: fromId,
-      to: toId,
-      symbol,
-      byHour: {},
-    };
-    flow.byHour[hour] = (BigInt(flow.byHour[hour] ?? 0) + value).toString();
-    flowTotals.set(key, flow);
-  }
-  const flows = [...flowTotals.values()];
-  const layout = columnsOf(flows);
-  const balances = tokenBalanceBinds.map((bind) =>
-    balancesOf(fetched.rows, bind),
+  const moved = theftFlows(transfers);
+  const [cold, exp1, exp2, exp4] = coreOwners;
+  const core = blockSeries(rows[nativeCore], reads[nativeCore][0], coreOwners);
+  const coreFilled = coreOwners.map((owner) =>
+    filled(core.balances.get(owner)),
   );
+  const coldDrop = largestChange(coreFilled[0], -1);
+  const toConsolidator = largestChange(coreFilled[4], 1).amount;
+  const { dispersal: dispersalSeries, summary } = dispersalView(fetched, core);
+
+  const tokenRows = rows[tokenBalance];
+  const lastBalance = (owner, symbol) =>
+    BigInt(
+      tokenRows.findLast(
+        (row) =>
+          row.owner?.toLowerCase() === owner &&
+          row.token.toLowerCase() === addressOfSymbol[symbol] &&
+          row.hour === tokenHours.at(-1),
+      )?.balance ?? 0,
+    );
+
+  const ignored = transfers
+    .filter((transfer) => ignoredReason(transfer))
+    .map((transfer) => ({
+      wallet: walletOfAddress.get(
+        walletOfAddress.has(transfer.to) ? transfer.to : transfer.from,
+      ).id,
+      counterparty: walletOfAddress.has(transfer.to)
+        ? transfer.from
+        : transfer.to,
+      symbol: symbolOf.get(transfer.token),
+      value: transfer.value.toString(),
+      reason: ignoredReason(transfer),
+    }));
+  const dustToPrimary = sum(
+    ignored
+      .filter(
+        (entry) => entry.wallet === "exp1" && entry.reason !== zeroValueReason,
+      )
+      .map((entry) => BigInt(entry.value)),
+  );
+
+  const theft = {
+    block: coldDrop.index === null ? null : core.fromBlock + coldDrop.index,
+    ETH: coldDrop.amount.toString(),
+    stETH: moved(cold, exp1, "stETH").toString(),
+    mETH: moved(cold, exp1, "mETH").toString(),
+    cmETH: moved(cold, exp1, "cmETH").toString(),
+  };
   const view = {
-    window: { from: windowStart, to: windowEnd },
-    hours,
+    window: { from: dispersalWindow.from_time, to: dispersalWindow.to_time },
     tokens,
-    wallets: wallets.map((entry, index) => ({
-      ...entry,
-      column: layout.column(entry.id),
-      balances: balances[index],
+    wallets: wallets.map(({ id, label, etherscanLabel, address, sources }) => ({
+      id,
+      label,
+      etherscanLabel,
+      address,
+      sources,
     })),
-    untracked: { ...untracked, column: layout.untracked },
-    flows,
+    sweeper,
+    heist: {
+      fromBlock: core.fromBlock,
+      toBlock: core.toBlock,
+      drainBlock: theft.block,
+      series: Object.fromEntries(
+        wallets.map((entry, index) => [entry.id, strings(coreFilled[index])]),
+      ),
+    },
+    dispersal: dispersalSeries,
+    dispersalSummary: {
+      ...summary,
+      primaryReceiverKept: coreFilled[1].at(-1).toString(),
+    },
+    theft,
+    conversion: {
+      toSwapper: {
+        stETH: moved(exp1, exp2, "stETH").toString(),
+        mETH: moved(exp1, exp2, "mETH").toString(),
+      },
+      venues: venues.map(({ id, label, address, symbol }) => ({
+        id,
+        label,
+        symbol,
+        amount: moved(exp2, address, symbol).toString(),
+      })),
+      ethToConsolidator: toConsolidator.toString(),
+    },
+    cmeth: {
+      stolen: moved(exp1, exp4, "cmETH").toString(),
+      roundTrips: {
+        out: moved(exp4, delayedWithdraw, "cmETH").toString(),
+        in: moved(delayedWithdraw, exp4, "cmETH").toString(),
+      },
+      recovered: moved(exp4, zeroAddress, "cmETH").toString(),
+      held: lastBalance(exp4, "cmETH").toString(),
+    },
+    dust: {
+      ignored,
+      primaryReceiverStEthLeft: (
+        lastBalance(exp1, "stETH") - dustToPrimary
+      ).toString(),
+    },
+    outside,
     transfers: transfers.length,
   };
-  const firstHack = transfers
-    .filter(
-      (transfer) =>
-        walletOfAddress.get(transfer.from) === cold &&
-        walletOfAddress.get(transfer.to) === firstExploiter,
-    )
-    .map((transfer) => transfer.hour);
-  view.hackHour = firstHack.length ? Math.min(...firstHack) : null;
   view.answer = answerLines(view);
   return view;
 }
 
-function totalsOf(flows, keep, [firstHour, lastHour]) {
-  const totals = zeros();
-  for (const flow of flows)
-    if (keep(flow))
-      for (const [hour, amount] of Object.entries(flow.byHour))
-        if (Number(hour) >= firstHour && Number(hour) <= lastHour)
-          totals[flow.symbol] += BigInt(amount);
-  return totals;
-}
-
 function answerLines(view) {
-  const last = hours.length - 1;
-  const [first, second] = [cold, firstExploiter].map((id) =>
-    wallets.find((entry) => entry.id === id),
-  );
-  const toFirstExploiter = (flow) =>
-    flow.from === cold && flow.to === firstExploiter;
-  const hackHour = view.hackHour ?? 0;
-  const sentThen = amountsOf(
-    totalsOf(view.flows, toFirstExploiter, [hackHour, hackHour]),
-  );
-  const sentInAll = amountsOf(
-    totalsOf(view.flows, toFirstExploiter, [0, last]),
-  );
-  const out = totalsOf(view.flows, (flow) => flow.to === untracked.id, [
-    0,
-    last,
-  ]);
-  const held = zeros();
-  for (const entry of view.wallets)
-    for (const token of tokens)
-      held[token.symbol] += BigInt(entry.balances[token.symbol][last]);
+  const { theft, dispersalSummary: summary } = view;
+  const [cold] = view.wallets;
+  const left = BigInt(summary.allAtEnd);
+  const amounts = [
+    `${formatWhole(BigInt(theft.ETH))} ETH`,
+    `${formatWhole(BigInt(theft.stETH))} stETH`,
+    `${formatWhole(BigInt(theft.mETH))} mETH`,
+    `${formatWhole(BigInt(theft.cmETH))} cmETH`,
+  ];
   return [
-    view.hackHour === null
-      ? `${first.label} sent nothing to ${second.label} in this window.`
-      : `On ${hourLabel(hours[hackHour])}, ${first.label} sent ${sentThen} to ${second.label}.${sentThen === sentInAll ? "" : ` In the whole window it sent ${sentInAll}.`}`,
-    `By the end of the window, the six trail addresses had sent ${amountsOf(out) || "nothing"} on to untracked addresses and still held ${amountsOf(held) || "nothing"}.`,
+    theft.block === null
+      ? `${cold.label} lost no ETH in this window.`
+      : `${amounts.slice(0, -1).join(", ")} and ${amounts.at(-1)} left ${cold.label} in block ${theft.block}.`,
+    left === 0n
+      ? `The ETH went to ${summary.wallets} wallets, which had emptied by 4 Mar.`
+      : `The ETH went to ${summary.wallets} wallets, which still held ${formatWhole(left)} ETH at the end of 4 Mar.`,
   ];
 }

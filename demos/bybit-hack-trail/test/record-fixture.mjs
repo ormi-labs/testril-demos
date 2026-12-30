@@ -5,7 +5,7 @@ import { fixtureBinds, fixtureFetched } from "./fixture.mjs";
 const data = fixtureFetched();
 const document = {
   metadata: { kind: "fixture" },
-  quotedAtoms: "330000",
+  quotedAtoms: "220000",
   state: "done",
   scope: fixtureBinds,
   data,
@@ -28,7 +28,10 @@ function lines(value, depth = 0) {
     : `${open}${close}`;
 }
 
-await writeFile(
-  new URL("../recordings/historical-run.json", import.meta.url),
-  lines(document) + "\n",
-);
+// The shipped recording stays a fixture until a paid run replaces it; the
+// tests read the same placeholder from test/fixture-recording.json.
+for (const path of [
+  "../recordings/historical-run.json",
+  "./fixture-recording.json",
+])
+  await writeFile(new URL(path, import.meta.url), lines(document) + "\n");

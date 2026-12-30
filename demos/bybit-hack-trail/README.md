@@ -1,20 +1,22 @@
-# Bybit hack trail (Feb 2025)
+# Hack Investigation
 
-Where did the funds stolen from Bybit go? Trace stETH, mETH and cmETH through
-six public addresses on Ethereum from 21 to 28 February 2025 UTC. A time scrubber
-over the 192 hours of that window moves an interactive flow graph, an hourly
-balance chart and a wallet table together. Per the FBI
-([PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)), the theft is attributed
-to North Korea (TraderTraitor). The trail follows the staked tokens, not the
-plain ETH that made up most of the theft: about 401,346 ETH
-([CertiK](https://www.certik.com/skynet-report/bybit-incident-technical-analysis)),
-against 90,375 stETH, 8,000 mETH and 15,000 cmETH.
+The Bybit theft, Feb 2025.
 
-An agent can do this with Testril in twelve queries, with no API key, account,
-subscription or custom indexer. Historical Run opens by default. Select **Run
-with your Wallet** to produce a live result in the same layout. **Download this
-run** exports the displayed data, scope, report and checks, with payment
-evidence for live runs. The source ZIP contains the standalone project.
+Where did the funds stolen from Bybit go? A flow diagram drawn to scale shows
+the theft, the conversion, the recovered cmETH, the dispersal across 49 wallets
+and, as reported by Bybit's CEO, the laundering outcome. A balance chart below
+it has two tabs: 12 days hourly, and the first 3 hours block by block. Per the
+FBI ([PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)), the theft is
+attributed to North Korea (TraderTraitor). Most of it was plain ETH, about
+401,346 ETH ([CertiK](https://www.certik.com/skynet-report/bybit-incident-technical-analysis)),
+plus 90,375 stETH, 8,000 mETH and 15,000 cmETH.
+
+An agent can do this with Testril in seven binds of three MCP query types, with
+no API key, account, subscription or custom indexer. Historical Run opens by
+default. Select **Run with your Wallet** to produce a live result in the same
+layout. **Download this run** exports the displayed data, scope, report and
+checks, with payment evidence for live runs. The source ZIP contains the
+standalone project.
 
 ## Run
 
@@ -35,41 +37,36 @@ loader, admission control and failure handler.
 
 ## Recorded run
 
-`recordings/historical-run.json` is the recorded Testril run, marked
-`metadata.kind: "recorded"`, with a top-level `spentAtoms` of `343566`. The
-page shows the real answer and, in the Costs table, the amount this run paid,
-without "est.". It also shows "This recorded run paid $0.34 in total for its
-quotes." The **Recorded run pending** notice stays hidden.
-
-A fixture, marked `metadata.kind: "fixture"`, is still supported: the page then
-shows the **Recorded run pending** notice and the fixture's unpaid
-`quotedAtoms` as `$0.33 (est.)`. A fixture with `spentAtoms` or without
-`quotedAtoms`, or a real run without `spentAtoms`, is refused. The test fixture
-is `test/fixture-recording.json`.
+`recordings/historical-run.json` is marked `metadata.kind: "fixture"` with a
+top-level `quotedAtoms` of `220000` until a paid run replaces it. The page then
+shows the **Recorded run pending** notice and the quoted total in the Costs
+table. A real run is marked `metadata.kind: "recorded"` and carries a top-level
+`spentAtoms`; the Costs table then shows what it paid and the notice is hidden.
+A fixture with `spentAtoms` or without `quotedAtoms`, or a real run without
+`spentAtoms`, is refused. The test fixture is `test/fixture-recording.json`.
 
 ## Costs
 
-The Costs table compares Testril with Ormi Subgraphs, Dune and archive RPC
-(Alchemy, QuickNode) for transfers plus hourly balances of stETH, mETH and
-cmETH for six addresses over 21-28 Feb 2025 on Ethereum. The competitor rows
-and their sources, checked 30 Dec 2026, are in `public/costs.js`. Credit and
-compute use is unknown, so none is estimated.
+The Costs table compares Testril with Ormi Subgraphs, Dune and archive RPC for
+ETH balances of 54 wallets and token transfers and balances of 4 wallets over
+21 Feb - 4 Mar 2025 on Ethereum. The competitor rows and their sources, checked
+30 Dec 2026, are in `public/costs.js`. Credit and compute use is unknown, so
+none is estimated.
 
-Before paying, the agent gets an itemized quote with the exact USDC amount, and
-it pays only that. This recorded run paid $X.XX in total for its quotes. The
-page fills in the real amount when the recording has a top-level `spentAtoms`
-field, as the live run export does.
+Before paying Testril, the agent gets an itemized quote with the exact USDC
+amount, and it pays only that.
 
 ## Limits and recovery
 
-Each run has a **$0.50 spending cap** for service charges and a **$0.50 cap**
-on new deposits. The fixed deposit funds the charges. Unspent deposit stays
+Each run is limited in code: `src/payments.mjs` refuses a quote or deposit above
+its payment limit, and the page does not show that limit. A fixed deposit funds
+the charges. Unspent deposit stays
 in that run's escrow channel. Only the payer's own wallet can withdraw it, on
 Base in two transactions an hour apart (`initiateWithdraw`, then
 `finalizeWithdraw` after the 3600 s withdraw delay), paying a little ETH for
 gas. The demo has no withdrawal control.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
-The relay checks terms and caps independently: the signed voucher is cumulative
+The relay checks terms and limits independently: the signed voucher is cumulative
 from zero and the fixed deposit uses a single ERC-3009 nonce per channel.
 
 Offers must be for Base USDC, payable to Testril's Safe, with the supported
@@ -85,8 +82,21 @@ attempt is unresolved.
 
 ## Scope and sources
 
-Chain: Ethereum mainnet (`chain_id: 1`). Window: `2025-02-21T00:00:00Z` to
-`2025-03-01T00:00:00Z`. Endpoint: `https://api.testril.si/mcp`.
+Chain: Ethereum mainnet (`chain_id: 1`). Endpoint: `https://api.testril.si/mcp`.
+The run makes seven binds:
+
+| Bind                                                                      | Function                 | Params                                                                 | Window (UTC)          |
+| ------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- | --------------------- |
+| `native-core-3h`                                                          | `native.balance`         | `owners` of the 5 trail wallets, no `by` (every block)                 | 21 Feb 14:00 to 17:00 |
+| `native-all-12d`                                                          | `native.balance`         | `owners` of the 5 trail wallets and 49 dispersal wallets, `by: "hour"` | 21 Feb to 5 Mar 00:00 |
+| `token-balance-2d`                                                        | `erc20.token_balance`    | `reads: { tokens, owners }` of 4 wallets, `by: "hour"`                 | 21 to 23 Feb 00:00    |
+| `transfers-cold-wallet-1`, `-exploiter-1`, `-exploiter-2`, `-exploiter-4` | `erc20.wallet_transfers` | `{ wallet, tokens }`, read in four 12-hour chunks                      | 21 to 23 Feb 00:00    |
+
+A balance row is the balance at the end of its block or hour. Rows are
+`{ block, owner, balance }` without `by` and `{ hour, owner, balance }` with
+`by: "hour"`; `balance` is a decimal wei string. A read may answer in pages:
+the request carries `cursor` and the response `next_cursor`. Each page is
+quoted and paid on its own, and the fetch follows the cursor to the end.
 
 | Token | Address                                      | Source                                                                                                |
 | ----- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -94,36 +104,45 @@ Chain: Ethereum mainnet (`chain_id: 1`). Window: `2025-02-21T00:00:00Z` to
 | mETH  | `0xd5f7838f5c461feff7fe49ea5ebaf7728bb0adfa` | [Mantle mETH Protocol docs](https://docs.mantle.xyz/meth/components/smart-contracts/staking-meth)     |
 | cmETH | `0xe6829d9a7ee3040e1276fa75293bde931859e8fa` | [Mantle cmETH Protocol docs](https://docs.mantle.xyz/meth/components/smart-contracts/restaking-cmeth) |
 
-| Label                | Address                                      | Sources                                                                                                                                                                                                            |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bybit: Cold Wallet 1 | `0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4` | [Etherscan label](https://etherscan.io/address/0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4), [Bybit security incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline) |
-| Bybit Exploiter 1    | `0x47666fab8bd0ac7003bce3f5c3585383f09486e2` | [Etherscan label](https://etherscan.io/address/0x47666fab8bd0ac7003bce3f5c3585383f09486e2)                                                                                                                         |
-| Bybit Exploiter 2    | `0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e` | [Etherscan label](https://etherscan.io/address/0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
-| Bybit Exploiter 4    | `0x1542368a03ad1f03d96d51b414f4738961cf4443` | [Etherscan label](https://etherscan.io/address/0x1542368a03ad1f03d96d51b414f4738961cf4443), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
-| Bybit Exploiter 5    | `0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92` | [Etherscan label](https://etherscan.io/address/0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
-| Bybit Exploiter 55   | `0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516` | [Etherscan label](https://etherscan.io/address/0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516)                                                                                                                         |
+| Role                | Etherscan label      | Address                                      | Sources                                                                                                                                                                                                      |
+| ------------------- | -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bybit Cold Wallet 1 | Bybit: Cold Wallet 1 | `0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4` | [Etherscan](https://etherscan.io/address/0x1db92e2eebc8e0c075a02bea49a2935bcd2dfcf4), [Bybit security incident timeline](https://www.bybit.com/en/learn/this-week-in-bybit/bybit-security-incident-timeline) |
+| Primary Receiver    | Bybit Exploiter 1    | `0x47666fab8bd0ac7003bce3f5c3585383f09486e2` | [Etherscan](https://etherscan.io/address/0x47666fab8bd0ac7003bce3f5c3585383f09486e2)                                                                                                                         |
+| DEX Swapper         | Bybit Exploiter 2    | `0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e` | [Etherscan](https://etherscan.io/address/0xa4b2fd68593b6f34e51cb9edb66e71c1b4ab449e), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
+| cmETH Holder        | Bybit Exploiter 4    | `0x1542368a03ad1f03d96d51b414f4738961cf4443` | [Etherscan](https://etherscan.io/address/0x1542368a03ad1f03d96d51b414f4738961cf4443), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
+| Swap Consolidator   | Bybit Exploiter 5    | `0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92` | [Etherscan](https://etherscan.io/address/0xdd90071d52f20e85c89802e5dc1ec0a7b6475f92), per the FBI: [PSA250226](https://www.ic3.gov/PSA/2025/PSA250226)                                                       |
+| Sweeper contract    | Bybit Exploiter 55   | `0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516` | [Etherscan](https://etherscan.io/address/0xbdd077f651ebe7f7b3ce16fe5f2b025be2969516)                                                                                                                         |
 
-Etherscan labels Bybit Exploiter 55 as a contract, so this guide calls the
-full set addresses. The run makes twelve binds, two per address, on `erc20.wallet_transfers`
-(`params: { wallet, tokens }`, read hour by hour so every transfer belongs to
-one UTC hour) and `erc20.token_balance` (`params: { reads: { tokens, owners:
-[wallet] }, by: "hour" }`). The flow graph draws transfers between trail addresses
-and from them to any other address; the latter are grouped as "Untracked
-addresses". A balance row is the balance at the end of its hour.
+The Sweeper contract never holds funds, so it is named once in the Takeover copy
+and is not a balance owner. The 49 dispersal wallets are listed in
+`src/dispersal.mjs`. Facts that no Testril read provides are in
+`src/actors.mjs`, each with its source: the swap venues' ETH proceeds
+(Etherscan), the 45 transfers of 3 Mar (Etherscan), the cmETH recovery
+([mETH Protocol](https://methprotocol.xyz/blog/announcements/meth-protocol-update-regarding-bybit-security-incident))
+and the laundering shares ([The Block](https://www.theblock.co/post/344384/bybit-ceo-says-20-from-1-4-billion-theft-has-gone-dark-as-hackers-swap-to-bitcoin)).
+The CEO's 83% bitcoin, 20% untraceable and 3% frozen overlap, so the page shows
+them as separate cards, never as ribbons that sum to a whole.
 
 ## How the page reads the data
 
-- Scrubbing sets an hour. Edges show each route's cumulative flow through that
-  hour and mark routes that moved funds in it; nodes show balances at the end
-  of it. The token filter limits every view to one token.
-- Hovering, focusing or selecting a node or route shows its exact amounts,
-  label, address and sources. Selecting a trail wallet also picks the wallet
-  whose hourly balance the chart draws.
+- The flow diagram is drawn to scale: every bar and ribbon is as tall as its
+  amount, with tokens counted one to one against ETH. Narrow screens stack the
+  same stages with proportional bars. Selecting a node shows its exact amounts
+  and sources.
+- The cmETH round trips through `DelayedWithdraw` are shown as a net of zero and
+  never added to what was stolen or recovered.
+- Dust and address poisoning are listed and excluded: 0.003 stETH of
+  unsolicited stETH sent to the Primary Receiver after the theft, and
+  zero-value transfers. They never count as stolen funds or leftovers.
 - `src/check.mjs` cross-checks with `BigInt` arithmetic: each transfer counts
-  once by `(tx, log_index)`, both addresses of a trail-to-trail transfer report
-  it identically, and every hourly balance changes by exactly that hour's
-  transfers. stETH is allowed a 0.02% rebase drift in the 12:00 and 13:00 UTC
-  hours and a few wei of share rounding.
+  once by `(tx, log_index)`; both sides of a transfer between read wallets agree;
+  every balance read has every row once; hourly ETH balances match the block by
+  block balances at the end of 14:00, 15:00 and 16:00; the ETH Cold Wallet 1 lost
+  is exactly what the Primary Receiver gained; 40 + 9 step-downs of 10,000 ETH
+  match the 49 listed wallets; each wallet's token balance changes by exactly
+  its transfers in every 12-hour chunk (stETH is allowed a 0.02% rebase drift in
+  chunks with the 12:00 and 13:00 UTC hours and a few wei of share rounding);
+  the cmETH recovered equals the cmETH stolen; and the dust is excluded.
 
 ## Replace the recording
 
@@ -165,12 +184,12 @@ descriptor.
 | `TESTRIL_BINDING_REJECTED`  | Testril refused the binding                               | `functionSlug, reason`      |
 | `PROVIDER_REFUSED`          | Testril refused an operation                              | `provider, operation, kind` |
 | `PROVIDER_UNAVAILABLE`      | MCP request or indexing job failed                        | `provider, operation`       |
-| `PROVIDER_INVALID_RESPONSE` | Read returned a next page instead of a complete result    | `provider, operation`       |
+| `PROVIDER_INVALID_RESPONSE` | Read page cursor invalid, repeated or never ending        | `provider, operation`       |
 
 `provider` is `testril`. `operation` is one of `initialize`, `bind`, `inspect`,
 `materialize`, `read`, or `job`. `field` is `scheme`, `network`, `asset`,
 `payTo`, `channel`, `amount`, or `operation`. `functionSlug` is
-`erc20.wallet_transfers` or `erc20.token_balance`. `reason` is
+`erc20.wallet_transfers`, `erc20.token_balance` or `native.balance`. `reason` is
 `invalid_params`, `function_not_found`, `unsupported_chain`, or `unknown`.
 `kind` is `invalid_params`, `state`, `materialize_holes_taken`,
 `payment_required`, or `unknown`. A specific `materialize_holes_taken` refusal
@@ -179,12 +198,13 @@ response after submission stops the attempt.
 
 ## Code map and offline tests
 
-- `src/report.mjs` defines the window, tokens, wallets and binds, and shapes
-  the transfers and balances into the view the page draws. `src/check.mjs` is
-  the cross-check. `src/timeline.mjs` computes the graph at one hour.
+- `src/report.mjs` defines the windows and binds and shapes the rows into the
+  view the page draws. `src/actors.mjs` names the wallets, venues and outside
+  facts, `src/dispersal.mjs` lists the 49 wallets and `src/series.mjs` turns
+  balance rows into series. `src/check.mjs` is the cross-check.
   `src/recording.mjs` validates a dropped-in recording.
 - `src/fetch.mjs` binds, checks coverage via materialization, follows jobs and
-  reads the datasets. `src/press.mjs` produces the export.
+  reads the datasets, following page cursors. `src/press.mjs` produces the export.
 - `src/payments.mjs`, `src/testril.mjs` and `src/wallet.mjs` validate offers,
   construct capped authorizations and check settlement.
 - `src/api.mjs` owns the asset allowlist and streamed MCP relay.

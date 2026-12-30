@@ -70,14 +70,35 @@ function jobSize(bind, window) {
   return { unit: `${by}s`, total };
 }
 
+function nativeRows(bind, window) {
+  const owners = bind.params.owners.map((owner) => owner.toLowerCase());
+  const by = bind.params.by;
+  if (!by) {
+    const [from, to] = blockRange(window);
+    return Array.from({ length: to - from }, (_, i) =>
+      owners.map((owner) => ({ block: from + i, owner, balance: "0" })),
+    ).flat();
+  }
+  const first = Date.parse(window.from_time);
+  const hours = (Date.parse(window.to_time) - first) / periodMs.hour;
+  return Array.from({ length: hours }, (_, i) =>
+    owners.map((owner) => ({
+      hour: new Date(first + i * periodMs.hour).toISOString().slice(0, 13),
+      owner,
+      balance: "0",
+    })),
+  ).flat();
+}
+
 function defaultRows(bind, window) {
+  if (bind.function_slug === "native.balance") return nativeRows(bind, window);
   if (bind.params.by)
     return [{ [bind.params.by]: window.from_time.slice(0, 10) }];
   const [from, to] = blockRange(window);
   return Array.from({ length: to - from }, (_, i) => ({ block: from + i }));
 }
 const key = (id, window) => `${id} ${JSON.stringify(window)}`;
-const windowOf = ({ bound_function_id: _, ...window }) => window;
+const windowOf = ({ bound_function_id: _, cursor: __, ...window }) => window;
 
 function quote(amount, tool) {
   return {
@@ -113,7 +134,8 @@ export function fakeTestril({
   indexed = [],
   busy = [],
   holesTaken = [],
-  pagedReads = [],
+  pageSize = 100000,
+  cursorFault,
   readQuote = readAtoms,
 }) {
   const bound = new Map();
@@ -163,6 +185,29 @@ export function fakeTestril({
         chargedAmount: String(amount),
         channelState: { chargedCumulativeAmount: String(channel.charged) },
       },
+    };
+  }
+
+  // A read answers pageSize rows per call and names the next page's cursor.
+  // A cursorFault makes the fake misbehave in one way, for the guard tests.
+  function readPage(bind, window, args) {
+    const all = rows(bind, window);
+    const page = args.cursor ? Number(args.cursor.slice("page:".length)) : 1;
+    const range = resolveWindow(window);
+    const honest =
+      page * pageSize < all.length ? `page:${page + 1}` : undefined;
+    const next =
+      {
+        repeat: "page:2",
+        number: page === 1 ? 2 : undefined,
+        endless: `page:${page + 1}`,
+      }[cursorFault] ?? honest;
+    return {
+      values: all.slice((page - 1) * pageSize, page * pageSize),
+      ...range,
+      ...(cursorFault === "moving" &&
+        page >= 2 && { from_block: range.from_block + 1 }),
+      ...(next !== undefined && { next_cursor: next }),
     };
   }
 
@@ -263,9 +308,7 @@ export function fakeTestril({
     }
     return {
       outcome: "success",
-      values: rows(bind, window),
-      ...resolveWindow(window),
-      ...(pagedReads.includes(bind.function_slug) && { next_cursor: "page:2" }),
+      ...readPage(bind, window, args),
       receipt,
       settled,
     };

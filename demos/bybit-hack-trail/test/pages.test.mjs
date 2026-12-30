@@ -19,11 +19,11 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     /script-src 'self'/,
   );
   const html = await page.text();
+  assert.match(html, /<title>Hack Investigation · Testril demos<\/title>/);
   assert.match(
     html,
-    /<title>Bybit hack trail \(Feb 2025\) · Testril demos<\/title>/,
+    /<h1 id="demo-title">Hack Investigation<\/h1>\s*<p id="subtitle">The Bybit theft, Feb 2025<\/p>/,
   );
-  assert.match(html, /<h1 id="demo-title">Bybit hack trail \(Feb 2025\)<\/h1>/);
   assert.match(
     html,
     /<h2 id="question-title">Where did the stolen funds go\?<\/h2>/,
@@ -33,14 +33,14 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /<aside id="pending-notice" role="note" hidden>/);
   assert.match(html, /<details id="wallet-details" hidden>/);
   assert.match(html, /<details id="background">\s*<summary>Background</);
-  assert.match(html, /\$0\.50 spending cap/);
+  assert.doesNotMatch(html, /spending cap/i);
   assert.match(
     html,
-    /id="escrow-note">\s*The \$0\.50 deposit funds a fresh escrow channel[\s\S]*?withdraw it later on\s+Base in two transactions an hour apart/,
+    /id="escrow-note">\s*A fresh escrow channel on Base is funded[\s\S]*?withdraw it later on\s+Base\s+in two transactions an hour apart/,
   );
   assert.match(
     html,
-    /id="scope-note"[\s\S]*?certik\.com\/skynet-report[\s\S]*?90,375 stETH, 8,000 mETH\s+and 15,000 cmETH/,
+    /<p id="context">Ethereum · 21 Feb – 4 Mar 2025 \(UTC\)<\/p>/,
   );
   assert.match(
     html,

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { privateKeyToAccount } from "viem/accounts";
 import { describeFailure } from "../src/errors.mjs";
-import { fetchRows, newRun } from "../src/fetch.mjs";
+import { fetchRows, newRun, readParts } from "../src/fetch.mjs";
+import { transferBinds } from "../src/report.mjs";
 import { fakeTestril, materializeAtoms, readAtoms } from "./fake-testril.mjs";
 import { connectVisitor, runKey, visitorWallet } from "./visitor.mjs";
 
@@ -78,6 +79,7 @@ test("a fetch asks the wallet for one deposit, pays every call with the run key,
       from_block: 26316189,
       to_block: 26316489,
       count: 300,
+      pages: 1,
     },
     {
       from_time: "2026-11-01T01:00:00Z",
@@ -85,6 +87,7 @@ test("a fetch asks the wallet for one deposit, pays every call with the run key,
       from_block: 26316489,
       to_block: 26316789,
       count: 300,
+      pages: 1,
     },
     {
       from_time: "2026-11-01T02:00:00Z",
@@ -92,6 +95,7 @@ test("a fetch asks the wallet for one deposit, pays every call with the run key,
       from_block: 26316789,
       to_block: 26316939,
       count: 150,
+      pages: 1,
     },
   ]);
   assert.deepEqual(reads.supply, [
@@ -101,6 +105,7 @@ test("a fetch asks the wallet for one deposit, pays every call with the run key,
       from_block: 26316189 - 20 * 7200,
       to_block: 26316189 + 7200,
       count: 1,
+      pages: 1,
     },
   ]);
 
@@ -178,7 +183,7 @@ test("after another job's refusal the window is asked for again before reading",
 
   assert.equal(fetched.rows["ens-vitalik"].length, 60);
   assert.deepEqual(fetched.reads["ens-vitalik"], [
-    { from_block: 100, to_block: 160, count: 60 },
+    { from_block: 100, to_block: 160, count: 60, pages: 1 },
   ]);
   assert.equal(run.binds[0].jobId, "job:2");
   assert.deepEqual(
@@ -244,24 +249,65 @@ test("a materialize refused because another visitor's job took part of its windo
   assert.equal(run.spentAtoms, String(readAtoms));
 });
 
-test("a read that names a next page stops the fetch instead of showing part of the window", async () => {
-  const fake = fakeTestril({ pagedReads: ["ens.primary_name"] });
+async function pagedFetch(options, bind = pagedBind) {
+  const fake = fakeTestril(options);
   const testril = await connectVisitor(await fake.listen());
-  const bind = { ...binds[2], window: { from_block: 100, to_block: 160 } };
   const run = newRun([bind]);
   try {
-    await assert.rejects(
-      fetchRows({ binds: [bind], testril, run, pollMs: 1 }),
-      (error) =>
-        assert.deepEqual(describeFailure(error), {
-          code: "PROVIDER_INVALID_RESPONSE",
-          details: { provider: "testril", operation: "read" },
-        }) ?? true,
-    );
-    // The refused read was still settled, so its charge stays on the run.
-    assert.equal(run.spentAtoms, String(materializeAtoms + readAtoms));
+    return {
+      fake,
+      run,
+      fetched: await fetchRows({ binds: [bind], testril, run, pollMs: 1 }),
+    };
+  } catch (error) {
+    return { fake, run, error };
   } finally {
     await testril.close();
     await fake.close();
   }
+}
+const pagedBind = { ...binds[2], window: { from_block: 100, to_block: 160 } };
+
+test("a multi-page read follows the cursor to the end, keeps row order, charges every page and reports its pages", async () => {
+  const { fake, run, fetched, error } = await pagedFetch({ pageSize: 25 });
+  assert.equal(error, undefined);
+  assert.deepEqual(
+    fetched.rows["ens-vitalik"].map((row) => row.block),
+    Array.from({ length: 60 }, (_, i) => 100 + i),
+  );
+  assert.deepEqual(fetched.reads["ens-vitalik"], [
+    { from_block: 100, to_block: 160, count: 60, pages: 3 },
+  ]);
+  assert.deepEqual(
+    fake.calls
+      .filter((c) => c.tool === "read" && c.paid)
+      .map((c) => c.args.cursor),
+    [undefined, "page:2", "page:3"],
+  );
+  assert.equal(run.spentAtoms, String(materializeAtoms + 3 * readAtoms));
+  assert.equal(run.binds[0].pages, 3);
+});
+
+for (const fault of ["repeat", "number", "endless"]) {
+  test(`a ${fault} cursor stops the fetch and keeps the settled charges`, async () => {
+    const { run, error } = await pagedFetch({
+      pageSize: 10,
+      cursorFault: fault,
+    });
+    assert.deepEqual(describeFailure(error), {
+      code: "PROVIDER_INVALID_RESPONSE",
+      details: { provider: "testril", operation: "read" },
+    });
+    assert.ok(BigInt(run.spentAtoms) >= BigInt(materializeAtoms + readAtoms));
+  });
+}
+
+test("a window that moves between pages is refused", async () => {
+  const { error } = await pagedFetch({ pageSize: 10, cursorFault: "moving" });
+  assert.equal(describeFailure(error).code, "PROVIDER_INVALID_RESPONSE");
+});
+
+test("12-hour chunking makes four reads per transfer bind", () => {
+  const bind = transferBinds[0];
+  assert.equal(readParts(bind.window, bind.read).length, 4);
 });
