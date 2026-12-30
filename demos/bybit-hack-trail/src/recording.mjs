@@ -1,5 +1,3 @@
-import { hours } from "./report.mjs";
-
 // A recording is a fixture until a real run replaces it. A real run records
 // what it paid; a fixture only carries the quoted total, which nothing paid.
 export function readRecording(recording) {
@@ -7,10 +5,11 @@ export function readRecording(recording) {
   const view = recording?.report?.view;
   if (
     typeof kind !== "string" ||
-    view?.hours?.length !== hours.length ||
-    !Array.isArray(view.answer) ||
+    !Array.isArray(view?.answer) ||
     !Array.isArray(view.wallets) ||
-    !Array.isArray(view.flows) ||
+    !Array.isArray(view.heist?.series?.cold1) ||
+    !Array.isArray(view.dispersal?.all49) ||
+    typeof view.theft?.ETH !== "string" ||
     typeof recording.report.checks?.ok !== "boolean"
   )
     throw new Error("The recording does not match this demo.");

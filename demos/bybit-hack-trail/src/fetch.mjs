@@ -5,6 +5,7 @@ const hourMs = 3600000;
 const delay = (ms) => new Promise((done) => setTimeout(done, ms));
 const refusedWithFreshQuote = ["materialize_holes_taken"];
 const materializeTries = 3;
+const maxPages = 40;
 const isoSecond = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
 export function readParts(window, read = {}) {
@@ -34,6 +35,7 @@ export function newRun(binds) {
       done: 0,
       total: 1,
       unit: null,
+      pages: 0,
     })),
   };
 }
@@ -91,18 +93,52 @@ async function prepare(testril, id, window, progress, pay, pollMs) {
   }
 }
 
-function completeRead(answer) {
-  succeeded(answer, "read");
-  if (answer.next_cursor)
-    throw failure("PROVIDER_INVALID_RESPONSE", {
-      provider: "testril",
-      operation: "read",
-    });
-  return answer;
-}
+const invalidRead = () =>
+  failure("PROVIDER_INVALID_RESPONSE", {
+    provider: "testril",
+    operation: "read",
+  });
 
 const charge = (answer) =>
   answer.receipt?.state === "paid" ? BigInt(answer.receipt.amount.atoms) : 0n;
+
+// A read may answer in pages. Each page is quoted and paid on its own, and
+// every page must cover the same blocks.
+async function readAllPages(testril, id, part, pay, progress) {
+  const values = [];
+  const cursors = new Set();
+  let first;
+  let pages = 0;
+  for (let cursor; ;) {
+    if (pages === maxPages) throw invalidRead();
+    const answer = await testril.call("read", {
+      bound_function_id: id,
+      ...part,
+      ...(cursor && { cursor }),
+    });
+    pay(answer);
+    succeeded(answer, "read");
+    first ??= answer;
+    if (
+      answer.from_block !== first.from_block ||
+      answer.to_block !== first.to_block
+    )
+      throw invalidRead();
+    values.push(...answer.values);
+    pages += 1;
+    progress.pages += 1;
+    cursor = answer.next_cursor;
+    if (cursor === undefined || cursor === null || cursor === "")
+      return {
+        values,
+        from_block: first.from_block,
+        to_block: first.to_block,
+        pages,
+      };
+    if (typeof cursor !== "string" || cursors.has(cursor)) throw invalidRead();
+    cursors.add(cursor);
+  }
+}
 
 export async function fetchRows({ binds, testril, run, pollMs = 2000 }) {
   const rows = {};
@@ -135,22 +171,40 @@ export async function fetchRows({ binds, testril, run, pollMs = 2000 }) {
     rows[bind.name] = [];
     reads[bind.name] = [];
     for (const part of parts) {
-      const answer = await testril.call("read", {
-        bound_function_id: id,
-        ...part,
-      });
-      pay(answer);
-      completeRead(answer);
-      rows[bind.name].push(...answer.values);
+      const read = await readAllPages(testril, id, part, pay, progress);
+      rows[bind.name].push(...read.values);
       reads[bind.name].push({
         ...part,
-        from_block: answer.from_block,
-        to_block: answer.to_block,
-        count: answer.values.length,
+        from_block: read.from_block,
+        to_block: read.to_block,
+        count: read.values.length,
+        pages: read.pages,
       });
       progress.done += 1;
     }
     progress.step = "done";
   }
-  return { rows, reads };
+  return withTokenOwners(binds, { rows, reads });
+}
+
+// Token-balance rows omit the owner. Stamp it from the bind, then join the
+// per-wallet reads under the name the report already reads.
+export function withTokenOwners(binds, fetched) {
+  const tokenBinds = binds.filter(
+    (bind) => bind.function_slug === "erc20.token_balance",
+  );
+  if (tokenBinds.length < 2) return fetched;
+  const rows = [];
+  const reads = [];
+  for (const bind of tokenBinds) {
+    const owner = bind.params.reads.owners[0].toLowerCase();
+    for (const row of fetched.rows[bind.name] ?? [])
+      rows.push({ ...row, owner: row.owner ?? owner });
+    reads.push(...(fetched.reads[bind.name] ?? []));
+    delete fetched.rows[bind.name];
+    delete fetched.reads[bind.name];
+  }
+  fetched.rows["token-balance-2d"] = rows;
+  fetched.reads["token-balance-2d"] = reads;
+  return fetched;
 }

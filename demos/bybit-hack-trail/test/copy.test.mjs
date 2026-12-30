@@ -40,27 +40,31 @@ test("no shipped file uses forbidden pricing wording", async () => {
       assert.doesNotMatch(flat(text), pattern, `${path} matches ${pattern}`);
 });
 
-test("the pricing copy and spending cap appear in the page, the script and the README", async () => {
+test("the pricing copy appears and no spending cap is shown", async () => {
   const read = (path) =>
     readFile(new URL(`../${path}`, import.meta.url), "utf8").then(flat);
   const [html, script, readme] = await Promise.all(
     ["public/index.html", "public/app.js", "README.md"].map(read),
   );
   const quote =
-    "Before paying, the agent gets an itemized quote with the exact USDC amount, and it pays only that.";
-  for (const text of [html, readme]) {
-    assert.ok(text.includes(quote));
-    assert.match(text, /\$0\.50 spending cap/);
-    assert.match(
-      text,
-      /This recorded run paid \$X\.XX in total for its quotes\./,
-    );
+    "Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and it pays only that.";
+  for (const text of [html, readme]) assert.ok(text.includes(quote));
+  for (const text of [html, script, readme])
+    assert.doesNotMatch(text, /spending cap/i);
+  for (const [path, text] of await sources())
+    if (!path.startsWith("test/"))
+      assert.doesNotMatch(text, /spending cap/i, path);
+  const gone = [
+    "This recorded run paid",
+    "Runs with your wallet have",
+    "Gateway",
+    "$X.XX",
+  ];
+  for (const [path, text] of await sources()) {
+    assert.doesNotMatch(text, /\best\./, `${path} contains "est."`);
+    for (const phrase of gone)
+      assert.ok(!text.includes(phrase), `${path} contains "${phrase}"`);
   }
-  assert.match(
-    script,
-    /This recorded run paid \$\{usd\(spentAtoms\)\} in total for its quotes\./,
-  );
-  assert.match(script, /\$0\.50 spending cap/);
 });
 
 test("the FBI attribution is never an unqualified fact", async () => {

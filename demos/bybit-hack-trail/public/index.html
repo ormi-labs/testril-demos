@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Bybit hack trail (Feb 2025) · Testril demos</title>
+    <title>Hack Investigation · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="build/app.js"></script>
@@ -16,18 +16,10 @@
     </header>
     <main class="wrap">
       <section class="intro" aria-labelledby="demo-title">
-        <h1 id="demo-title">Bybit hack trail (Feb 2025)</h1>
+        <h1 id="demo-title">Hack Investigation</h1>
+        <p id="subtitle">The Bybit theft, Feb 2025</p>
         <h2 id="question-title">Where did the stolen funds go?</h2>
-        <p id="scope-note">
-          This trail follows the staked tokens taken in the theft, stETH, mETH
-          and cmETH, not the plain ETH that made up most of it: about
-          <a
-            href="https://www.certik.com/skynet-report/bybit-incident-technical-analysis"
-            target="_blank"
-            rel="noopener noreferrer"
-            >401,346 ETH</a
-          >, against 90,375 stETH, 8,000 mETH and 15,000 cmETH.
-        </p>
+        <p id="context">Ethereum · 21 Feb – 4 Mar 2025 (UTC)</p>
       </section>
 
       <div class="tabs" role="tablist" aria-label="Run mode">
@@ -58,21 +50,21 @@
         <aside id="pending-notice" role="note" hidden>
           <strong>Recorded run pending</strong>
           <span
-            >The live recorded run awaits approval. These figures are
-            placeholder fixture data, not historical facts.</span
+            >These figures are placeholder fixture data, not historical
+            facts.</span
           >
         </aside>
         <div id="live-controls" hidden>
           <section class="controls" aria-label="Run the trail">
-            <span id="cost">$0.50 spending cap</span>
+            <span id="cost" hidden></span>
             <button id="fetch" type="button" disabled>
               Run it with my wallet
             </button>
           </section>
           <p id="escrow-note">
-            The $0.50 deposit funds a fresh escrow channel for this run. Unspent
-            USDC stays in that channel, and your wallet can withdraw it later on
-            Base in two transactions an hour apart, paying a little ETH for gas.
+            A fresh escrow channel on Base is funded for this run. Unspent USDC
+            stays in that channel, and your wallet can withdraw it later on Base
+            in two transactions an hour apart, paying a little ETH for gas.
           </p>
           <p id="fetch-status" role="status" hidden></p>
           <button id="discard" type="button" hidden>
@@ -80,60 +72,59 @@
           </button>
         </div>
         <div id="report" hidden>
-          <figure class="comparison" aria-labelledby="chart-title">
+          <figure class="comparison" aria-label="Where the stolen funds went">
             <p id="check-warning" role="alert" hidden></p>
             <div id="answer"></div>
-            <p id="chart-title" class="chart-title">
-              Ethereum · 21–28 Feb 2025 (UTC), hourly
-            </p>
-            <section class="scrubber" aria-label="Time and token">
-              <div class="scrub-row">
-                <button id="play" type="button" aria-pressed="false">
-                  Play
-                </button>
-                <input
-                  id="hour"
-                  type="range"
-                  min="0"
-                  max="191"
-                  step="1"
-                  value="0"
-                  aria-label="Hour of the window"
-                />
-                <output id="hour-label" for="hour"></output>
-              </div>
-              <div class="chips">
-                <div role="group" aria-label="Jump to">
-                  <button type="button" class="chip" data-jump="hack">
-                    Hack hour
-                  </button>
-                  <button type="button" class="chip" data-jump="day">
-                    +24h
-                  </button>
-                  <button type="button" class="chip" data-jump="end">
-                    End of window
-                  </button>
-                </div>
-                <div id="tokens" role="group" aria-label="Token"></div>
-              </div>
-            </section>
-            <div id="flow" class="flow scroll"></div>
+            <div id="flow" class="flow"></div>
             <div
               id="selection"
               class="selection"
               aria-live="polite"
               hidden
             ></div>
-            <div id="balances" class="flow"></div>
+            <div id="timeline" class="timeline">
+              <div class="view-tabs" role="tablist" aria-label="Balance chart">
+                <button
+                  id="tab-days"
+                  type="button"
+                  role="tab"
+                  data-tab="days"
+                  aria-controls="timeline-chart"
+                  aria-selected="true"
+                >
+                  12 days, hourly
+                </button>
+                <button
+                  id="tab-hours"
+                  type="button"
+                  role="tab"
+                  data-tab="hours"
+                  aria-controls="timeline-chart"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  First 3 hours, block by block
+                </button>
+              </div>
+              <div
+                id="timeline-chart"
+                class="flow"
+                role="tabpanel"
+                aria-labelledby="tab-days"
+              ></div>
+              <p id="readout" class="readout" aria-live="polite"></p>
+            </div>
+            <p id="provenance" class="provenance">
+              Testril: ETH balances, block by block (3 hours) and hourly (54
+              wallets, 12 days); token transfers and balances (48 hours).
+              Outside: swap routing (Etherscan), takeover attribution (FBI),
+              bitcoin (Bybit CEO).
+            </p>
           </figure>
         </div>
 
-        <section class="costs" aria-labelledby="costs-title">
+        <section class="costs" id="costs" aria-labelledby="costs-title">
           <h2 id="costs-title">Costs</h2>
-          <p>
-            An agent traced this with Testril: no API key, no account, no
-            subscription and no custom indexer.
-          </p>
           <table>
             <thead>
               <tr>
@@ -146,28 +137,24 @@
             <tbody id="cost-rows"></tbody>
           </table>
           <p>
-            Before paying, the agent gets an itemized quote with the exact USDC
-            amount, and it pays only that.
+            Before paying Testril, the agent gets an itemized quote with the
+            exact USDC amount, and it pays only that.
           </p>
-          <p id="recorded-cost">
-            This recorded run paid $X.XX in total for its quotes.
-          </p>
-          <p>Runs with your wallet have a $0.50 spending cap.</p>
         </section>
 
         <details id="cost-sources">
-          <summary>Sources &amp; Assumptions</summary>
-          <p>Estimate basis: published prices on 30 Dec 2026.</p>
+          <summary>Sources &amp; assumptions</summary>
+          <p>Prices published on 30 Dec 2026.</p>
           <p>
-            Workload: transfers plus hourly balances of stETH, mETH and cmETH
-            for six addresses over 21–28 Feb 2025 on Ethereum. Credit and
+            Workload: ETH balances for 54 wallets and token transfers and
+            balances for 4 wallets, 21 Feb – 4 Mar 2025, on Ethereum. Credit and
             compute use for Dune, Alchemy and QuickNode is unknown.
           </p>
           <ul id="source-links"></ul>
         </details>
 
         <details id="wallet-details" hidden>
-          <summary>Addresses and sources</summary>
+          <summary>Addresses &amp; sources</summary>
           <div class="table-wrap">
             <table>
               <thead id="wallet-head"></thead>
@@ -175,6 +162,10 @@
             </table>
           </div>
           <ul id="token-sources"></ul>
+          <p>
+            Dispersal wallets:
+            <span id="dispersal-sources"></span>
+          </p>
         </details>
         <details id="check-details" hidden>
           <summary id="checks-summary">Cross-check</summary>
@@ -192,8 +183,8 @@
         <summary>Background</summary>
         <h3>What happened?</h3>
         <p>
-          On 21 February 2025, staked-Ether tokens left Bybit's Cold Wallet 1
-          for addresses controlled by the thieves. Per the FBI, the theft is
+          On 21 February 2025, attackers drained Bybit's Cold Wallet 1 of about
+          515,000 ETH and staked-Ether tokens. Per the FBI, the theft is
           attributed to North Korea (TraderTraitor) in
           <a
             href="https://www.ic3.gov/PSA/2025/PSA250226"
@@ -204,13 +195,13 @@
         </p>
         <h3>How we traced it</h3>
         <p>
-          Two Ethereum datasets for each of six addresses through Testril's MCP
-          server: <code>erc20.wallet_transfers</code> for every stETH, mETH and
-          cmETH transfer, read hour by hour, and
-          <code>erc20.token_balance</code> for hourly balances. Each paid query
-          uses x402 to pay in USDC. The cross-check counts each transfer once,
-          compares both sides of every transfer between trail addresses, and
-          reconciles each hourly balance against that hour's transfers.
+          Three Testril query types on Ethereum:
+          <code>native.balance</code> for ETH, block by block and hourly,
+          <code>erc20.token_balance</code> for hourly token balances and
+          <code>erc20.wallet_transfers</code> for every transfer, read in
+          12-hour chunks. Each paid query uses x402 to pay in USDC. The
+          cross-check counts each transfer once, matches both sides and
+          reconciles every balance with its transfers.
         </p>
       </details>
     </main>

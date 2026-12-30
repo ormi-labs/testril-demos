@@ -23,7 +23,7 @@ async function listen(server, t) {
 }
 
 test("a press through the demo's relay ends in the recording's report, its passed cross-check and one wallet signature", async (t) => {
-  const fake = fakeTestril({ rows: fixtureRows(), indexed });
+  const fake = fakeTestril({ rows: fixtureRows(), indexed, pageSize: 5000 });
   t.after(() => fake.close());
   const base = await listen(createApp({ testrilUrl: await fake.listen() }), t);
   const wallet = visitorWallet();
@@ -37,7 +37,7 @@ test("a press through the demo's relay ends in the recording's report, its passe
 
   assert.equal(run.state, "done", run.error);
   assert.equal(run.report.checks.ok, true);
-  assert.equal(run.report.view.transfers, 15);
+  assert.equal(run.report.view.transfers, 19);
   const recording = JSON.parse(
     await readFile(
       new URL("./fixture-recording.json", import.meta.url),
@@ -45,9 +45,11 @@ test("a press through the demo's relay ends in the recording's report, its passe
     ),
   );
   assert.deepEqual(run.report.view, recording.report.view);
-  // Six hour-by-hour reads of 192 hours, plus six balance reads.
-  assert.equal(fake.charges.length, 6 * 192 + 6);
-  assert.equal(run.spentAtoms, String((6 * 192 + 6) * readAtoms));
+  // Sixteen 12-hour transfer reads, four token reads, one 3-hour ETH read, and
+  // the 15,552 hourly ETH rows in four pages of 5,000.
+  assert.equal(fake.charges.length, 16 + 4 + 1 + 4);
+  assert.equal(run.spentAtoms, String(25 * readAtoms));
+  assert.equal(run.binds[1].pages, 4);
   assert.ok(BigInt(run.spentAtoms) < chargeCap);
   assert.deepEqual(wallet.signed, ["ReceiveWithAuthorization"]);
   assert.equal(fake.payments.length, fake.charges.length);
@@ -58,7 +60,7 @@ test("a press through the demo's relay ends in the recording's report, its passe
   );
 });
 
-test("a quote above the spending cap stops the press before any signature", async (t) => {
+test("a quote above the payment limit stops the press before any signature", async (t) => {
   const fake = fakeTestril({
     rows: fixtureRows(),
     indexed,

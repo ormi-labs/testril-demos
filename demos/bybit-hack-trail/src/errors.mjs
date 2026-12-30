@@ -1,5 +1,5 @@
 const messages = {
-  LIMIT_EXCEEDED: "The quote is above the spending cap. Run stopped.",
+  LIMIT_EXCEEDED: "The quote is above this run's payment limit. Run stopped.",
   INVALID_PAYMENT_TERMS:
     "Unsupported payment terms. Switch to Base if your wallet is on another network.",
   WALLET_CANCELLED: "Wallet request cancelled.",

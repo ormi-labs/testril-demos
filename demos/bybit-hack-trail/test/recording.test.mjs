@@ -13,30 +13,29 @@ const fixtureRecording = JSON.parse(
   await readFile(new URL("./fixture-recording.json", import.meta.url), "utf8"),
 );
 
-test("the shipped recording is the real recorded run and says what it paid", () => {
+test("the shipped recording is the paid run", () => {
   assert.deepEqual(readRecording(recording), {
     fixture: false,
-    spentAtoms: "343566",
+    spentAtoms: "2400",
     quotedAtoms: undefined,
   });
   assert.equal(recording.metadata.kind, "recorded");
   assert.equal(recording.report.checks.ok, true);
-  assert.equal("quotedAtoms" in recording, false);
-  assert.match(
-    recording.report.view.answer[0],
-    /90,375\.5479 stETH, 8,000 mETH and 15,000 cmETH/,
+  assert.deepEqual(
+    recording.scope.map((bind) => bind.function_slug).sort(),
+    [
+      ...Array(4).fill("erc20.token_balance"),
+      ...Array(4).fill("erc20.wallet_transfers"),
+      ...Array(2).fill("native.balance"),
+    ].sort(),
   );
-  assert.deepEqual(recording.scope.map((bind) => bind.function_slug).sort(), [
-    ...Array(6).fill("erc20.token_balance"),
-    ...Array(6).fill("erc20.wallet_transfers"),
-  ]);
 });
 
 test("a fixture carries its quoted total and no paid amount", () => {
   assert.deepEqual(readRecording(fixtureRecording), {
     fixture: true,
     spentAtoms: undefined,
-    quotedAtoms: "330000",
+    quotedAtoms: "220000",
   });
 });
 
@@ -59,14 +58,11 @@ test("a recording that claims a cost as a fixture, or lacks one as a real run, i
     () => readRecording({ ...fixtureRecording, spentAtoms: "1" }),
     /Only a recorded run/,
   );
-  const { spentAtoms: _paid, ...unpaid } = recording;
-  assert.throws(() => readRecording(unpaid), /Only a recorded run/);
+  const real = { ...fixtureRecording, metadata: { kind: "recorded" } };
+  delete real.quotedAtoms;
+  assert.throws(() => readRecording(real), /Only a recorded run/);
   assert.throws(
-    () =>
-      readRecording({
-        ...recording,
-        spentAtoms: "$0.33",
-      }),
+    () => readRecording({ ...real, spentAtoms: "$0.33" }),
     /count of USDC atoms/,
   );
 });
@@ -76,8 +72,8 @@ test("a fixture without a quoted total is refused", () => {
   assert.throws(() => readRecording(unquoted), /quoted total/);
 });
 
-test("a recording missing its answer, addresses, flows or cross-check is refused", () => {
-  for (const field of ["answer", "wallets", "flows"]) {
+test("a recording missing its answer, addresses, series, theft or cross-check is refused", () => {
+  for (const field of ["answer", "wallets", "heist", "dispersal", "theft"]) {
     const { [field]: _, ...view } = recording.report.view;
     assert.throws(
       () =>
@@ -99,7 +95,7 @@ test("a recording of another demo or window is refused", () => {
     () =>
       readRecording({
         ...recording,
-        report: { ...recording.report, view: { hours: [] } },
+        report: { ...recording.report, view: { answer: [] } },
       }),
     /does not match/,
   );

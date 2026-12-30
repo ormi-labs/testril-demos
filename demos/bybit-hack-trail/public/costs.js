@@ -6,19 +6,19 @@ export const alternatives = [
     "Ormi Subgraphs",
     "$25-75/mo per subgraph",
     "Custom subgraph + sync",
-    "Needs a subgraph that stores transfers and hourly balances, deployed and synced first",
+    "Needs a subgraph for ETH balances and token transfers",
   ],
   [
     "Dune",
     "$85/mo (Analyst)",
-    "Custom SQL for transfers and hourly balances",
-    "Decoded transfer tables; credit use unknown",
+    "Custom SQL for balances and transfers",
+    "Decoded tables; credit use unknown",
   ],
   [
-    "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy $0.50 per 1M compute units; QuickNode $49/mo Build",
+    "Archive RPC",
+    "Alchemy $0.50/1M CUs (Pay-go); QuickNode $49/mo (Build)",
     "Hours + custom code",
-    "Needs archive reads for past balances; compute use unknown",
+    "Archive reads for 54 wallets; compute use unknown",
   ],
 ];
 
