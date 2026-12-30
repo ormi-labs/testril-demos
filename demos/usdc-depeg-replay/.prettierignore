@@ -4,3 +4,4 @@ public/source.zip
 .env
 test-results/
 playwright-report/
+recordings/historical-run.json

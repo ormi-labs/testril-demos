@@ -1,11 +1,9 @@
 export const asOf = "30 Dec 2026";
 
-export const estimatedTestrilFees = "$0.0302 est.";
-
 export const costs = [
   [
     "Testril",
-    estimatedTestrilFees,
+    "Quoted per query",
     "Minutes, three MCP queries",
     "No API key or subscription",
   ],
@@ -31,8 +29,8 @@ export const costs = [
 
 export const sources = [
   [
-    "Testril quotes: supply 13881 + usdc-mints-burns 2438 + usdc-usd-feed 13881 = 30200 atoms = 0.0302 USDC",
-    "https://api.testril.si/mcp",
+    "Testril recorded run: 12799 + 69 = 12868 atoms = 0.012868 USDC",
+    "recordings/historical-run.json",
   ],
   [
     "Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month",

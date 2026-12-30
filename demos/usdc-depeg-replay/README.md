@@ -5,8 +5,8 @@ Ethereum from 10–14 March 2023 UTC. The report shows the lowest price, peak ne
 burn, and total burned and minted. It checks the hourly supply change against
 zero-address transfers wherever a previous supply snapshot exists.
 
-An agent can do this with Testril in three queries, with no API key, account,
-subscription or custom indexer. Historical Run opens by default and shows a
+An agent did this with Testril in three queries for $0.012868, with no API key,
+account, subscription or custom indexer. Historical Run opens by default and shows a
 recorded run. Select **Run with your Wallet** to produce a live result in the
 same layout. **Download this run** exports the displayed data, scope, report
 and checks, with payment evidence for live runs. The source ZIP contains the
@@ -32,17 +32,17 @@ loader, admission control and failure handler.
 ## Costs
 
 The Costs table compares Testril with Ormi Subgraphs, Dune and an archive RPC
-provider (Alchemy, QuickNode) on fees, effort and catch. Pricing sources and the
-Testril quote basis (unpaid quotes from `api.testril.si/mcp`, 30 Dec 2026) are
+provider (Alchemy, QuickNode) on fees, effort and catch. Pricing sources are
 under **Sources & Assumptions**; edit them in `public/costs.js`.
 
-The Testril fees cell shows the quoted total, labelled "est.", until the
-recording has a top-level `spentAtoms` field, as the live run export does. Then
-it shows the total that run actually paid.
+The recorded run was made on Testril 0.20.2 and paid $0.012868 in total: 12799
+atoms for the three materialize calls and 69 atoms for the three reads. The page
+reads that amount from the recording's top-level `spentAtoms` field and shows it
+in the intro, the Testril fees cell and under the table. Without a valid
+`spentAtoms`, the cost sentences stay hidden.
 
-Under the table: before paying, the agent gets an itemized quote with the exact
-USDC amount, and it pays only that. Runs with your wallet have a $0.25 spending
-cap.
+Before paying, the agent gets an itemized quote with the exact USDC amount, and
+it pays only that. Runs with your wallet have a $0.25 spending cap.
 
 ## Limits and recovery
 
@@ -79,12 +79,14 @@ cp live-smoke-run.json recordings/historical-run.json
 npm run build
 ```
 
-The recording keeps the same schema, so the page needs no other change. Its
-`spentAtoms` and `metadata.kind` fields tell the page and tests whether a run
-is recorded. The smoke script refuses to start without the opt-in flag,
+The recording keeps the same schema, so the page needs no other change, but
+the page copy, `public/costs.js` and the tests name the recorded numbers (cost,
+lowest price, totals); update them to match. Its `spentAtoms` and
+`metadata.kind` fields tell the page and tests whether a run is recorded. The smoke script refuses to start without the opt-in flag,
 `TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same capped client and
-retains unsigned payment intent in a separate local journal. Regenerate the
-offline recording with `node test/record-fixture.mjs`.
+retains unsigned payment intent in a separate local journal. `node test/record-fixture.mjs`
+regenerates the synthetic fixture recording, and refuses to overwrite a real
+one.
 
 ## Failures
 

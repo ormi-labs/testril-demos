@@ -24,9 +24,12 @@
           USDC/USD price beside USDC burned and minted.
         </p>
         <p id="method">
-          An agent did this with Testril in three queries. It needed no API key,
-          no account, no subscription and no custom indexer. It was quick, and
-          it was cheap.
+          An agent did this with Testril. It took three queries<span
+            id="method-cost"
+            hidden
+          >
+            and cost <span id="method-amount"></span> in total</span
+          >, with no API key, account, subscription or custom indexer.
         </p>
       </section>
 
@@ -82,6 +85,11 @@
               Top line: hourly Chainlink USDC/USD price. Bars below: hourly net
               USDC burned (above zero) or minted (below zero).
             </p>
+            <p id="chart-answer" class="chart-note">
+              The price bottomed at $0.8833 on 11 March (UTC) as holders
+              redeemed, then recovered to near $1 by 13 March, after the 12
+              March backstop.
+            </p>
           </figure>
         </div>
 
@@ -98,6 +106,10 @@
             </thead>
             <tbody id="cost-rows"></tbody>
           </table>
+          <p id="recorded-cost" hidden>
+            This recorded run paid <span id="recorded-amount"></span> in total
+            for its quotes.
+          </p>
           <p>
             Before paying, the agent gets an itemized quote with the exact USDC
             amount, and it pays only that.
@@ -106,8 +118,9 @@
           <details id="cost-sources">
             <summary>Sources &amp; Assumptions</summary>
             <p>
-              Testril quote basis: unpaid quotes from api.testril.si/mcp, 30 Dec
-              2026.
+              Testril cost: the recorded run paid 12799 atoms for its three
+              materialize calls and 69 atoms for its three reads, 12868 atoms in
+              total.
             </p>
             <ul id="source-links"></ul>
           </details>

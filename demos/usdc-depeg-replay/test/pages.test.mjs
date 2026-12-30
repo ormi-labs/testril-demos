@@ -40,7 +40,19 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     html,
     /Before paying, the agent gets an itemized quote with the exact USDC\s+amount, and it pays only that\./,
   );
-  assert.doesNotMatch(html, /\$X\.XX|recorded-cost/);
+  assert.match(
+    html,
+    /<p id="recorded-cost" hidden>\s*This recorded run paid <span id="recorded-amount"><\/span> in total\s+for its quotes\./,
+  );
+  assert.match(
+    html,
+    /<p id="chart-answer" class="chart-note">\s*The price bottomed at \$0\.8833 on 11 March \(UTC\) as holders\s+redeemed, then recovered to near \$1 by 13 March, after the 12\s+March backstop\./,
+  );
+  assert.match(html, /An agent did this with Testril\. It took three queries/);
+  assert.doesNotMatch(
+    html,
+    /\$X\.XX|\bquick\b|\bcheap\b|\best\.|\bsample|\bpending\b|finalized|modelled|\bup to\b/i,
+  );
   assert.match(html, /Runs with your wallet have a \$0\.25 spending cap\./);
   assert.match(
     html,
@@ -78,22 +90,38 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   }
 });
 
-test("the recording uses `dependency` and has no recorded cost until a real run drops in", async () => {
+test("the recording is the real run with its exact cost and headline numbers", async () => {
   const recording = JSON.parse(
     await readFile(
       new URL("../recordings/historical-run.json", import.meta.url),
       "utf8",
     ),
   );
+  assert.equal(recording.metadata.kind, "recorded");
+  assert.equal(recording.state, "done");
+  assert.equal(recording.spentAtoms, "12868");
+  assert.equal(recording.report.checks.ok, true);
+  const { lowest, burned, minted } = recording.report.view;
+  assert.equal(lowest.price, "$0.8833");
+  assert.equal(burned, "$6.20B");
+  assert.equal(minted, "$1.67B");
   const { params } = recording.scope.find(
     (bind) => bind.function_slug === "erc20.wallet_counterparties",
   );
   assert.ok(params.dependency);
   assert.equal("swap" in params, false);
-  // A fixture has no cost yet; a real recording carries the amount it paid.
-  assert.equal(
-    "spentAtoms" in recording,
-    recording.metadata.kind !== "fixture",
+});
+
+test("costs name the recorded amount and no estimate", async () => {
+  const { costs, sources } = await import("../public/costs.js");
+  const testril = costs.find(([approach]) => approach === "Testril");
+  assert.doesNotMatch(testril[1], /est\./);
+  const text = JSON.stringify([costs, sources]);
+  assert.match(text, /12799 \+ 69 = 12868 atoms = 0\.012868 USDC/);
+  assert.doesNotMatch(text, /0\.0302|30200|est\./);
+  assert.match(
+    await readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+    /12799 atoms for its three\s+materialize calls and 69 atoms for its three reads, 12868 atoms in\s+total/,
   );
 });
 

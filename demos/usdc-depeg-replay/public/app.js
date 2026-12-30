@@ -384,10 +384,14 @@ try {
   if (
     typeof recording.spentAtoms === "string" &&
     /^\d+$/.test(recording.spentAtoms)
-  )
-    document.querySelector("#testril-fees").textContent = exactUsd(
-      recording.spentAtoms,
-    );
+  ) {
+    const paid = exactUsd(recording.spentAtoms);
+    document.querySelector("#testril-fees").textContent = paid;
+    document.querySelector("#method-amount").textContent = paid;
+    document.querySelector("#recorded-amount").textContent = paid;
+    document.querySelector("#method-cost").hidden = false;
+    document.querySelector("#recorded-cost").hidden = false;
+  }
 } catch {
   recordingFailed = true;
 }
