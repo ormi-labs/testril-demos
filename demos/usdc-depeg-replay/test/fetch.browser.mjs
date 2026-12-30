@@ -366,7 +366,8 @@ test("declining the deposit signs nothing and forwards no payment", async ({
 const withSpentAtoms = (page, spentAtoms) =>
   page.route("**/recordings/historical-run.json", async (route) => {
     const response = await route.fetch();
-    const { spentAtoms: _recorded, ...json } = await response.json();
+    const json = await response.json();
+    delete json.spentAtoms;
     return route.fulfill({
       response,
       json: spentAtoms === undefined ? json : { ...json, spentAtoms },
