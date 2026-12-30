@@ -38,12 +38,9 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   );
   assert.match(
     html,
-    /Before paying, the agent gets an itemized quote with the exact USDC\s+amount, and it pays only that\./,
+    /Before paying Testril, the agent gets an itemized quote with the\s+exact USDC amount, and it pays only that\./,
   );
-  assert.match(
-    html,
-    /<p id="recorded-cost" hidden>\s*This recorded run paid <span id="recorded-amount"><\/span> in total\s+for its quotes\./,
-  );
+  assert.doesNotMatch(html, /recorded-cost|recorded-amount/);
   assert.match(
     html,
     /<p id="chart-answer" class="chart-note">\s*The price bottomed at \$0\.8833 on 11 March \(UTC\) as holders\s+redeemed, then recovered to near \$1 by 13 March, after the 12\s+March backstop\./,
@@ -53,7 +50,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     html,
     /\$X\.XX|\bquick\b|\bcheap\b|\best\.|\bsample|\bpending\b|finalized|modelled|\bup to\b/i,
   );
-  assert.match(html, /Runs with your wallet have a \$0\.25 spending cap\./);
+  assert.doesNotMatch(html, /Runs with your wallet/);
   assert.match(
     html,
     /<th scope="col">Approach<\/th>\s*<th scope="col">Fees<\/th>\s*<th scope="col">Effort<\/th>\s*<th scope="col">Catch<\/th>/,

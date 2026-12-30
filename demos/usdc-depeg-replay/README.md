@@ -32,17 +32,17 @@ loader, admission control and failure handler.
 ## Costs
 
 The Costs table compares Testril with Ormi Subgraphs, Dune and an archive RPC
-provider (Alchemy, QuickNode) on fees, effort and catch. Pricing sources are
+provider on fees, effort and catch. Pricing sources are
 under **Sources & Assumptions**; edit them in `public/costs.js`.
 
 The recorded run was made on Testril 0.20.2 and paid $0.012868 in total: 12799
 atoms for the three materialize calls and 69 atoms for the three reads. The page
 reads that amount from the recording's top-level `spentAtoms` field and shows it
-in the intro, the Testril fees cell and under the table. Without a valid
-`spentAtoms`, the cost sentences stay hidden.
+in the intro and the Testril fees cell. Without a valid `spentAtoms`, the
+intro cost sentence stays hidden.
 
-Before paying, the agent gets an itemized quote with the exact USDC amount, and
-it pays only that. Runs with your wallet have a $0.25 spending cap.
+Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and
+it pays only that.
 
 ## Limits and recovery
 

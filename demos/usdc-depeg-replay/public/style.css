@@ -206,6 +206,9 @@ button:disabled {
 .costs p {
   max-width: 90ch;
 }
+#cost-sources {
+  margin-top: 28px;
+}
 .costs th,
 .costs td {
   white-space: normal;
