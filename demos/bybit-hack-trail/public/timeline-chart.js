@@ -227,8 +227,14 @@ export function drawScene(scene, width) {
       );
     top = base + panel.height;
   });
-  scene.marks.forEach(([label, at], row) => {
-    const late = at / (scene.count - 1) > 0.55;
+  // Labels in the right half end at their line. Later ones sit above earlier
+  // ones, so no dotted line runs through another label.
+  const isLate = (at) => at / (scene.count - 1) > 0.55;
+  const rows = [...scene.marks].sort(
+    ([, a], [, b]) => isLate(a) - isLate(b) || (isLate(a) ? b - a : a - b),
+  );
+  rows.forEach(([label, at], row) => {
+    const late = isLate(at);
     const y = pad.top + keyAbove + row * 14 + 8;
     chart.append(
       svg("line", { x1: x(at), x2: x(at), y1: y, y2: top, class: "mark" }),

@@ -169,12 +169,16 @@ function render(report) {
     );
 }
 
-const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
-
-function exactUsd(atoms) {
-  const whole = BigInt(atoms) / 1_000_000n;
-  const fraction = (BigInt(atoms) % 1_000_000n).toString().padStart(6, "0");
-  return `$${whole}.${fraction.replace(/(?<=\d\d)0+$/, "")}`;
+// Three decimals, but amounts under $0.001 keep their digits so a tiny paid
+// run never reads $0.000. The exact atoms stay in Sources and payment details.
+function shownUsd(atoms) {
+  const micro = BigInt(atoms);
+  const digits =
+    micro < 1000n
+      ? micro.toString().padStart(6, "0")
+      : (((micro + 500n) / 1000n) * 1000n).toString().padStart(6, "0");
+  const whole = digits.slice(0, -6) || "0";
+  return `$${whole}.${digits.slice(-6).replace(/(?<=\d\d)0+$/, "")}`;
 }
 
 const button = document.querySelector("#fetch");
@@ -198,7 +202,7 @@ function renderCosts(live) {
   const section = document.querySelector("#costs");
   section.hidden = live && !liveRun;
   document.querySelector("#testril-fees").textContent =
-    live && liveRun ? exactUsd(liveRun.spentAtoms) : recordedFees;
+    live && liveRun ? shownUsd(liveRun.spentAtoms) : recordedFees;
   for (const historical of document.querySelectorAll("[data-historical]"))
     historical.hidden = live;
 }
@@ -321,7 +325,7 @@ async function runWithWallet() {
     const seconds =
       (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
     const cost = document.querySelector("#cost");
-    cost.textContent = `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s`;
+    cost.textContent = `Live run · ${shownUsd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s`;
     cost.hidden = false;
     if (liveExport) URL.revokeObjectURL(liveExport);
     liveExport = URL.createObjectURL(
@@ -403,7 +407,7 @@ try {
     typeof recording.spentAtoms === "string" &&
     /^\d+$/.test(recording.spentAtoms)
   ) {
-    const paid = exactUsd(recording.spentAtoms);
+    const paid = shownUsd(recording.spentAtoms);
     recordedFees = paid;
     document.querySelector("#method-amount").textContent = paid;
     document.querySelector("#method-cost").hidden = false;

@@ -7,7 +7,7 @@ Ethereum from 10–14 March 2023 UTC. The report shows the lowest price, peak ne
 burn, and total burned and minted. It checks the hourly supply change against
 zero-address transfers wherever a previous supply snapshot exists.
 
-An agent did this with Testril in three queries for $0.012868, with no API key,
+An agent did this with Testril in three queries for $0.013, with no API key,
 account, subscription or custom indexer. Historical Run opens by default and shows a
 recorded run. Select **Run with your Wallet** to produce a live result in the
 same layout. **Download this run** exports the displayed data, scope, report
@@ -40,7 +40,9 @@ under **Sources & Assumptions**; edit them in `public/costs.js`.
 The recorded run was made on Testril 0.20.2 and paid $0.012868 in total: 12799
 atoms for the three materialize calls and 69 atoms for the three reads. The page
 reads that amount from the recording's top-level `spentAtoms` field and shows it
-in the intro and the Testril fees cell. Without a valid `spentAtoms`, the
+rounded to three decimals ($0.013) in the intro and the Testril fees cell.
+Amounts under $0.001 keep their digits, so a cheap run never shows $0.000. The
+exact atoms stay in Sources & Assumptions and the payment details. Without a valid `spentAtoms`, the
 intro cost sentence stays hidden. On **Run with your Wallet** the Costs
 section stays hidden until the run finishes, then shows the amount that run
 paid; the recorded run's breakdown appears only on **Historical Run**.

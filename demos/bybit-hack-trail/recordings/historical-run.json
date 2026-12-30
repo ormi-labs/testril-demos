@@ -110510,6 +110510,7 @@
     "label": "Recorded Testril run"
   },
   "finishedAt": "2026-12-30T08:50:52.928Z",
+  "carriedAtoms": "643067",
   "payments": [
     {
       "operation": "read",
@@ -110732,5 +110733,140 @@
       "submittedAt": "2026-12-30T08:50:51.931Z",
       "status": "confirmed"
     }
-  ]
+  ],
+  "carriedPayments": [
+    {
+      "operation": "materialize",
+      "channelId": "0x46425285661f84babb29597c13413a71400cec77f7e8ef58afe4ad6d2866f9dd",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "41228",
+      "maximum": "41228",
+      "deposit": "500000",
+      "submittedAt": "2026-12-30T08:41:11.030Z",
+      "status": "confirmed",
+      "transaction": "0xe5a4a8fd078e2a9b03055782654fe2d44845024cdec47bc9be17e499f76168f4",
+      "bind": "native-core-3h",
+      "jobId": "job:1698",
+      "recordedIn": "run 1 (payments-rework.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0x46425285661f84babb29597c13413a71400cec77f7e8ef58afe4ad6d2866f9dd",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "374455",
+      "maximum": "415932",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T08:42:58.126Z",
+      "status": "confirmed",
+      "bind": "native-all-12d",
+      "jobId": "job:1699",
+      "recordedIn": "run 1 (payments-rework.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xaef80bfd57ff1291a8b068d6bee367c21c0615561c4cc14fd29e9643c074b0f4",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "54251",
+      "maximum": "58006",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T05:12:55.905Z",
+      "status": "confirmed",
+      "bind": "token-balance-cold-wallet-1",
+      "jobId": "job:1658",
+      "recordedIn": "earlier attempt (payments-attempt2.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xaef80bfd57ff1291a8b068d6bee367c21c0615561c4cc14fd29e9643c074b0f4",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "52764",
+      "maximum": "111008",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T05:14:03.293Z",
+      "status": "confirmed",
+      "bind": "token-balance-exploiter-1",
+      "jobId": "job:1659",
+      "recordedIn": "earlier attempt (payments-attempt2.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xaef80bfd57ff1291a8b068d6bee367c21c0615561c4cc14fd29e9643c074b0f4",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "64694",
+      "maximum": "175933",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T05:15:26.700Z",
+      "status": "confirmed",
+      "bind": "token-balance-exploiter-2",
+      "jobId": "job:1660",
+      "recordedIn": "earlier attempt (payments-attempt2.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xaef80bfd57ff1291a8b068d6bee367c21c0615561c4cc14fd29e9643c074b0f4",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "52815",
+      "maximum": "229028",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T05:16:11.312Z",
+      "status": "confirmed",
+      "bind": "token-balance-exploiter-4",
+      "jobId": "job:1661",
+      "recordedIn": "earlier attempt (payments-attempt2.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xda828abf47a021737a9de76d16bdc1c50ddc468c1e266860dd4152bd98d43d58",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "756",
+      "maximum": "756",
+      "deposit": "500000",
+      "submittedAt": "2026-12-30T04:34:16.316Z",
+      "status": "confirmed",
+      "transaction": "0x053882ffe263089f0a348f8b404682218e726a9177763d453298ca516ecd8cfc",
+      "bind": "transfers-cold-wallet-1",
+      "jobId": null,
+      "recordedIn": "first attempt (payments.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xda828abf47a021737a9de76d16bdc1c50ddc468c1e266860dd4152bd98d43d58",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "725",
+      "maximum": "2057",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T04:37:14.160Z",
+      "status": "confirmed",
+      "bind": "transfers-exploiter-1",
+      "jobId": null,
+      "recordedIn": "first attempt (payments.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xda828abf47a021737a9de76d16bdc1c50ddc468c1e266860dd4152bd98d43d58",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "698",
+      "maximum": "3331",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T04:40:05.511Z",
+      "status": "confirmed",
+      "bind": "transfers-exploiter-2",
+      "jobId": null,
+      "recordedIn": "first attempt (payments.jsonl)"
+    },
+    {
+      "operation": "materialize",
+      "channelId": "0xda828abf47a021737a9de76d16bdc1c50ddc468c1e266860dd4152bd98d43d58",
+      "payer": "0x4c65f7Cc407303899C785A20D9955265B6ddD999",
+      "charge": "681",
+      "maximum": "4588",
+      "deposit": "0",
+      "submittedAt": "2026-12-30T04:42:50.738Z",
+      "status": "confirmed",
+      "bind": "transfers-exploiter-4",
+      "jobId": null,
+      "recordedIn": "first attempt (payments.jsonl)"
+    }
+  ],
+  "costNote": "spentAtoms is this run's own reads (2400 atoms). carriedPayments are earlier materializations of the data this run reads: ETH balances in run 1 (jobs 1698 and 1699), token balances in an earlier attempt (jobs 1658-1661), and transfers in the first attempt. Token balances and transfers were indexed for 21 Feb to 1 Mar, wider than the 21-23 Feb read here. The cost shown is carriedAtoms plus spentAtoms. Transfer job ids were not recorded; wallets follow the first attempt's bind order. Run 1's batched token-balance-2d materialization (13127 atoms, job:1700) is not counted: this run reads per-wallet token balances, which that bind did not provide."
 }

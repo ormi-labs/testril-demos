@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readRecording } from "../src/recording.mjs";
+import { chargeCap, depositAtoms } from "../src/payments.mjs";
 
 const recording = JSON.parse(
   await readFile(
@@ -18,6 +19,8 @@ test("the shipped recording is the paid run", () => {
     fixture: false,
     spentAtoms: "2400",
     quotedAtoms: undefined,
+    carriedAtoms: "643067",
+    totalAtoms: "645467",
   });
   assert.equal(recording.metadata.kind, "recorded");
   assert.equal(recording.report.checks.ok, true);
@@ -36,6 +39,8 @@ test("a fixture carries its quoted total and no paid amount", () => {
     fixture: true,
     spentAtoms: undefined,
     quotedAtoms: "220000",
+    carriedAtoms: undefined,
+    totalAtoms: undefined,
   });
 });
 
@@ -50,7 +55,64 @@ test("a real recorded run drops in with the amount it paid", () => {
     fixture: false,
     spentAtoms: "333000",
     quotedAtoms: undefined,
+    carriedAtoms: "0",
+    totalAtoms: "333000",
   });
+});
+
+test("the cost shown is all earlier materializations this run reads plus this run's reads", () => {
+  const { carriedPayments, payments } = recording;
+  assert.equal("earlierPayments" in recording, false);
+  const key = ({ channelId, submittedAt }) => channelId + submittedAt;
+  const all = [...carriedPayments, ...payments];
+  assert.equal(new Set(all.map(key)).size, all.length, "no payment twice");
+  assert.deepEqual(
+    carriedPayments
+      .filter(({ bind }) => bind.startsWith("native-"))
+      .map(({ bind, jobId, charge, operation }) => [
+        bind,
+        jobId,
+        charge,
+        operation,
+      ]),
+    [
+      ["native-core-3h", "job:1698", "41228", "materialize"],
+      ["native-all-12d", "job:1699", "374455", "materialize"],
+    ],
+  );
+  assert.deepEqual(
+    carriedPayments
+      .filter(({ bind }) => !bind.startsWith("native-"))
+      .map(({ bind, jobId, charge }) => [bind, jobId, charge]),
+    [
+      ["token-balance-cold-wallet-1", "job:1658", "54251"],
+      ["token-balance-exploiter-1", "job:1659", "52764"],
+      ["token-balance-exploiter-2", "job:1660", "64694"],
+      ["token-balance-exploiter-4", "job:1661", "52815"],
+      ["transfers-cold-wallet-1", null, "756"],
+      ["transfers-exploiter-1", null, "725"],
+      ["transfers-exploiter-2", null, "698"],
+      ["transfers-exploiter-4", null, "681"],
+    ],
+  );
+  assert.ok(payments.every(({ operation }) => operation === "read"));
+  assert.equal(
+    payments.reduce((sum, { charge }) => sum + BigInt(charge), 0n),
+    BigInt(recording.spentAtoms),
+  );
+  assert.throws(
+    () => readRecording({ ...recording, carriedAtoms: "1" }),
+    /carried payments/,
+  );
+  assert.throws(
+    () =>
+      readRecording({
+        ...fixtureRecording,
+        carriedPayments,
+        carriedAtoms: "415683",
+      }),
+    /carried payments/,
+  );
 });
 
 test("a recording that claims a cost as a fixture, or lacks one as a real run, is refused", () => {
@@ -98,5 +160,47 @@ test("a recording of another demo or window is refused", () => {
         report: { ...recording.report, view: { answer: [] } },
       }),
     /does not match/,
+  );
+});
+
+test("a fully cold wallet run fits the payment limit and the deposit", () => {
+  // Native balances as run 1 paid; transfers as paid for 8 days; reads as this
+  // run paid. Token balances either scaled from the 8-day charges to the 2 days
+  // read (linear, unverified) or, conservatively, as paid.
+  const paid = (prefix, payments) =>
+    payments
+      .filter(({ bind }) => bind.startsWith(prefix))
+      .map(({ charge }) => BigInt(charge));
+  const sum = (list) => list.reduce((a, b) => a + b, 0n);
+  const tokens = paid("token-balance-", recording.carriedPayments);
+  const dearest = tokens.reduce((a, b) => (a > b ? a : b));
+  const rest =
+    sum(paid("native-", recording.carriedPayments)) +
+    sum(paid("transfers-", recording.carriedPayments)) +
+    BigInt(recording.spentAtoms);
+  const scaledLikely = rest + sum(tokens) / 4n;
+  const scaledDearest = rest + (dearest * 4n * 2n) / 8n;
+  const unscaled = rest + sum(tokens);
+  assert.equal(scaledLikely, 477074n);
+  assert.equal(scaledDearest, 485637n);
+  assert.equal(unscaled, 645467n);
+  assert.equal(chargeCap, 650000n);
+  assert.equal(depositAtoms, 650000n);
+  assert.ok(unscaled <= chargeCap);
+  assert.ok(unscaled <= depositAtoms);
+});
+
+test("a carried payment listed twice is refused", () => {
+  const duplicate = recording.carriedPayments[0];
+  assert.throws(
+    () =>
+      readRecording({
+        ...recording,
+        carriedPayments: [...recording.carriedPayments, duplicate],
+        carriedAtoms: String(
+          BigInt(recording.carriedAtoms) + BigInt(duplicate.charge),
+        ),
+      }),
+    /more than once/,
   );
 });

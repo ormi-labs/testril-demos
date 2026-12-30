@@ -194,6 +194,7 @@ let recordingIsFixture = false;
 let liveRun;
 let liveExport;
 let recordedFee = "Unavailable";
+let recordedFeeParts = "";
 
 function selectMode(next) {
   mode = next;
@@ -211,6 +212,9 @@ function selectMode(next) {
   for (const id of ["costs", "cost-sources"])
     document.getElementById(id).hidden = !showFees;
   if (showFees) showCosts(live ? usd(liveRun.spentAtoms) : recordedFee);
+  document.getElementById("fee-parts").textContent = live
+    ? ""
+    : recordedFeeParts;
   document.querySelector("#recorded-error").hidden = live || !recordingFailed;
   document.querySelector("#pending-notice").hidden =
     live || recordingFailed || !recordingIsFixture;
@@ -377,10 +381,15 @@ try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
   const loaded = await response.json();
-  const { fixture, spentAtoms, quotedAtoms } = readRecording(loaded);
+  const { fixture, quotedAtoms, carriedAtoms, totalAtoms } =
+    readRecording(loaded);
   recording = loaded;
   recordingIsFixture = fixture;
-  recordedFee = usd(fixture ? quotedAtoms : spentAtoms);
+  recordedFee = usd(fixture ? quotedAtoms : totalAtoms);
+  recordedFeeParts =
+    BigInt(carriedAtoms ?? 0) > 0n
+      ? "Testril fees include data indexed by earlier runs over a wider window."
+      : "";
 } catch {
   recordingFailed = true;
 }

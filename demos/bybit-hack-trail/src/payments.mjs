@@ -6,8 +6,8 @@ export const asset = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 export const payTo = "0x4559A18661B816F05220C053A551172eD3015e52";
 export const escrow = "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003";
 export const collector = "0x4020806089470a89826cB9fB1f4059150b550004";
-export const chargeCap = 500000n;
-export const depositAtoms = 500000n;
+export const chargeCap = 650000n;
+export const depositAtoms = 650000n;
 
 const address = (value) =>
   typeof value === "string" && /^0x[0-9a-f]{40}$/i.test(value);

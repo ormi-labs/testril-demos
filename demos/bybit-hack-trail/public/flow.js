@@ -60,12 +60,13 @@ export function drawFlow(model, view, select) {
   const notes = svg("g");
   chart.append(defs, ribbons, notes, nodes);
 
-  const flow = (asset, x1, y1, x2, y2, thickness, fill) =>
+  const flow = (asset, x1, y1, x2, y2, thickness, fill, name) =>
     ribbons.append(
       svg("path", {
         d: ribbonPath(x1, y1, x2, y2, thickness),
         class: fill ? "ribbon" : `ribbon asset-${asset}`,
         ...(fill && { fill }),
+        ...(name && { "data-flow": name }),
       }),
     );
 
@@ -161,14 +162,20 @@ export function drawFlow(model, view, select) {
     consolidatorOut,
   );
 
-  // The rest left the consolidator on 3 Mar and did not return to the 49 wallets.
-  const laterY = consolidatorBand + consolidatorOut + 58;
-  const laterX = consolidator + 92;
-  ribbons.append(
-    svg("path", {
-      d: `M${consolidator + bar},${consolidatorBand + consolidatorOut} L${consolidator + bar + 28},${consolidatorBand + consolidatorOut} L${consolidator + bar + 28},${laterY} L${laterX},${laterY} L${laterX},${laterY + laterHigh} L${consolidator + bar + 28 + laterHigh},${laterY + laterHigh} L${consolidator + bar + 28 + laterHigh},${consolidatorBand + consolidatorOut + laterHigh} L${consolidator + bar},${consolidatorBand + consolidatorOut + laterHigh} Z`,
-      class: "ribbon asset-ETH",
-    }),
+  // The rest left the consolidator on 3 Mar and did not return to the 49
+  // wallets. It leaves to the right, above the consolidator's own labels.
+  const laterBottom = consolidatorBand + consolidatorOut;
+  const laterY = laterBottom + 20;
+  const laterX = consolidator + bar + 56;
+  flow(
+    "ETH",
+    consolidator + bar,
+    laterBottom,
+    laterX,
+    laterY,
+    laterHigh,
+    undefined,
+    "later",
   );
 
   const mid = (a, b) => (a + b) / 2;
@@ -373,17 +380,18 @@ export function drawFlow(model, view, select) {
       class: "bar asset-ETH",
     }),
   );
+  const laterLabelY = laterY + Math.max(laterHigh, 6) / 2 - 4;
   text(
     laterNode,
-    laterX,
-    laterY + Math.max(laterHigh, 6) + 16,
+    laterX + bar + 8,
+    laterLabelY,
     `${fmt(toDispersal.later)} ETH sent on`,
     "label name",
   );
   text(
     laterNode,
-    laterX,
-    laterY + Math.max(laterHigh, 6) + 31,
+    laterX + bar + 8,
+    laterLabelY + 15,
     "3 Mar, not to the 49",
     "label small",
   );

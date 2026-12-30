@@ -362,7 +362,7 @@ test("one wallet signature shows a checked live result in the shared panel", asy
 });
 
 for (const [field, value] of [
-  ["amount", "500001"],
+  ["amount", "650001"],
   ["network", "eip155:1"],
   ["asset", "0x0000000000000000000000000000000000000001"],
   ["payTo", "0x0000000000000000000000000000000000000002"],
@@ -418,7 +418,7 @@ test("checks a saved intent after reload and blocks signing until discard", asyn
     );
     expect(saved.pending).toMatchObject({
       operation: "read",
-      deposit: "500000",
+      deposit: "650000",
     });
     // The upstream can settle even when the signed request's answer is lost.
     await route.fetch();
@@ -498,6 +498,8 @@ test("a real recorded run hides the pending notice and shows what it paid", asyn
         ...json,
         metadata: { kind: "recorded", label: "Recorded Testril run" },
         spentAtoms: "333000",
+        carriedAtoms: undefined,
+        carriedPayments: undefined,
       },
     });
   });
@@ -509,6 +511,78 @@ test("a real recorded run hides the pending notice and shows what it paid", asyn
   );
   await expect(page.locator("#cost-rows tr").first()).not.toContainText("(est");
   await expect(page.locator("body")).not.toContainText(/\$X\.X{2}/);
+});
+
+test("the shipped recording shows the cost of producing its data, not just its reads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#cost-rows tr").first()).toContainText(
+    "Testril$0.65Minutes",
+  );
+  await expect(page.locator("body")).not.toContainText("$0.0024Minutes");
+  const parts = page.locator("#fee-parts");
+  await expect(parts).toBeHidden();
+  await page.locator("#cost-sources summary").click();
+  await expect(parts).toHaveText(
+    "Testril fees include data indexed by earlier runs over a wider window.",
+  );
+  await openWallet(page);
+  await expect(page.locator("#costs")).toBeHidden();
+  await expect(page.locator("#cost-sources")).toBeHidden();
+});
+
+test("the 8,049 ETH branch and the chart's event labels stay clear of all text at desktop widths", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "drawn on desktop only");
+  const crossings = () => {
+    const box = (element) => {
+      const { x, y, width, height } = element.getBBox();
+      return { left: x, right: x + width, top: y, bottom: y + height };
+    };
+    const meets = (a, b) =>
+      a.left < b.right &&
+      b.left < a.right &&
+      a.top < b.bottom &&
+      b.top < a.bottom;
+    const flow = document.querySelector("#flow svg");
+    const branch = box(flow.querySelector('[data-flow="later"]'));
+    const flowText = [...flow.querySelectorAll("text")].map(box);
+    const chart = document.querySelector("#timeline-chart svg");
+    const labels = [...chart.querySelectorAll("text.mark-label")].map(box);
+    const lines = [...chart.querySelectorAll("line.mark")].map((line) => ({
+      left: Number(line.getAttribute("x1")) - 0.5,
+      right: Number(line.getAttribute("x1")) + 0.5,
+      top: Number(line.getAttribute("y1")),
+      bottom: Number(line.getAttribute("y2")),
+    }));
+    return {
+      branchOnText: flowText.filter((text) => meets(branch, text)).length,
+      labelsMeeting: labels.filter((a, i) =>
+        labels.some((b, j) => i < j && meets(a, b)),
+      ).length,
+      linesThroughLabels: lines.filter((line, i) =>
+        labels.some((label, j) => i !== j && meets(line, label)),
+      ).length,
+      labels: labels.length,
+    };
+  };
+  await page.goto("/");
+  for (const width of [1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator('#flow [data-flow="later"]')).toBeAttached();
+    await expect(
+      page.locator("#timeline-chart svg text.mark-label"),
+    ).toHaveCount(4);
+    const found = await page.evaluate(crossings);
+    expect(found, `at ${width}px`).toEqual({
+      branchOnText: 0,
+      labelsMeeting: 0,
+      linesThroughLabels: 0,
+      labels: 4,
+    });
+  }
 });
 
 test("a recorded run that does not say what it paid is refused", async ({

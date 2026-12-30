@@ -11,7 +11,7 @@ const offer = {
   network,
   asset,
   payTo,
-  amount: "250001",
+  amount: "325001",
   extra: {
     name: "USDC",
     version: "2",
@@ -32,11 +32,11 @@ function fixture() {
   return { wallet, session, intents };
 }
 for (const [field, value, code] of [
-  ["amount", "500001", "LIMIT_EXCEEDED"],
+  ["amount", "650001", "LIMIT_EXCEEDED"],
   ["network", "eip155:1", "INVALID_PAYMENT_TERMS"],
   ["asset", "wrong", "INVALID_PAYMENT_TERMS"],
   ["payTo", "wrong", "INVALID_PAYMENT_TERMS"],
-  ["extra", { ...offer.extra, minDeposit: "500001" }, "LIMIT_EXCEEDED"],
+  ["extra", { ...offer.extra, minDeposit: "650001" }, "LIMIT_EXCEEDED"],
   [
     "extra",
     { ...offer.extra, receiverAuthorizer: "wrong" },
@@ -57,7 +57,7 @@ for (const [field, value, code] of [
 test("the cumulative cap blocks a second payment and intent precedes forwarding", async () => {
   const { wallet, session, intents } = fixture();
   await session.pay(quote(offer), "read", async () => {
-    assert.equal(intents[0].pending.charge, "250001");
+    assert.equal(intents[0].pending.charge, "325001");
     return {
       answer: { outcome: "success" },
       receipt: { success: true, network, payer: wallet.address },
@@ -95,16 +95,16 @@ test("the Request/Response relay enforces the caps and receiver independently", 
   await session.pay(quote(offer), "read", async (payment) => {
     for (const change of [
       (p) => {
-        p.accepted.amount = "500001";
+        p.accepted.amount = "650001";
       },
       (p) => {
-        p.payload.voucher.maxClaimableAmount = "500001";
+        p.payload.voucher.maxClaimableAmount = "650001";
       },
       (p) => {
-        p.payload.deposit.amount = "500001";
+        p.payload.deposit.amount = "650001";
       },
       (p) => {
-        p.payload.deposit.authorization.erc3009Authorization.value = "500001";
+        p.payload.deposit.authorization.erc3009Authorization.value = "650001";
       },
       (p) => {
         p.payload.deposit.authorization.erc3009Authorization.salt = `0x${"02".repeat(32)}`;

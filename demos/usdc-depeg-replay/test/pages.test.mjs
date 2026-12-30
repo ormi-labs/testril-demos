@@ -46,7 +46,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.doesNotMatch(html, /recorded-cost|recorded-amount/);
   assert.match(
     html,
-    /<p id="chart-answer" class="chart-note">\s*The price bottomed at \$0\.8833 on 11 March \(UTC\) as holders\s+redeemed, then recovered to near \$1 by 13 March, after the 12\s+March backstop\./,
+    /<p id="chart-answer" class="chart-note">\s*The price bottomed at \$0\.8833 on 11 March \(UTC\)\. Burns surged\s+before the drop, slowed over the weekend, and surged again on 13\s+March once the price was near \$1\./,
   );
   assert.match(html, /An agent did this with Testril\. It took three queries/);
   assert.doesNotMatch(
