@@ -83,6 +83,9 @@ test("the recording uses `dependency` and has no recorded cost until a real run 
   );
   assert.ok(params.dependency);
   assert.equal("swap" in params, false);
-  assert.equal(recording.metadata.kind, "fixture");
-  assert.equal("spentAtoms" in recording, false);
+  // A fixture has no cost yet; a real recording carries the amount it paid.
+  assert.equal(
+    "spentAtoms" in recording,
+    recording.metadata.kind !== "fixture",
+  );
 });

@@ -96,7 +96,7 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
     page.getByRole("tabpanel", { name: "Historical Run" }),
   ).toBeVisible();
   await expect(page.locator("#recorded-cost")).toHaveText(
-    "This recorded run paid $X.XX in total for its quotes.",
+    /^\s*This recorded run paid \$(?:X\.XX|\d+\.\d{2}) in total for its quotes\.\s*$/,
   );
   await expect(page.locator("#chart-note")).toHaveText(
     "Top line: hourly Chainlink USDC/USD price. Bars below: hourly net USDC burned (above zero) or minted (below zero).",
@@ -354,4 +354,18 @@ test("a recording with spentAtoms shows its real cost on Historical Run only", a
   await expect(page.locator("#recorded-cost")).toBeHidden();
   await recordedTab(page).click();
   await expect(page.locator("#recorded-cost")).toBeVisible();
+});
+
+test("a malformed recording shows an error and leaves the wallet button usable", async ({
+  page,
+}) => {
+  await installWallet(page);
+  await page.route("**/recordings/historical-run.json", (route) =>
+    route.fulfill({ json: {} }),
+  );
+  await page.goto("/");
+  await expect(page.locator("#recorded-error")).toBeVisible();
+  await expect(page.locator("#report")).toBeHidden();
+  await openWallet(page);
+  await expect(runButton(page)).toBeEnabled();
 });

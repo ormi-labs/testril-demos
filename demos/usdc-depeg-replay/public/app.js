@@ -354,7 +354,10 @@ discard.addEventListener("click", () =>
 try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
-  recording = await response.json();
+  const loaded = await response.json();
+  if (!loaded?.report?.view?.timeline || !loaded.report.checks)
+    throw new Error();
+  recording = loaded;
   if (recording.spentAtoms !== undefined)
     document.querySelector("#recorded-cost").textContent =
       `This recorded run paid ${usd(recording.spentAtoms)} in total for its quotes.`;

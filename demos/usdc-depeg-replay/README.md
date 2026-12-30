@@ -61,8 +61,9 @@ attempt is unresolved.
 Configure the authorized payer and endpoint in the process environment and use
 the capped smoke command below. It writes `live-smoke-run.json` only for a run
 with passing cross-checks. Review that export, then copy it over the recording
-and regenerate the bundle and ZIP. Archive the local smoke journal before
-another smoke attempt.
+and regenerate the bundle and ZIP. Move `live-smoke-payments.jsonl` outside the
+project directory before another smoke attempt, so an archived journal cannot
+be bundled into `public/source.zip`.
 
 ```sh
 ALLOW_PAID_SMOKE=1 node test/live-smoke.mjs
