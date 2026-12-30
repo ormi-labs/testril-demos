@@ -71,7 +71,7 @@ attempt is unresolved.
 ## Replace the recording
 
 Configure the authorized payer and endpoint in the process environment and use
-the capped smoke command below. It writes `live-smoke-run.json` only for a run
+the smoke command below. It writes `live-smoke-run.json` only for a run
 with passing cross-checks. Review that export, then copy it over the recording
 and regenerate the bundle and ZIP. Move `live-smoke-payments.jsonl` outside the
 project directory before another smoke attempt, so an archived journal cannot
@@ -87,7 +87,7 @@ The recording keeps the same schema, so the page needs no other change, but
 the page copy, `public/costs.js` and the tests name the recorded numbers (cost,
 lowest price, totals); update them to match. Its `spentAtoms` and
 `metadata.kind` fields tell the page and tests whether a run is recorded. The smoke script refuses to start without the opt-in flag,
-`TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same capped client and
+`TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same client and
 retains unsigned payment intent in a separate local journal. `node test/record-fixture.mjs`
 regenerates the synthetic fixture recording, and refuses to overwrite a real
 one.
@@ -100,7 +100,7 @@ descriptor.
 
 | Code                        | Meaning                                                   | Detail fields               |
 | --------------------------- | --------------------------------------------------------- | --------------------------- |
-| `LIMIT_EXCEEDED`            | Quote or authorization exceeds the run limits             | None                        |
+| `LIMIT_EXCEEDED`            | Quote or authorization outside the accepted payment terms             | None                        |
 | `INVALID_PAYMENT_TERMS`     | Unsupported quote, wallet chain, or authorization         | `field`                     |
 | `PAYMENT_UNCERTAIN`         | Settlement of a forwarded authorization is unverified     | `provider, operation`       |
 | `STATE_UNAVAILABLE`         | Browser payment journal could not be read or written      | None                        |
@@ -130,7 +130,7 @@ attempt.
 - `src/fetch.mjs` binds, checks coverage via materialization, follows jobs and
   reads the three datasets. `src/press.mjs` produces the export.
 - `src/payments.mjs`, `src/testril.mjs` and `src/wallet.mjs` validate offers,
-  construct capped authorizations and check settlement.
+  construct authorizations and check settlement.
 - `src/api.mjs` owns the asset allowlist and streamed MCP relay.
   `public/run-journal.js` owns the saved payment status.
 - `test/` contains the synthetic data, fake MCP and wallet peers, and unit
