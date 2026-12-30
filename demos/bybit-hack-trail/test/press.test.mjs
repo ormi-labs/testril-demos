@@ -45,10 +45,10 @@ test("a press through the demo's relay ends in the recording's report, its passe
     ),
   );
   assert.deepEqual(run.report.view, recording.report.view);
-  // Sixteen 12-hour transfer reads, one token read, one 3-hour ETH read, and
+  // Sixteen 12-hour transfer reads, four token reads, one 3-hour ETH read, and
   // the 15,552 hourly ETH rows in four pages of 5,000.
-  assert.equal(fake.charges.length, 16 + 1 + 1 + 4);
-  assert.equal(run.spentAtoms, String(22 * readAtoms));
+  assert.equal(fake.charges.length, 16 + 4 + 1 + 4);
+  assert.equal(run.spentAtoms, String(25 * readAtoms));
   assert.equal(run.binds[1].pages, 4);
   assert.ok(BigInt(run.spentAtoms) < chargeCap);
   assert.deepEqual(wallet.signed, ["ReceiveWithAuthorization"]);

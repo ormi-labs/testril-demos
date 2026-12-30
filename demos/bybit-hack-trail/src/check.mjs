@@ -30,7 +30,7 @@ import {
 const tokenAddresses = tokens.map((token) => token.address);
 const symbolOf = new Map(tokens.map((token) => [token.address, token.symbol]));
 const [stEth] = tokenAddresses;
-const [cold, exp1, , exp4, exp5] = coreOwners;
+const [cold, exp1, exp2, exp4, exp5] = coreOwners;
 const balanceOwners = coreOwners.slice(0, 4);
 const label = (address) => walletOfAddress.get(address)?.label ?? address;
 const rebaseDriftDivisor = 5000n;
@@ -313,7 +313,14 @@ function checkDustExcluded(rows, unique) {
       row.hour === tokenHours.at(-1),
   );
   const left = BigInt(last?.balance ?? 0) - dust;
-  const allowed = dust / rebaseDriftDivisor + 2n * roundingWeiPerTransfer;
+  // stETH rebases while the Primary Receiver holds it, so it can send the DEX
+  // Swapper slightly more stETH than Cold Wallet 1 sent. That excess can make
+  // the leftover sit a little below the dust. It is still dust, not stolen funds.
+  const stolen = tokenSum(unique, cold, exp1, stEth);
+  const sentOn = tokenSum(unique, exp1, exp2, stEth);
+  const excess = sentOn > stolen ? sentOn - stolen : 0n;
+  const allowed =
+    dust / rebaseDriftDivisor + excess + 2n * roundingWeiPerTransfer;
   if (left > allowed || -left > allowed)
     throw new Error(
       `The Primary Receiver holds ${left} wei of stETH beyond the dust.`,

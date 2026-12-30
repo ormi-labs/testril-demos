@@ -152,7 +152,7 @@ test("the pending fixture tells the whole story at a glance and cites its source
   const sources = page.locator("#cost-sources");
   await expect(sources.locator("li").first()).toBeHidden();
   await sources.locator("summary").click();
-  await expect(sources).toContainText("published prices on 30 Dec 2026");
+  await expect(sources).toContainText("Prices published on 30 Dec 2026");
   await expect(sources).toContainText("ETH balances for 54 wallets");
   await expect(
     sources.locator("a[href='https://dune.com/pricing']"),
@@ -325,7 +325,7 @@ test("one wallet signature shows a checked live result in the shared panel", asy
   // The finished run shows Costs with what it paid (100 atoms a read).
   await expect(page.locator("section.costs")).toBeVisible();
   await expect(page.locator("#cost-rows tr").first()).toContainText(
-    /Testril\$\d+\.\d\dMinutes/,
+    /Testril\$\d+\.\d+Minutes/,
   );
   await expect(page.locator("#cost-rows tr").first()).toContainText(
     (await page.locator("#cost").textContent()).match(/\$\d+\.\d\d/)[0],
@@ -348,7 +348,7 @@ test("one wallet signature shows a checked live result in the shared panel", asy
     `${info.project.name} completed wallet run: ${words} visible words`,
   );
   await recordedTab(page).click();
-  await expect(page.locator("#pending-notice")).toBeVisible();
+  await expect(page.locator("#pending-notice")).toBeHidden();
   await expect(page.getByText("Download this run")).toHaveAttribute(
     "href",
     "recordings/historical-run.json",

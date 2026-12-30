@@ -13,18 +13,18 @@ const fixtureRecording = JSON.parse(
   await readFile(new URL("./fixture-recording.json", import.meta.url), "utf8"),
 );
 
-test("the shipped recording is a fixture until a paid run replaces it", () => {
+test("the shipped recording is the paid run", () => {
   assert.deepEqual(readRecording(recording), {
-    fixture: true,
-    spentAtoms: undefined,
-    quotedAtoms: "220000",
+    fixture: false,
+    spentAtoms: "2400",
+    quotedAtoms: undefined,
   });
-  assert.equal(recording.metadata.kind, "fixture");
+  assert.equal(recording.metadata.kind, "recorded");
   assert.equal(recording.report.checks.ok, true);
   assert.deepEqual(
     recording.scope.map((bind) => bind.function_slug).sort(),
     [
-      "erc20.token_balance",
+      ...Array(4).fill("erc20.token_balance"),
       ...Array(4).fill("erc20.wallet_transfers"),
       ...Array(2).fill("native.balance"),
     ].sort(),

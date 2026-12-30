@@ -23,13 +23,16 @@ const [stEth, mEth, cmEth] = tokens.map((token) => token.address);
 const unit = 10n ** 18n;
 const [cold, primary] = wallets.map((wallet) => wallet.address);
 
-test("the binds are seven reads of three query types", () => {
+test("the binds are ten reads of three query types", () => {
   assert.deepEqual(
     binds.map((bind) => [bind.name, bind.function_slug]),
     [
       ["native-core-3h", "native.balance"],
       ["native-all-12d", "native.balance"],
-      ["token-balance-2d", "erc20.token_balance"],
+      ["token-balance-cold-wallet-1", "erc20.token_balance"],
+      ["token-balance-exploiter-1", "erc20.token_balance"],
+      ["token-balance-exploiter-2", "erc20.token_balance"],
+      ["token-balance-exploiter-4", "erc20.token_balance"],
       ["transfers-cold-wallet-1", "erc20.wallet_transfers"],
       ["transfers-exploiter-1", "erc20.wallet_transfers"],
       ["transfers-exploiter-2", "erc20.wallet_transfers"],
@@ -52,7 +55,7 @@ test("the binds are seven reads of three query types", () => {
     to_time: "2025-03-05T00:00:00Z",
   });
   assert.equal(balance.params.by, "hour");
-  assert.equal(balance.params.reads.owners.length, 4);
+  assert.equal(balance.params.reads.owners.length, 1);
   for (const bind of transferBinds) {
     assert.equal(bind.read.chunk_hours, 12);
     assert.equal(bind.window.to_time, "2025-02-23T00:00:00Z");
@@ -124,13 +127,16 @@ test("shape reads the theft, conversion, cmETH round trips, dust and dispersal f
   assert.equal(JSON.stringify(view.heist).includes(sweeper.address), false);
   assert.deepEqual(view.answer, [
     `401,000 ETH, 90,000 stETH, 8,000 mETH and 15,000 cmETH left Bybit Cold Wallet 1 in block ${fixtureTheftBlock}.`,
-    "The ETH went to 49 wallets, which had emptied by 4 Mar.",
+    "49 wallets: 400,000 ETH (Primary Receiver), 90,000 ETH (Swap Consolidator).",
   ]);
 });
 
 test("step-downs of 10,000 ETH are counted with a little gas allowed", () => {
   const ten = 10000n * unit;
-  assert.equal(countStepDowns([3n * ten, 2n * ten + 1n, ten - unit / 100n]), 1);
+  // The first drop is 1 wei short of 10,000 ETH, which still counts: a
+  // same-block receipt can leave the balance a little under a 10,000 ETH send.
+  assert.equal(countStepDowns([3n * ten, 2n * ten + 1n, ten - unit / 100n]), 2);
+  assert.equal(countStepDowns([3n * ten, ten]), 2);
   assert.equal(countStepDowns([2n * ten, ten + unit]), 0);
 });
 

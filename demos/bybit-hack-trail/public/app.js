@@ -137,7 +137,14 @@ function render(report) {
     );
 }
 
-const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
+const usd = (atoms) => {
+  const value = Number(atoms) / 1e6;
+  if (value > 0 && value < 0.01) {
+    const text = value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return `$${text}`;
+  }
+  return `$${value.toFixed(2)}`;
+};
 
 function showCosts(testrilFees) {
   const rows = [

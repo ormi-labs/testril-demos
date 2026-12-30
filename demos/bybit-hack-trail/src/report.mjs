@@ -3,6 +3,8 @@ import {
   outside,
   sweeper,
   tokens,
+  poisoningPrefix,
+  poisoningReason,
   unsolicited,
   venues,
   walletOfAddress,
@@ -82,16 +84,18 @@ export const binds = [
     params: { owners: allOwners, by: "hour" },
     window: dispersalWindow,
   },
-  {
-    name: tokenBalance,
+  // erc20.token_balance sums the owners it is given, and its rows carry no
+  // owner. One bind per wallet keeps each wallet's balance separate.
+  ...balanceOwners.map((wallet, index) => ({
+    name: `token-balance-${["cold-wallet-1", "exploiter-1", "exploiter-2", "exploiter-4"][index]}`,
     function_slug: "erc20.token_balance",
     chain_id: 1,
     params: {
-      reads: { tokens: tokenAddresses, owners: balanceOwners },
+      reads: { tokens: tokenAddresses, owners: [wallet] },
       by: "hour",
     },
     window: tokenWindow,
-  },
+  })),
   ...balanceOwners.map((wallet, index) => ({
     name: transferNames[index],
     function_slug: "erc20.wallet_transfers",
@@ -117,6 +121,11 @@ const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 export function formatWhole(raw) {
   return group(((raw + unit / 2n) / unit).toString());
+}
+
+export function formatHundredths(raw) {
+  const hundredths = (raw + unit / 200n) / (unit / 100n);
+  return `${group((hundredths / 100n).toString())}.${(hundredths % 100n).toString().padStart(2, "0")}`;
 }
 
 export function formatExact(raw) {
@@ -174,7 +183,13 @@ export function uniqueTransfers(placed) {
 // Transfers that are not part of the theft are listed, never summed.
 export function ignoredReason(transfer) {
   if (transfer.value === 0n) return zeroValueReason;
-  return unsolicited.get(transfer.from) ?? unsolicited.get(transfer.to);
+  const known = unsolicited.get(transfer.from) ?? unsolicited.get(transfer.to);
+  if (known) return known;
+  if (
+    transfer.from.startsWith(poisoningPrefix) ||
+    transfer.to.startsWith(poisoningPrefix)
+  )
+    return poisoningReason;
 }
 
 const sum = (items) => items.reduce((total, value) => total + value, 0n);
@@ -250,7 +265,12 @@ export function shape(fetched) {
     filled(core.balances.get(owner)),
   );
   const coldDrop = largestChange(coreFilled[0], -1);
-  const toConsolidator = largestChange(coreFilled[4], 1).amount;
+  // The Swap Consolidator received the swap proceeds in several transfers.
+  // Its peak ETH balance is what it held once those had arrived.
+  const toConsolidator = coreFilled[4].reduce(
+    (most, value) => (value > most ? value : most),
+    0n,
+  );
   const { dispersal: dispersalSeries, summary } = dispersalView(fetched, core);
 
   const tokenRows = rows[tokenBalance];
@@ -356,6 +376,12 @@ function answerLines(view) {
   const { theft, dispersalSummary: summary } = view;
   const [cold] = view.wallets;
   const left = BigInt(summary.allAtEnd);
+  const each = BigInt(summary.eachEth) * unit;
+  const fromPrimary = formatWhole(BigInt(summary.fromPrimaryReceiver) * each);
+  const fromConsolidator = formatWhole(
+    BigInt(summary.fromSwapConsolidator) * each,
+  );
+  const went = `${summary.wallets} wallets: ${fromPrimary} ETH (Primary Receiver), ${fromConsolidator} ETH (Swap Consolidator)`;
   const amounts = [
     `${formatWhole(BigInt(theft.ETH))} ETH`,
     `${formatWhole(BigInt(theft.stETH))} stETH`,
@@ -367,7 +393,9 @@ function answerLines(view) {
       ? `${cold.label} lost no ETH in this window.`
       : `${amounts.slice(0, -1).join(", ")} and ${amounts.at(-1)} left ${cold.label} in block ${theft.block}.`,
     left === 0n
-      ? `The ETH went to ${summary.wallets} wallets, which had emptied by 4 Mar.`
-      : `The ETH went to ${summary.wallets} wallets, which still held ${formatWhole(left)} ETH at the end of 4 Mar.`,
+      ? `${went}.`
+      : left < unit
+        ? `${went}; ${formatHundredths(left)} ETH left.`
+        : `${went}; ${formatWhole(left)} ETH left.`,
   ];
 }

@@ -54,7 +54,17 @@ export function countStepDowns(values) {
   let count = 0;
   for (let index = 1; index < values.length; index++) {
     const fall = values[index - 1] - values[index];
-    if (fall >= dispersalStepWei && fall <= dispersalStepWei + gasWei) count++;
+    if (fall < dispersalStepWei - gasWei) continue;
+    // Several 10,000 ETH sends can land in one block, so one drop can be a
+    // multiple of 10,000 ETH. Count that multiple, allowing gas on each send.
+    // A drop can also land a little under 10,000 ETH when the sender is paid
+    // in the same block, so the lower bound allows that gas-sized shortfall.
+    const steps = (fall + dispersalStepWei / 2n) / dispersalStepWei;
+    if (steps < 1n) continue;
+    const slack = steps * gasWei;
+    const expected = steps * dispersalStepWei;
+    if (fall >= expected - slack && fall <= expected + slack)
+      count += Number(steps);
   }
   return count;
 }

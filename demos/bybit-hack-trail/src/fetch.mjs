@@ -184,5 +184,27 @@ export async function fetchRows({ binds, testril, run, pollMs = 2000 }) {
     }
     progress.step = "done";
   }
-  return { rows, reads };
+  return withTokenOwners(binds, { rows, reads });
+}
+
+// Token-balance rows omit the owner. Stamp it from the bind, then join the
+// per-wallet reads under the name the report already reads.
+export function withTokenOwners(binds, fetched) {
+  const tokenBinds = binds.filter(
+    (bind) => bind.function_slug === "erc20.token_balance",
+  );
+  if (tokenBinds.length < 2) return fetched;
+  const rows = [];
+  const reads = [];
+  for (const bind of tokenBinds) {
+    const owner = bind.params.reads.owners[0].toLowerCase();
+    for (const row of fetched.rows[bind.name] ?? [])
+      rows.push({ ...row, owner: row.owner ?? owner });
+    reads.push(...(fetched.reads[bind.name] ?? []));
+    delete fetched.rows[bind.name];
+    delete fetched.reads[bind.name];
+  }
+  fetched.rows["token-balance-2d"] = rows;
+  fetched.reads["token-balance-2d"] = reads;
+  return fetched;
 }

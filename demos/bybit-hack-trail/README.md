@@ -11,7 +11,7 @@ attributed to North Korea (TraderTraitor). Most of it was plain ETH, about
 401,346 ETH ([CertiK](https://www.certik.com/skynet-report/bybit-incident-technical-analysis)),
 plus 90,375 stETH, 8,000 mETH and 15,000 cmETH.
 
-An agent can do this with Testril in seven binds of three MCP query types, with
+An agent can do this with Testril in ten binds of three MCP query types, with
 no API key, account, subscription or custom indexer. Historical Run opens by
 default. Select **Run with your Wallet** to produce a live result in the same
 layout. **Download this run** exports the displayed data, scope, report and
@@ -37,11 +37,10 @@ loader, admission control and failure handler.
 
 ## Recorded run
 
-`recordings/historical-run.json` is marked `metadata.kind: "fixture"` with a
-top-level `quotedAtoms` of `220000` until a paid run replaces it. The page then
-shows the **Recorded run pending** notice and the quoted total in the Costs
-table. A real run is marked `metadata.kind: "recorded"` and carries a top-level
-`spentAtoms`; the Costs table then shows what it paid and the notice is hidden.
+`recordings/historical-run.json` is the paid run, marked `metadata.kind: "recorded"`,
+with a top-level `spentAtoms`. The Costs table shows what it paid, and the
+**Recorded run pending** notice stays hidden. A fixture is marked
+`metadata.kind: "fixture"` and carries `quotedAtoms` instead.
 A fixture with `spentAtoms` or without `quotedAtoms`, or a real run without
 `spentAtoms`, is refused. The test fixture is `test/fixture-recording.json`.
 
@@ -83,14 +82,14 @@ attempt is unresolved.
 ## Scope and sources
 
 Chain: Ethereum mainnet (`chain_id: 1`). Endpoint: `https://api.testril.si/mcp`.
-The run makes seven binds:
+The run makes ten binds:
 
-| Bind                                                                      | Function                 | Params                                                                 | Window (UTC)          |
-| ------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- | --------------------- |
-| `native-core-3h`                                                          | `native.balance`         | `owners` of the 5 trail wallets, no `by` (every block)                 | 21 Feb 14:00 to 17:00 |
-| `native-all-12d`                                                          | `native.balance`         | `owners` of the 5 trail wallets and 49 dispersal wallets, `by: "hour"` | 21 Feb to 5 Mar 00:00 |
-| `token-balance-2d`                                                        | `erc20.token_balance`    | `reads: { tokens, owners }` of 4 wallets, `by: "hour"`                 | 21 to 23 Feb 00:00    |
-| `transfers-cold-wallet-1`, `-exploiter-1`, `-exploiter-2`, `-exploiter-4` | `erc20.wallet_transfers` | `{ wallet, tokens }`, read in four 12-hour chunks                      | 21 to 23 Feb 00:00    |
+| Bind                                                                          | Function                 | Params                                                                 | Window (UTC)          |
+| ----------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- | --------------------- |
+| `native-core-3h`                                                              | `native.balance`         | `owners` of the 5 trail wallets, no `by` (every block)                 | 21 Feb 14:00 to 17:00 |
+| `native-all-12d`                                                              | `native.balance`         | `owners` of the 5 trail wallets and 49 dispersal wallets, `by: "hour"` | 21 Feb to 5 Mar 00:00 |
+| `token-balance-cold-wallet-1`, `-exploiter-1`, `-exploiter-2`, `-exploiter-4` | `erc20.token_balance`    | one wallet each, `by: "hour"`                                          | 21 to 23 Feb 00:00    |
+| `transfers-cold-wallet-1`, `-exploiter-1`, `-exploiter-2`, `-exploiter-4`     | `erc20.wallet_transfers` | `{ wallet, tokens }`, read in four 12-hour chunks                      | 21 to 23 Feb 00:00    |
 
 A balance row is the balance at the end of its block or hour. Rows are
 `{ block, owner, balance }` without `by` and `{ hour, owner, balance }` with

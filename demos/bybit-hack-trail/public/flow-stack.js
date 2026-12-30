@@ -35,17 +35,22 @@ export function drawStack(model, view, select) {
 
   const theft = assets.map((asset) => [asset, asset, model.amounts[asset]]);
   const label = (id) => view.wallets.find((wallet) => wallet.id === id).label;
-  stage(
-    "1 Takeover",
-    row("cold1", label("cold1"), `${fmt(model.total)} ETH in all`, theft),
-    element("p", model.takeoverNote, "note"),
+  const takeover = element("button", undefined, "takeover-card");
+  takeover.type = "button";
+  takeover.dataset.id = "takeover";
+  takeover.append(
+    element("strong", "Safe web UI hacked"),
+    element("span", "Signers gave away control of Bybit Cold Wallet 1"),
   );
+  takeover.addEventListener("click", () => select("takeover"));
+  stage("1 Takeover", takeover);
   stage(
     "2 Theft",
+    row("cold1", label("cold1"), `${fmt(model.total)} ETH and tokens`, theft),
     row(
       "exp1",
       label("exp1"),
-      "same block",
+      "in the theft block",
       theft,
       assets.map((a) => `${a} ${fmt(model.amounts[a])}`).join(" · "),
     ),
@@ -55,7 +60,7 @@ export function drawStack(model, view, select) {
     row(
       "exp2",
       label("exp2"),
-      `${fmt(model.swapped)} stETH + mETH`,
+      `${fmt(model.swapped)} stETH and mETH`,
       model.venues.map((v) => [v.id, v.symbol, v.size]),
       model.venues
         .map((v) => `${v.label} ${fmt(v.size)} ${v.symbol}`)
@@ -67,9 +72,12 @@ export function drawStack(model, view, select) {
     row("exp4", label("exp4"), `${fmt(model.amounts.cmETH)} cmETH`, [
       ["cmETH", "cmETH", model.amounts.cmETH],
     ]),
-    row("recovered", "Recovered by mETH Protocol", "", [
-      ["recovered", "recovered", model.recovered],
-    ]),
+    row(
+      "recovered",
+      "Recovered by mETH Protocol",
+      `${fmt(model.recovered)} cmETH`,
+      [["recovered", "recovered", model.recovered]],
+    ),
   );
   const { toDispersal: sent } = model;
   stage(
@@ -78,8 +86,15 @@ export function drawStack(model, view, select) {
       "dispersal",
       `${view.dispersalSummary.wallets} dispersal wallets`,
       `${fmt(sent.primary + sent.consolidator)} ETH`,
-      [["ETH", "ETH", sent.primary + sent.consolidator + sent.later]],
-      `${view.dispersalSummary.fromPrimaryReceiver} × 10,000 from the Primary Receiver · ${view.dispersalSummary.fromSwapConsolidator} × 10,000 from the Swap Consolidator · ${fmt(sent.later)} ETH on 3 Mar`,
+      [["ETH", "ETH", sent.primary + sent.consolidator]],
+      `${view.dispersalSummary.fromPrimaryReceiver} × 10,000 from the Primary Receiver · ${view.dispersalSummary.fromSwapConsolidator} × 10,000 from the Swap Consolidator`,
+    ),
+    row(
+      "exp5",
+      "Sent on by the Swap Consolidator, 3 Mar",
+      `${fmt(sent.later)} ETH`,
+      [["ETH", "ETH", sent.later]],
+      "Not to the 49 dispersal wallets",
     ),
   );
 

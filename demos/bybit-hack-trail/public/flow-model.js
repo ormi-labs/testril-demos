@@ -39,7 +39,7 @@ export function flowModel(view) {
     ethToConsolidator: ethOf(conversion.ethToConsolidator),
     recovered: ethOf(cmeth.recovered),
     laundering,
-    takeoverNote: `Takeover, 21 Feb 14:13–14:16 UTC: Safe UI compromised (per the FBI, TraderTraitor); ${sweeper.label} ${short(sweeper.address)} drained the wallet.`,
+    takeoverNote: `Takeover, 21 Feb 2025: signers were shown a routine transfer in the Safe web UI and signed away control. ${sweeper.label} ${short(sweeper.address)} then drained the wallet. Per the FBI, the theft is attributed to North Korea (TraderTraitor).`,
     names: Object.fromEntries(view.wallets.map((w) => [w.id, w.label])),
     details: detailsOf(view, byId, summary, laundering),
   };
@@ -62,12 +62,20 @@ function detailsOf(view, byId, summary, laundering) {
       `${venue.label}: ${exact(venue.amount)} ${venue.symbol} sent, ${view.outside.venueEthProceeds[index].eth} ETH back (Etherscan)`,
   );
   return {
+    takeover: {
+      title: "Takeover, 21 Feb 2025",
+      lines: [
+        "Signers were shown a routine transfer in the Safe web UI and signed away control of Bybit Cold Wallet 1.",
+        `${sweeper.label} ${short(sweeper.address)} then drained it. Per the FBI, the theft is attributed to North Korea (TraderTraitor).`,
+      ],
+      sources: [fbi, sweeper.source],
+    },
     cold1: {
       title: cold.label,
       lines: [
         cold.address,
         `Lost ${exact(theft.ETH)} ETH, ${exact(theft.stETH)} stETH, ${exact(theft.mETH)} mETH and ${exact(theft.cmETH)} cmETH in block ${theft.block}.`,
-        `Takeover, 21 Feb 14:13–14:16 UTC: the Safe UI was compromised (per the FBI, TraderTraitor) and a ${sweeper.label} (${short(sweeper.address)}) drained the wallet.`,
+        `Takeover: signers were shown a routine transfer in the Safe web UI and signed away control. ${sweeper.label} (${short(sweeper.address)}) then drained the wallet. Per the FBI, the theft is attributed to North Korea (TraderTraitor).`,
       ],
       sources: sourcesOf(cold, sweeper.source, fbi),
     },
@@ -89,7 +97,7 @@ function detailsOf(view, byId, summary, laundering) {
       title: consolidator.label,
       lines: [
         consolidator.address,
-        `Received ${exact(conversion.ethToConsolidator)} ETH from the DEX Swapper, sent ${summary.fromSwapConsolidator} × ${each} ETH to the dispersal wallets, then ${exact(summary.consolidatorSentLater)} ETH on in ${view.outside.consolidatorTransfersOn3Mar} transfers on 3 Mar (Etherscan).`,
+        `Its ETH balance peaked at ${exact(conversion.ethToConsolidator)} ETH after the swaps. It then sent ${summary.fromSwapConsolidator} × ${each} ETH to the dispersal wallets. By 4 Mar its balance had fallen by ${exact(summary.consolidatorSentLater)} ETH, after ${view.outside.consolidatorTransfersOn3Mar} transfers on 3 Mar (Etherscan).`,
       ],
       sources: sourcesOf(consolidator),
     },
@@ -105,7 +113,7 @@ function detailsOf(view, byId, summary, laundering) {
     recovered: {
       title: "Recovered by mETH Protocol",
       lines: [
-        `Withdrawals were paused. ${exact(cmeth.recovered)} cmETH was burned from the cmETH Holder and reminted to mETH Protocol, 22 Feb ~09:00 UTC. Nothing was lost.`,
+        `Withdrawals were paused. ${exact(cmeth.recovered)} cmETH left the cmETH Holder for the zero address and was recovered by mETH Protocol on 22 Feb. Nothing was lost.`,
       ],
       sources: [methProtocol],
     },

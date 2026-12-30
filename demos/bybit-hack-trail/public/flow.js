@@ -1,13 +1,20 @@
 import { activate, svg } from "./dom.js";
 import { assets, fmt } from "./flow-model.js";
 
-const width = 980;
+const width = 1080;
+const height = 660;
 const bar = 12;
-const top = 74;
-const chartHeight = 300;
-const columns = [8, 140, 300, 520, 700];
-const panel = { x: 790, width: 190 };
-const fan = 26;
+const top = 168;
+const chartHeight = 280;
+const columns = {
+  cold: 28,
+  primary: 214,
+  swapper: 430,
+  consolidator: 640,
+  dispersal: 812,
+};
+const panel = { x: 910, width: 162 };
+const fan = 18;
 
 const ribbonPath = (x1, y1, x2, y2, thickness) => {
   const mid = (x1 + x2) / 2;
@@ -18,19 +25,6 @@ function text(parent, x, y, content, className, extra = {}) {
   parent.append(svg("text", { x, y, class: className, ...extra }, content));
 }
 
-// Wrap a long sentence into short lines for an SVG note.
-function lines(sentence, limit) {
-  const result = [];
-  for (const word of sentence.split(" ")) {
-    const last = result.at(-1);
-    if (last && last.length + word.length < limit)
-      result[result.length - 1] += ` ${word}`;
-    else result.push(word);
-  }
-  return result;
-}
-
-// Left to right, to scale: one pixel height per ETH for every bar and ribbon.
 export function drawFlow(model, view, select) {
   const unit = chartHeight / model.total;
   const px = (eth) => Math.max(eth * unit, 2);
@@ -47,19 +41,16 @@ export function drawFlow(model, view, select) {
   const stackEnd = cursor;
   const swapperHigh = high.stETH + high.mETH;
   const venueHigh = venues.map((venue) => px(venue.size));
-  const holderY = slot.cmETH + 60;
-  const consolidatorHigh =
-    venueHigh.reduce((sum, value) => sum + value, 0) +
-    fan * (venues.length - 1);
+  const holderY = stackEnd + 78;
   const [primaryHigh, consolidatorOut, laterHigh] = [
     px(toDispersal.primary),
     px(toDispersal.consolidator),
     px(toDispersal.later),
   ];
-  const [cold, primary, swapper, consolidator, dispersal] = columns;
+  const { cold, primary, swapper, consolidator, dispersal } = columns;
 
   const chart = svg("svg", {
-    viewBox: `0 0 ${width} 540`,
+    viewBox: `0 0 ${width} ${height}`,
     role: "group",
     "aria-label": "Flow of the stolen funds, drawn to scale",
   });
@@ -78,8 +69,43 @@ export function drawFlow(model, view, select) {
       }),
     );
 
+  // 1 Takeover, its own step before the theft.
+  const takeover = svg("g", {
+    class: "node takeover",
+    "data-id": "takeover",
+    tabindex: 0,
+    role: "button",
+    "aria-label": "Takeover of Bybit Cold Wallet 1",
+  });
+  takeover.append(
+    svg("rect", {
+      x: 8,
+      y: 8,
+      width: 292,
+      height: 78,
+      rx: 8,
+      class: "takeover-box",
+    }),
+  );
+  text(takeover, 20, 28, "1 Takeover", "stage");
+  text(takeover, 20, 48, "Safe web UI hacked", "label name");
+  text(takeover, 20, 66, "Signers gave away control", "label small");
+  const pickTakeover = () => select("takeover");
+  activate(takeover, pickTakeover);
+  takeover.addEventListener("click", pickTakeover);
+  notes.append(
+    svg("path", {
+      d: `M22,86 L22,124`,
+      class: "takeover-arrow",
+    }),
+    svg("path", { d: "M17,118 L22,128 L27,118 Z", class: "takeover-head" }),
+  );
+
   for (const asset of assets)
     flow(asset, cold + bar, slot[asset], primary, slot[asset], high[asset]);
+
+  // The 400,000 ETH leaves the Primary Receiver along the top and never
+  // enters the conversion column's token flows. Label it as not converted.
   flow("ETH", primary + bar, top, dispersal, top, primaryHigh);
   flow("stETH", primary + bar, slot.stETH, swapper, slot.stETH, high.stETH);
   flow("mETH", primary + bar, slot.mETH, swapper, slot.mETH, high.mETH);
@@ -88,7 +114,12 @@ export function drawFlow(model, view, select) {
   let from = slot.stETH;
   let into = slot.stETH;
   venues.forEach((venue, index) => {
-    const gradient = svg("linearGradient", { id: `venue-${venue.id}` });
+    const gradient = svg("linearGradient", {
+      id: `venue-${venue.id}`,
+      gradientUnits: "userSpaceOnUse",
+      x1: swapper + bar,
+      x2: consolidator,
+    });
     gradient.append(
       svg("stop", { offset: 0, class: `stop-${venue.symbol}` }),
       svg("stop", { offset: 1, class: "stop-ETH" }),
@@ -103,49 +134,49 @@ export function drawFlow(model, view, select) {
       venueHigh[index],
       `url(#venue-${venue.id})`,
     );
-    text(
-      notes,
-      consolidator - 8,
-      (from + into) / 2 - 6,
-      `${venue.label} ${fmt(venue.size)} ${venue.symbol}`,
-      "label small",
-      { "text-anchor": "end" },
-    );
     from += venueHigh[index];
     into += venueHigh[index] + fan;
   });
-  const recoveredY = holderY + 50;
+
+  const consolidatorHigh = into - slot.stETH - fan;
+  const recoveredY = holderY + 36;
+  flow("cmETH", swapper + bar, holderY, consolidator, recoveredY, high.cmETH);
   flow(
     "recovered",
-    swapper + bar,
-    holderY,
-    consolidator,
+    consolidator + bar,
+    recoveredY,
+    consolidator + 78,
     recoveredY,
     high.cmETH,
   );
+
+  // 90,000 ETH from the consolidator joins the dispersal wallets.
+  const consolidatorBand = slot.stETH;
   flow(
     "ETH",
     consolidator + bar,
-    slot.stETH,
+    consolidatorBand,
     dispersal,
     top + primaryHigh,
     consolidatorOut,
   );
-  flow(
-    "ETH",
-    consolidator + bar,
-    slot.stETH + consolidatorOut,
-    dispersal,
-    top + primaryHigh + consolidatorOut,
-    laterHigh,
+
+  // The rest left the consolidator on 3 Mar and did not return to the 49 wallets.
+  const laterY = consolidatorBand + consolidatorOut + 58;
+  const laterX = consolidator + 92;
+  ribbons.append(
+    svg("path", {
+      d: `M${consolidator + bar},${consolidatorBand + consolidatorOut} L${consolidator + bar + 28},${consolidatorBand + consolidatorOut} L${consolidator + bar + 28},${laterY} L${laterX},${laterY} L${laterX},${laterY + laterHigh} L${consolidator + bar + 28 + laterHigh},${laterY + laterHigh} L${consolidator + bar + 28 + laterHigh},${consolidatorBand + consolidatorOut + laterHigh} L${consolidator + bar},${consolidatorBand + consolidatorOut + laterHigh} Z`,
+      class: "ribbon asset-ETH",
+    }),
   );
 
   const mid = (a, b) => (a + b) / 2;
   text(
     notes,
-    mid(primary, dispersal),
+    mid(primary + bar, dispersal),
     top + primaryHigh / 2 + 5,
-    `${fmt(toDispersal.primary)} ETH to ${view.dispersalSummary.fromPrimaryReceiver} wallets`,
+    `${fmt(toDispersal.primary)} ETH to ${view.dispersalSummary.fromPrimaryReceiver} wallets · not converted`,
     "label inside",
     { "text-anchor": "middle" },
   );
@@ -160,63 +191,51 @@ export function drawFlow(model, view, select) {
   text(
     notes,
     mid(cold + bar, primary),
-    slot.stETH + high.stETH / 2 + 5,
+    slot.stETH + high.stETH / 2 + 4,
     `stETH ${fmt(amounts.stETH)}`,
     "label inside",
     { "text-anchor": "middle" },
   );
+
+  // Thin token bands are named below the theft stack, clear of the ribbons.
   [
-    ["mETH", 56, 24],
-    ["cmETH", 100, 24],
-  ].forEach(([asset, x, offset], index) => {
-    const labelY = stackEnd + 18 + index * 18;
+    ["mETH", cold + 8],
+    ["cmETH", cold + 78],
+  ].forEach(([asset, x], index) => {
+    const labelY = stackEnd + 22 + index * 16;
     notes.append(
       svg("line", {
-        x1: x,
-        x2: x,
+        x1: x + 16,
+        x2: x + 16,
         y1: slot[asset] + high[asset],
-        y2: labelY - 10,
+        y2: labelY - 11,
         class: "leader",
       }),
     );
-    text(
-      notes,
-      offset,
-      labelY,
-      `${asset} ${fmt(amounts[asset])}`,
-      "label small",
-    );
+    text(notes, x, labelY, `${asset} ${fmt(amounts[asset])}`, "label small");
   });
+
   text(
     notes,
     mid(consolidator + bar, dispersal),
-    top + primaryHigh + consolidatorOut / 2 + 5,
-    `${view.dispersalSummary.fromSwapConsolidator} wallets`,
+    top + primaryHigh + consolidatorOut / 2 + 4,
+    `${fmt(toDispersal.consolidator)} ETH to ${view.dispersalSummary.fromSwapConsolidator} wallets`,
     "label inside",
     { "text-anchor": "middle" },
   );
-  text(
-    notes,
-    dispersal - 6,
-    slot.stETH + consolidatorOut + laterHigh + 18,
-    `${fmt(toDispersal.later)} ETH, 3 Mar`,
-    "label small",
-    { "text-anchor": "end" },
-  );
 
   const stages = [
-    ["1 Takeover", cold],
-    ["2 Theft", primary],
+    ["2 Theft", cold],
+    ["", primary],
     ["3 Conversion & recovery", swapper],
     ["4 Dispersal", dispersal],
-    ["5 Laundering", panel.x],
+    ["5 Laundering", panel.x + 8],
   ];
-  for (const [title, x] of stages) text(notes, x, 18, title, "stage");
-  lines(model.takeoverNote, 44).forEach((line, index) =>
-    text(notes, cold, 445 + index * 16, line, "label small"),
-  );
+  for (const [title, x] of stages)
+    if (title)
+      text(notes, title === "2 Theft" ? x + 16 : x, 112, title, "stage");
 
-  const node = (id, x, y, height, segments, label, position) => {
+  const node = (id, x, y, heightPx, segments, label, position) => {
     const group = svg("g", {
       class: "node",
       "data-id": id,
@@ -229,7 +248,7 @@ export function drawFlow(model, view, select) {
         x: x - 4,
         y: y - 4,
         width: bar + 8,
-        height: height + 8,
+        height: heightPx + 8,
         class: "hit",
       }),
     );
@@ -247,15 +266,26 @@ export function drawFlow(model, view, select) {
       );
       at += size;
     }
+    const belowLeft = position === "below-left";
+    const beside = position === "right";
     const [labelX, labelY] =
-      position === "above" ? [x, y - 30] : [x, y + height + 18];
-    text(group, labelX, labelY, label[0], "label name");
-    text(group, labelX, labelY + 15, label[1], "label small");
+      position === "above"
+        ? [x, y - 32]
+        : belowLeft
+          ? [x - 6, y + heightPx + 18]
+          : beside
+            ? [x + bar + 8, y + heightPx / 2 - 4]
+            : [x, y + heightPx + 18];
+    const anchor = belowLeft ? { "text-anchor": "end" } : {};
+    text(group, labelX, labelY, label[0], "label name", anchor);
+    if (label[1])
+      text(group, labelX, labelY + 15, label[1], "label small", anchor);
     const go = () => select(id);
     activate(group, go);
     group.addEventListener("click", go);
     nodes.append(group);
   };
+
   const bundle = assets.map((asset) => [asset, high[asset]]);
   node(
     "cold1",
@@ -263,7 +293,7 @@ export function drawFlow(model, view, select) {
     top,
     stackEnd - top,
     bundle,
-    [view.wallets[0].label, `${fmt(model.total)} ETH in all`],
+    [view.wallets[0].label, `${fmt(model.total)} ETH and tokens`],
     "above",
   );
   node(
@@ -272,7 +302,7 @@ export function drawFlow(model, view, select) {
     top,
     stackEnd - top,
     bundle,
-    [view.wallets[1].label, "same block"],
+    [view.wallets[1].label, "in the theft block"],
     "above",
   );
   node(
@@ -284,9 +314,21 @@ export function drawFlow(model, view, select) {
       ["stETH", high.stETH],
       ["mETH", high.mETH],
     ],
-    [view.wallets[2].label, `${fmt(model.swapped)} in all`],
+    [view.wallets[2].label, `${fmt(model.swapped)} stETH and mETH`],
     "below",
   );
+
+  // Venue names sit under the DEX Swapper, off the ribbons.
+  venues.forEach((venue, index) => {
+    text(
+      notes,
+      swapper,
+      slot.stETH + swapperHigh + 52 + index * 15,
+      `${venue.label} ${fmt(venue.size)} ${venue.symbol}`,
+      "label small",
+    );
+  });
+
   node(
     "exp4",
     swapper,
@@ -300,8 +342,8 @@ export function drawFlow(model, view, select) {
     "exp5",
     consolidator,
     slot.stETH,
-    consolidatorHigh,
-    [["ETH", consolidatorHigh]],
+    Math.max(consolidatorHigh, 8),
+    [["ETH", Math.max(consolidatorHigh, 8)]],
     [view.wallets[4].label, `${fmt(model.ethToConsolidator)} ETH`],
     "below",
   );
@@ -311,15 +353,51 @@ export function drawFlow(model, view, select) {
     recoveredY,
     high.cmETH,
     [["recovered", high.cmETH]],
-    ["Recovered by mETH Protocol", ""],
+    ["Recovered by mETH Protocol", `${fmt(model.recovered)} cmETH recovered`],
     "below",
   );
+
+  const laterNode = svg("g", {
+    class: "node",
+    "data-id": "exp5",
+    tabindex: 0,
+    role: "button",
+    "aria-label": "ETH sent on by the Swap Consolidator on 3 Mar",
+  });
+  laterNode.append(
+    svg("rect", {
+      x: laterX,
+      y: laterY,
+      width: bar,
+      height: Math.max(laterHigh, 6),
+      class: "bar asset-ETH",
+    }),
+  );
+  text(
+    laterNode,
+    laterX,
+    laterY + Math.max(laterHigh, 6) + 16,
+    `${fmt(toDispersal.later)} ETH sent on`,
+    "label name",
+  );
+  text(
+    laterNode,
+    laterX,
+    laterY + Math.max(laterHigh, 6) + 31,
+    "3 Mar, not to the 49",
+    "label small",
+  );
+  const laterGo = () => select("exp5");
+  activate(laterNode, laterGo);
+  laterNode.addEventListener("click", laterGo);
+  nodes.append(laterNode);
+
   node(
     "dispersal",
     dispersal,
     top,
-    primaryHigh + consolidatorOut + laterHigh,
-    [["ETH", primaryHigh + consolidatorOut + laterHigh]],
+    primaryHigh + consolidatorOut,
+    [["ETH", primaryHigh + consolidatorOut]],
     [
       `${view.dispersalSummary.wallets} dispersal wallets`,
       `${fmt(toDispersal.primary + toDispersal.consolidator)} ETH`,
@@ -327,6 +405,7 @@ export function drawFlow(model, view, select) {
     "above",
   );
 
+  chart.prepend(takeover);
   drawOutcome(chart, model, select);
   return chart;
 }

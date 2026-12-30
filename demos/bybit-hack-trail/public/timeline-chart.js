@@ -128,12 +128,17 @@ function keyLayout(series, width, left) {
 export function drawScene(scene, width) {
   const compact = width < narrow;
   const pad = { left: 58, right: compact ? 26 : 124, top: 8, bottom: 22 };
-  const header = scene.marks.length * 14;
+  const keys = scene.panels.map((panel) =>
+    compact || panel.series.length > 3
+      ? keyLayout(panel.series, width, pad.left)
+      : { items: [], rows: 0 },
+  );
+  // On a narrow chart the key sits above the event labels, so the dotted
+  // marker lines do not run through the series name.
+  const keyAbove = compact && scene.marks.length ? keys[0].rows * 15 + 6 : 0;
+  const header = keyAbove + scene.marks.length * 14;
   const plotWidth = width - pad.left - pad.right;
   const x = (at) => pad.left + (at / (scene.count - 1)) * plotWidth;
-  const keys = scene.panels.map((panel) =>
-    compact ? keyLayout(panel.series, width, pad.left) : { items: [], rows: 0 },
-  );
   const gaps = keys.map((key) => 24 + key.rows * 15);
   const total =
     pad.top +
@@ -190,8 +195,8 @@ export function drawScene(scene, width) {
       .map((entry) => ({ entry, y: y(entry.values.at(-1)) }))
       .sort((a, b) => a.y - b.y);
     for (let i = ends.length - 2; i >= 0; i--)
-      if (ends[i].y > ends[i + 1].y - 14) ends[i].y = ends[i + 1].y - 14;
-    if (!compact)
+      if (ends[i].y > ends[i + 1].y - 16) ends[i].y = ends[i + 1].y - 16;
+    if (!compact && panel.series.length <= 3)
       for (const end of ends)
         chart.append(
           svg(
@@ -204,18 +209,19 @@ export function drawScene(scene, width) {
             end.entry.label,
           ),
         );
+    const keyTop = keyAbove && index === 0 ? pad.top : top;
     for (const { entry, x: at, row } of keys[index].items)
       chart.append(
         svg("rect", {
           x: at,
-          y: top + 6 + row * 15,
+          y: keyTop + 6 + row * 15,
           width: 10,
           height: 10,
           class: `swatch series-${entry.color}`,
         }),
         svg(
           "text",
-          { x: at + 14, y: top + 17 + row * 15, class: "key" },
+          { x: at + 14, y: keyTop + 17 + row * 15, class: "key" },
           entry.label,
         ),
       );
@@ -223,7 +229,7 @@ export function drawScene(scene, width) {
   });
   scene.marks.forEach(([label, at], row) => {
     const late = at / (scene.count - 1) > 0.55;
-    const y = pad.top + row * 14 + 8;
+    const y = pad.top + keyAbove + row * 14 + 8;
     chart.append(
       svg("line", { x1: x(at), x2: x(at), y1: y, y2: top, class: "mark" }),
       svg(
@@ -237,7 +243,14 @@ export function drawScene(scene, width) {
       ),
     );
   });
-  const every = compact && scene.ticks.length > 4 ? 3 : 1;
+  const tickGap =
+    scene.ticks.length > 1
+      ? Math.abs(x(scene.ticks[1][1]) - x(scene.ticks[0][1]))
+      : plotWidth;
+  const every =
+    scene.ticks.length > 4 && (compact || tickGap < 36)
+      ? Math.max(3, Math.ceil(36 / Math.max(tickGap, 1)))
+      : 1;
   scene.ticks
     .filter((_, i) => i % every === 0)
     .forEach(([key, at]) =>

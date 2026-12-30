@@ -44,7 +44,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   );
   assert.match(
     html,
-    /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions/,
+    /<details id="cost-sources">\s*<summary>Sources &amp; assumptions/,
   );
   assert.match(html, /per the FBI|Per the FBI/);
 

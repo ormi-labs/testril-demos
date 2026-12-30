@@ -424,10 +424,12 @@ svg text.small {
   font-size: 11px;
 }
 svg text.inside {
-  fill: #fff;
+  fill: var(--ink);
   font-size: 13px;
   font-weight: 600;
-  stroke: none;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
 }
 svg text.stage {
   fill: var(--ink);
@@ -704,4 +706,34 @@ svg .stop-mETH {
 }
 svg .ribbons {
   pointer-events: none;
+}
+
+svg .takeover-box {
+  fill: #fbfbf9;
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+svg .takeover-arrow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+svg .takeover-head {
+  fill: var(--ink);
+}
+.takeover-card {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: #fbfbf9;
+  color: var(--ink);
+}
+.takeover-card strong {
+  font-size: 13px;
+}
+.takeover-card span {
+  color: var(--muted);
+  font-size: 12px;
 }

@@ -1,3 +1,4 @@
+import { withTokenOwners } from "../src/fetch.mjs";
 import {
   allOwners,
   binds,
@@ -6,7 +7,6 @@ import {
   heistWindow,
   nativeAll,
   nativeCore,
-  tokenBalance,
   tokenHours,
   tokenWindow,
   tokens,
@@ -190,13 +190,30 @@ function tokenBalanceRows() {
   });
 }
 const bindOwners = () =>
-  binds.find((bind) => bind.name === tokenBalance).params.reads.owners;
+  binds
+    .filter((bind) => bind.function_slug === "erc20.token_balance")
+    .map((bind) => bind.params.reads.owners[0]);
 
 export function fixtureRowsByBind() {
+  const owners = bindOwners();
+  const balances = tokenBalanceRows();
+  const names = [
+    "token-balance-cold-wallet-1",
+    "token-balance-exploiter-1",
+    "token-balance-exploiter-2",
+    "token-balance-exploiter-4",
+  ];
   return {
     [nativeCore]: nativeCoreRows(),
     [nativeAll]: nativeAllRows(),
-    [tokenBalance]: tokenBalanceRows(),
+    ...Object.fromEntries(
+      owners.map((owner, index) => [
+        names[index],
+        balances
+          .filter((row) => row.owner === owner)
+          .map(({ owner: _owner, ...row }) => row),
+      ]),
+    ),
     ...transferRows(),
   };
 }
@@ -232,7 +249,7 @@ function readsOf(rows) {
 }
 
 export function fixtureFetched(rows = fixtureRowsByBind()) {
-  return { rows, reads: readsOf(rows) };
+  return withTokenOwners(binds, { rows, reads: readsOf(rows) });
 }
 
 const sameParams = (a, b) => JSON.stringify(a) === JSON.stringify(b);

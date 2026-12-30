@@ -147,6 +147,9 @@ export const recoveryAddress = "0x849738999ba1f3d995d28bdb35efa2e47b4c8203";
 export const unsolicited = new Map([
   ["0xa7f5d0c2b6dad000abc3a5f0db7386041ef27bb8", "unsolicited stETH dust"],
 ]);
+// Non-zero transfers with this sender are address poisoning too, not stolen funds.
+export const poisoningPrefix = "0xa4b24033";
+export const poisoningReason = "address poisoning";
 export const zeroValueReason = "zero-value address poisoning";
 
 // Facts that no Testril read provides. Each one names its source.
