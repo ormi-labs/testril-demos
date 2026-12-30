@@ -100,7 +100,7 @@ descriptor.
 
 | Code                        | Meaning                                                   | Detail fields               |
 | --------------------------- | --------------------------------------------------------- | --------------------------- |
-| `LIMIT_EXCEEDED`            | Quote or authorization outside the accepted payment terms             | None                        |
+| `LIMIT_EXCEEDED`            | Quote or authorization outside the accepted payment terms | None                        |
 | `INVALID_PAYMENT_TERMS`     | Unsupported quote, wallet chain, or authorization         | `field`                     |
 | `PAYMENT_UNCERTAIN`         | Settlement of a forwarded authorization is unverified     | `provider, operation`       |
 | `STATE_UNAVAILABLE`         | Browser payment journal could not be read or written      | None                        |
