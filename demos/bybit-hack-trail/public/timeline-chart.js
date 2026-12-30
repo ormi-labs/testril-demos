@@ -1,6 +1,7 @@
-import { hourLabel } from "../src/report.mjs";
+import { heistWindow, hourLabel } from "../src/report.mjs";
 import { activate, ethOf, svg } from "./dom.js";
-import { blockClock, dayLabel, emptiedHour } from "./timeline-model.js";
+import { blockTime } from "./block-times.js";
+import { dayLabel, emptiedHour } from "./timeline-model.js";
 
 const thousands = (value) => Math.round(value).toLocaleString("en-US");
 const narrow = 520;
@@ -90,8 +91,10 @@ export function scenes(view) {
         Math.round((k * (steps - 1)) / 3),
       ]),
       tickLabel: (label) => label,
-      readLabel: (at) =>
-        `about ${blockClock(at, steps).slice(11)} UTC, block ${heist.fromBlock + at}`,
+      readLabel: (at) => {
+        const time = blockTime(heist.fromBlock + at);
+        return time ? `${time} UTC` : dayLabel(heistWindow.from_time);
+      },
       markerAt: (stop) => stop.blockStep,
       marks: [],
       panels: [

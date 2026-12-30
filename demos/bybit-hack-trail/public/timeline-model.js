@@ -1,25 +1,12 @@
 import { heistWindow } from "../src/report.mjs";
+import { blockTime } from "./block-times.js";
 
 const unit = 10n ** 18n;
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const windowStart = Date.parse(heistWindow.from_time);
-const windowMinutes = (Date.parse(heistWindow.to_time) - windowStart) / 60000;
 const windowHour = heistWindow.from_time.slice(0, 13);
-
-// The theft block's cited time is 14:15:11 to 14:16:11 UTC. No other block
-// has a recorded or cited time, so no other block is given a clock time.
-const theftClock = "14:16";
 
 export const dayLabel = (iso) =>
   `${Number(iso.slice(8, 10))} ${months[Number(iso.slice(5, 7)) - 1]}`;
-
-// Where a block sits in the 3-hour window, in proportion to its position.
-// The balance chart's hover readout says "about" for it; the timeline uses it
-// only to place its marker on the chart.
-export function blockClock(step, steps) {
-  const minutes = Math.floor((step * windowMinutes) / steps);
-  return new Date(windowStart + minutes * 60000).toISOString().slice(0, 16);
-}
 
 // A share rounded to a whole percent, as a fraction.
 const share = (part, whole) =>
@@ -112,7 +99,7 @@ export function emptiedHour({
 // The scrubber steps through these moments, not through equal slices of time:
 // every block where the theft, a transfer or a dispersal send moved, then the
 // hours that the hourly balances or the cited sources name. Block stops carry
-// their block, never an interpolated time.
+// their block's own time.
 export function timelineModel(view, moves) {
   const { heist, dispersal, dispersalSummary: summary, outside } = view;
   const steps = heist.series.cold1.length;
@@ -123,13 +110,11 @@ export function timelineModel(view, moves) {
   blockStates(view, moves).forEach((progress, step, states) => {
     if (step && sameState(progress, states[step - 1])) return;
     const block = heist.fromBlock + step;
-    const isTheft = block === heist.drainBlock;
+    const clock = blockTime(block) ?? "";
     stops.push({
-      label: step
-        ? `${day}, ${isTheft ? `about ${theftClock} UTC, ` : ""}block ${block}`
-        : `${day} ${windowHour.slice(11)}:00 UTC`,
+      label: clock ? `${day}, ${clock} UTC` : day,
       day,
-      clock: isTheft ? theftClock : "",
+      clock,
       block,
       blockStep: step,
       // The hourly samples are end-of-hour balances, so a time sits one hour
@@ -216,9 +201,9 @@ function eventsOf(stops) {
     .map(([id, name, [from, to]]) => {
       const [start, end] = [stops[from], stops[to]];
       const when = start.block
-        ? start.clock
-          ? `about ${start.clock}`
-          : `blocks ${start.block}–${end.block}`
+        ? start.clock === end.clock
+          ? start.clock
+          : `${start.clock}–${end.clock}`
         : start.clock && `${start.clock} hour`;
       return { id, name, day: start.day, when, stop: to };
     });

@@ -169,26 +169,35 @@ them as separate cards, never as ribbons that sum to a whole.
 - The timeline (`public/timeline-model.js`) steps through moments, not equal
   slices of time: the start of the recorded window, every block where the theft,
   a recorded transfer or a 10,000 ETH send moved something, then the hours the
-  hourly balances or a cited source name. Rows carry blocks, not timestamps, so
-  only the theft block is given a clock time; every other block stop shows its
-  block, and later stops show the recorded hour. Each element fills from its own
+  hourly balances or a cited source name. Rows carry blocks, not timestamps,
+  so block stops show each block's real UTC time from `public/block-times.js`,
+  and later stops show the recorded hour. Each element fills from its own
   recorded series: the Swap Consolidator from its ETH balance, the venues from
   the DEX Swapper's transfers to them, the cmETH Holder from its cmETH receipt
   (`transferMoves` in `src/report.mjs`, from the recording's rows). Events:
 
-  | Event                     | Shown as                         | From                                                                                                          |
-  | ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-  | Theft                     | 21 Feb, about 14:16              | Block 21895251, Cold Wallet 1's drop; 14:16 is its cited time (14:15:11 to 14:16:11 UTC)                      |
-  | Swaps                     | 21 Feb, blocks 21895377–21895630 | First transfer into the DEX Swapper, last ETH receipt of the Swap Consolidator                                |
-  | Dispersal                 | 21 Feb, blocks 21895451–21895793 | Primary Receiver sends in blocks 21895451 to 21895739, Swap Consolidator sends in blocks 21895789 to 21895793 |
-  | cmETH recovered           | 22 Feb, 09:00 hour               | `outside.cmethRecoveredAt` in `src/actors.mjs`, the hour mETH Protocol reports                                |
-  | Swap Consolidator empties | 3 Mar, 18:00 hour                | First hourly balance at what it ends with; the drain starts at 15:00 and fills the 8,049 ETH branch           |
-  | CEO report                | 4 Mar                            | `outside.laundering.reportedOn`; the source gives a date, so no hour is shown                                 |
+  | Event                     | Shown as            | From                                                                                                          |
+  | ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------- |
+  | Theft                     | 21 Feb, 14:16       | Block 21895251, Cold Wallet 1's drop, at 14:16:11 UTC                                                         |
+  | Swaps                     | 21 Feb, 14:41–15:32 | First transfer into the DEX Swapper, last ETH receipt of the Swap Consolidator                                |
+  | Dispersal                 | 21 Feb, 14:56–16:05 | Primary Receiver sends in blocks 21895451 to 21895739, Swap Consolidator sends in blocks 21895789 to 21895793 |
+  | cmETH recovered           | 22 Feb, 09:00 hour  | `outside.cmethRecoveredAt` in `src/actors.mjs`, the hour mETH Protocol reports                                |
+  | Swap Consolidator empties | 3 Mar, 18:00 hour   | First hourly balance at what it ends with; the drain starts at 15:00 and fills the 8,049 ETH branch           |
+  | CEO report                | 4 Mar               | `outside.laundering.reportedOn`; the source gives a date, so no hour is shown                                 |
 
   Hourly samples are end-of-hour balances, so the 12-day chart's marker for a
   time sits one hour before the sample that shows it; at the start it agrees
   with the flow, which shows nothing moved. Within the 3 hours the marker is
   placed by the block's position in the window; the 3-hour tab is exact.
+
+- `public/block-times.js` holds the UTC time of every block in the 3-hour window
+  (21895171 to 21896067), truncated to the minute: a start time, a block every 12 seconds,
+  and the four blocks that came 24 seconds after their predecessor.
+  They were read once from the public Ethereum RPC node
+  `ethereum-rpc.publicnode.com`; the page makes no timestamp requests. Blocks
+  outside the window, such as the placeholder fixture's, show only the date.
+  Replace that module's contents when the times come from
+  `native.wallet_transfers`.
 
 - The balance chart's marker sits on the timeline's position: at the hour on the
   12-day tab, at the block on the 3-hour tab, and absent there once the
