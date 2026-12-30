@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import { hashDomain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { asset } from "../src/payments.mjs";
+import { transferMoves } from "../src/report.mjs";
+import { timelineModel } from "../public/timeline-model.js";
 
 const account = privateKeyToAccount(`0x${"0".repeat(63)}1`);
 const runButton = (page) =>
@@ -228,7 +230,7 @@ test("the pending fixture tells the whole story at a glance and cites its source
     "Bybit Cold Wallet 1",
   );
   await chart.click({ position: { x: 150, y: 60 } });
-  await expect(page.locator("#readout")).toContainText("block ");
+  await expect(page.locator("#readout")).toContainText("21 Feb:");
   await screenshot(page, `hours-${info.project.name}`, true);
   await page.locator("#tab-hours").press("Home");
   await expect(page.locator("#tab-days")).toHaveAttribute(
@@ -709,12 +711,12 @@ test("the timeline opens on the end state, plays from the start and jumps to key
 
   // The dated list names each event with its time.
   await expect(page.locator("#events")).toHaveText(
-    /Theft21 Feb · about 14:16Swaps21 Feb · blocks 21895377–21895630Dispersal21 Feb · blocks 21895451–21895793cmETH recovered22 Feb · 09:00 hourSwap Consolidator empties3 Mar · 18:00 hourCEO report4 Mar/,
+    /Theft21 Feb · 14:16Swaps21 Feb · 14:41–15:32Dispersal21 Feb · 14:56–16:05cmETH recovered22 Feb · 09:00 hourSwap Consolidator empties3 Mar · 18:00 hourCEO report4 Mar/,
   );
 
   // Clicking an event shows the diagram as of that moment.
   await eventButton(page, "Theft").click();
-  await expect(time).toHaveText("21 Feb, about 14:16 UTC, block 21895251");
+  await expect(time).toHaveText("21 Feb, 14:16 UTC");
   await expect(page.locator("#events [aria-current]")).toContainText("Theft");
   expect(await reached(page, "cold1")).toBe(true);
   expect(await reached(page, "exp1")).toBe(true);
@@ -723,7 +725,7 @@ test("the timeline opens on the end state, plays from the start and jumps to key
   expect(await movedSize(page, "dispersal-ETH")).toBe(0);
 
   await eventButton(page, "Swaps").click();
-  await expect(time).toHaveText("21 Feb, block 21895630");
+  await expect(time).toHaveText("21 Feb, 15:32 UTC");
   for (const id of ["exp2", "exp5", "exp4"])
     expect(await reached(page, id), id).toBe(true);
   expect(await reached(page, "recovered")).toBe(false);
@@ -732,7 +734,7 @@ test("the timeline opens on the end state, plays from the start and jumps to key
   expect(sent).toBeLessThan(full / 10);
 
   await eventButton(page, "Dispersal").click();
-  await expect(time).toHaveText("21 Feb, block 21895793");
+  await expect(time).toHaveText("21 Feb, 16:05 UTC");
   expect(await movedSize(page, "dispersal-ETH")).toBeCloseTo(full, 0);
   expect(await reached(page, "recovered")).toBe(false);
   expect(await reached(page, "exp5", 1)).toBe(false);
@@ -754,7 +756,7 @@ test("the timeline opens on the end state, plays from the start and jumps to key
 
   // The scrubber moves the same position.
   await range.fill("10");
-  await expect(time).toContainText("block ");
+  await expect(time).toHaveText(/^21 Feb, \d\d:\d\d UTC$/);
   await expect(page.locator("#events [aria-current]")).toContainText("Theft");
   await range.press("ArrowRight");
   await expect(range).toHaveValue("11");
@@ -766,7 +768,7 @@ test("the timeline opens on the end state, plays from the start and jumps to key
   await play.click();
   await expect(play).toHaveText("Pause");
   await expect(range).toHaveValue("0");
-  await expect(time).toHaveText("21 Feb 14:00 UTC");
+  await expect(time).toHaveText("21 Feb, 14:00 UTC");
   expect(await reached(page, "exp1")).toBe(false);
   await page.clock.runFor(350 * 5 + 10);
   await expect(range).toHaveValue("5");
@@ -781,16 +783,25 @@ test("the timeline opens on the end state, plays from the start and jumps to key
   await expect(page.locator("#flow .unreached")).toHaveCount(0);
 });
 
-// Moves the scrubber to the stop at a block, by reading each stop's label.
+// Moves the scrubber to the stop at a block. Stops show times, so the shipped
+// recording's own model says which stop that is.
+const shipped = JSON.parse(
+  await readFile(
+    new URL("../recordings/historical-run.json", import.meta.url),
+    "utf8",
+  ),
+);
+const shippedStops = timelineModel(
+  shipped.report.view,
+  transferMoves(shipped.data),
+).stops;
 async function goToBlock(page, block) {
-  const range = page.locator("#timeline-range");
-  const last = Number(await range.getAttribute("max"));
-  for (let at = 0; at <= last; at++) {
-    await range.fill(String(at));
-    const label = await page.locator("#timeline-time").textContent();
-    if (label.endsWith(`block ${block}`)) return;
-  }
-  throw new Error(`No stop at block ${block}`);
+  const at = shippedStops.findIndex((stop) => stop.block === block);
+  if (at < 0) throw new Error(`No stop at block ${block}`);
+  await page.locator("#timeline-range").fill(String(at));
+  await expect(page.locator("#timeline-time")).toHaveText(
+    shippedStops[at].label,
+  );
 }
 
 const ribbonPath = (page, venue) =>
@@ -919,7 +930,7 @@ test("the balance chart has a heading and a marker that follows the timeline", a
   await page
     .locator("#timeline-chart svg")
     .click({ position: { x: 300, y: 60 } });
-  await expect(page.locator("#readout")).toContainText("block ");
+  await expect(page.locator("#readout")).toContainText(/\d\d:\d\d UTC/);
   expect(await at()).toBe(before);
 });
 

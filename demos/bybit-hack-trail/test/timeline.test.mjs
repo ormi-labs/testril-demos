@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dispersal } from "../src/dispersal.mjs";
-import { blockClock, timelineModel } from "../public/timeline-model.js";
+import { blockTime } from "../public/block-times.js";
+import { timelineModel } from "../public/timeline-model.js";
 
 import { transferMoves } from "../src/report.mjs";
 
@@ -17,7 +18,7 @@ const event = (id) => events.find((entry) => entry.id === id);
 const stopAt = (block) => stops.find((stop) => stop.block === block);
 
 test("the timeline starts before the theft and ends with everything moved", () => {
-  assert.equal(stops[0].label, "21 Feb 14:00 UTC");
+  assert.equal(stops[0].label, "21 Feb, 14:00 UTC");
   assert.ok(Object.values(stops[0].progress).every((value) => value === 0));
   assert.ok(Object.values(stops.at(-1).progress).every((value) => value === 1));
 });
@@ -26,9 +27,9 @@ test("every key event is listed in order, by block or recorded hour", () => {
   assert.deepEqual(
     events.map(({ name, day, when }) => [name, day, when]),
     [
-      ["Theft", "21 Feb", "about 14:16"],
-      ["Swaps", "21 Feb", "blocks 21895377–21895630"],
-      ["Dispersal", "21 Feb", "blocks 21895451–21895793"],
+      ["Theft", "21 Feb", "14:16"],
+      ["Swaps", "21 Feb", "14:41–15:32"],
+      ["Dispersal", "21 Feb", "14:56–16:05"],
       ["cmETH recovered", "22 Feb", "09:00 hour"],
       ["Swap Consolidator empties", "3 Mar", "18:00 hour"],
       ["CEO report", "4 Mar", ""],
@@ -40,18 +41,14 @@ test("every key event is listed in order, by block or recorded hour", () => {
   );
 });
 
-test("only the theft block gets a clock time; other blocks show the block", () => {
+test("block stops show the block's own UTC time, never a block number", () => {
   const stopOf = (id) => stops[event(id).stop];
   assert.equal(stopOf("theft").block, 21895251);
-  assert.equal(
-    stopOf("theft").label,
-    "21 Feb, about 14:16 UTC, block 21895251",
-  );
-  assert.equal(stopOf("swaps").label, "21 Feb, block 21895630");
-  assert.equal(stopOf("dispersal").label, "21 Feb, block 21895793");
+  assert.equal(stopOf("theft").label, "21 Feb, 14:16 UTC");
+  assert.equal(stopOf("swaps").label, "21 Feb, 15:32 UTC");
+  assert.equal(stopOf("dispersal").label, "21 Feb, 16:05 UTC");
   for (const stop of stops.filter((entry) => entry.block))
-    if (stop.block !== 21895251 && stop.blockStep)
-      assert.match(stop.label, /^21 Feb, block \d+$/);
+    assert.match(stop.label, /^21 Feb, \d\d:\d\d UTC$/);
   assert.equal(stopOf("cmeth").label, "22 Feb, 09:00 UTC hour");
   // The consolidator is empty at 18:00, not when the drain starts at 15:00.
   assert.equal(stopOf("later").label, "3 Mar, 18:00 UTC hour");
@@ -61,8 +58,14 @@ test("only the theft block gets a clock time; other blocks show the block", () =
   assert.equal(stopOf("report").block, null);
 });
 
-test("the cited theft minute matches the block placed in the window", () => {
-  assert.equal(blockClock(21895251 - 21895171, 896), "2025-02-21T14:16");
+test("stored block times are the blocks' real times, truncated to the minute", () => {
+  // Fetched from a public Ethereum RPC node: timestamps in UTC.
+  assert.equal(blockTime(21895171), "14:00"); // 14:00:11
+  assert.equal(blockTime(21895251), "14:16"); // 14:16:11, the cited theft time
+  assert.equal(blockTime(21895456), "14:57"); // 14:56:59, before a missed slot
+  assert.equal(blockTime(21895457), "14:57"); // 14:57:11, 24 s after it
+  assert.equal(blockTime(21896067), "17:00"); // 17:00:11
+  assert.equal(blockTime(21896068), null);
 });
 
 test("the scale steps through the first hours, not through uniform hours", () => {
@@ -72,7 +75,6 @@ test("the scale steps through the first hours, not through uniform hours", () =>
   for (const [from, to] of stops.slice(1).map((stop, i) => [stops[i], stop]))
     for (const key of Object.keys(to.progress))
       assert.ok(to.progress[key] >= from.progress[key], `${key} goes back`);
-  assert.ok(stops.every((stop, i) => !i || stop.label !== stops[i - 1].label));
 });
 
 test("each element fills from its own recorded receipt, never before", () => {
@@ -146,6 +148,9 @@ test("the placeholder fixture also builds a timeline", async () => {
     built.events.map((entry) => entry.id),
     ["theft", "swaps", "dispersal", "cmeth", "later", "report"],
   );
+  // Its blocks are outside the stored window, so only the date is shown.
+  assert.equal(built.stops[0].label, "21 Feb");
+  assert.equal(built.events[0].when, "");
 });
 
 test("the dispersal wallets are 49 distinct, full addresses in two groups", () => {
