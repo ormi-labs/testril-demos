@@ -24,7 +24,7 @@ export const binds = [
     name: mintsBurnsBind,
     function_slug: "erc20.wallet_counterparties",
     chain_id: 1,
-    params: { swap: { wallet: zeroAddress, tokens: [usdc] }, by: "hour" },
+    params: { dependency: { wallet: zeroAddress, tokens: [usdc] }, by: "hour" },
     window: { from_time: replayStart, to_time: replayEnd },
   },
   {

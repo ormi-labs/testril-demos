@@ -1,3 +1,4 @@
+import { asOf, costs, sources } from "./costs.js";
 import { newPress, runPress } from "../src/press.mjs";
 import { connectTestril } from "../src/testril.mjs";
 import { connectWallet, runIdentity } from "../src/wallet.mjs";
@@ -170,6 +171,12 @@ function render(report) {
 
 const usd = (atoms) => `$${(Number(atoms) / 1e6).toFixed(2)}`;
 
+function exactUsd(atoms) {
+  const whole = BigInt(atoms) / 1_000_000n;
+  const fraction = (BigInt(atoms) % 1_000_000n).toString().padStart(6, "0");
+  return `$${whole}.${fraction.replace(/(?<=\d\d)0+$/, "")}`;
+}
+
 const button = document.querySelector("#fetch");
 const discard = document.querySelector("#discard");
 const status = document.querySelector("#fetch-status");
@@ -196,8 +203,6 @@ function selectMode(next) {
     tab.tabIndex = selected ? 0 : -1;
   }
   document.querySelector("#live-controls").hidden = !live;
-  document.querySelector("#recorded-note").hidden =
-    live || recording?.metadata.kind !== "fixture";
   document.querySelector("#recorded-error").hidden = live || !recordingFailed;
   for (const id of ["report", "burner-details", "check-details"])
     document.getElementById(id).hidden = !run;
@@ -256,7 +261,7 @@ function checkSaved() {
 function renderRun(run) {
   render(run.report);
   document.querySelector("#run-metadata").textContent =
-    run.metadata.label ?? "Live Testril result";
+    run === liveRun ? "Live run" : "Historical run";
   document
     .querySelector("#fetch-binds")
     .replaceChildren(
@@ -304,7 +309,7 @@ async function runWithWallet() {
     const seconds =
       (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
     document.querySelector("#cost").textContent =
-      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · max $0.25`;
+      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · $0.25 spending cap`;
     if (liveExport) URL.revokeObjectURL(liveExport);
     liveExport = URL.createObjectURL(
       new Blob([JSON.stringify({ ...run, payments }, null, 2)], {
@@ -352,10 +357,41 @@ discard.addEventListener("click", () =>
   }),
 );
 
+for (const [approach, fees, effort, catchText] of costs) {
+  const row = document.querySelector("#cost-rows").insertRow();
+  row.append(element("th", approach));
+  row.firstChild.scope = "row";
+  const feesCell = row.insertCell();
+  feesCell.textContent = fees;
+  if (approach === "Testril") feesCell.id = "testril-fees";
+  for (const text of [effort, catchText]) row.insertCell().textContent = text;
+}
+for (const [label, url] of sources) {
+  const link = element("a", label);
+  link.href = url;
+  const item = element("li");
+  item.append(link, ` · checked ${asOf}`);
+  document.querySelector("#source-links").append(item);
+}
+
 try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
-  recording = await response.json();
+  const loaded = await response.json();
+  if (!loaded?.report?.view?.timeline || !loaded.report.checks)
+    throw new Error();
+  recording = loaded;
+  if (
+    typeof recording.spentAtoms === "string" &&
+    /^\d+$/.test(recording.spentAtoms)
+  ) {
+    const paid = exactUsd(recording.spentAtoms);
+    document.querySelector("#testril-fees").textContent = paid;
+    document.querySelector("#method-amount").textContent = paid;
+    document.querySelector("#recorded-amount").textContent = paid;
+    document.querySelector("#method-cost").hidden = false;
+    document.querySelector("#recorded-cost").hidden = false;
+  }
 } catch {
   recordingFailed = true;
 }

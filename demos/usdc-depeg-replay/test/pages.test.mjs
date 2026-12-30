@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createApp } from "../src/server.mjs";
 
 const built = existsSync(new URL("../public/build/app.js", import.meta.url));
@@ -23,12 +24,47 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /<h1 id="demo-title">USDC Depeg Replay<\/h1>/);
   assert.match(html, /src="build\/app\.js"/);
 
-  for (const label of ["About", "Costs"])
-    assert.match(
-      html,
-      new RegExp(`<details class="method">\\s*<summary>${label}</summary>`),
-    );
-  assert.doesNotMatch(html, /Spending limits/);
+  assert.match(html, /<h2 id="question-title">What happened to USDC/);
+  assert.match(
+    html,
+    /<section class="costs"[\s\S]*?<h2 id="costs-title">Costs/,
+  );
+  assert.match(html, /<details id="background">\s*<summary>Background</);
+  assert.match(html, /<details id="burner-details" hidden>/);
+  assert.match(html, /biggest burning addresses are\s+Circle's own addresses/);
+  assert.match(
+    html,
+    /<p id="chart-note" class="chart-note">\s*Top line: hourly/,
+  );
+  assert.match(
+    html,
+    /Before paying, the agent gets an itemized quote with the exact USDC\s+amount, and it pays only that\./,
+  );
+  assert.match(
+    html,
+    /<p id="recorded-cost" hidden>\s*This recorded run paid <span id="recorded-amount"><\/span> in total\s+for its quotes\./,
+  );
+  assert.match(
+    html,
+    /<p id="chart-answer" class="chart-note">\s*The price bottomed at \$0\.8833 on 11 March \(UTC\) as holders\s+redeemed, then recovered to near \$1 by 13 March, after the 12\s+March backstop\./,
+  );
+  assert.match(html, /An agent did this with Testril\. It took three queries/);
+  assert.doesNotMatch(
+    html,
+    /\$X\.XX|\bquick\b|\bcheap\b|\best\.|\bsample|\bpending\b|finalized|modelled|\bup to\b/i,
+  );
+  assert.match(html, /Runs with your wallet have a \$0\.25 spending cap\./);
+  assert.match(
+    html,
+    /<th scope="col">Approach<\/th>\s*<th scope="col">Fees<\/th>\s*<th scope="col">Effort<\/th>\s*<th scope="col">Catch<\/th>/,
+  );
+  assert.match(html, /<tbody id="cost-rows"><\/tbody>/);
+  assert.match(
+    html,
+    /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions</,
+  );
+  assert.match(html, /\$0\.25 spending cap/);
+  assert.doesNotMatch(html, /Spending limits|fixture/i);
 
   assert.match(html, /role="tablist" aria-label="Run mode"/);
   assert.match(
@@ -51,5 +87,61 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     const bundle = await fetch(`${url}/build/app.js`);
     assert.equal(bundle.status, 200);
     assert.ok((await bundle.text()).length > 0);
+  }
+});
+
+test("the recording is the real run with its exact cost and headline numbers", async () => {
+  const recording = JSON.parse(
+    await readFile(
+      new URL("../recordings/historical-run.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.equal(recording.metadata.kind, "recorded");
+  assert.equal(recording.state, "done");
+  assert.equal(recording.spentAtoms, "12868");
+  assert.equal(recording.report.checks.ok, true);
+  const { lowest, burned, minted } = recording.report.view;
+  assert.equal(lowest.price, "$0.8833");
+  assert.equal(burned, "$6.20B");
+  assert.equal(minted, "$1.67B");
+  const { params } = recording.scope.find(
+    (bind) => bind.function_slug === "erc20.wallet_counterparties",
+  );
+  assert.ok(params.dependency);
+  assert.equal("swap" in params, false);
+});
+
+test("costs name the recorded amount and no estimate", async () => {
+  const { costs, sources } = await import("../public/costs.js");
+  const testril = costs.find(([approach]) => approach === "Testril");
+  assert.doesNotMatch(testril[1], /est\./);
+  const text = JSON.stringify([costs, sources]);
+  assert.match(text, /12799 \+ 69 = 12868 atoms = 0\.012868 USDC/);
+  assert.doesNotMatch(text, /0\.0302|30200|est\./);
+  assert.match(
+    await readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+    /12799 atoms for its three\s+materialize calls and 69 atoms for its three reads, 12868 atoms in\s+total/,
+  );
+});
+
+test("Ormi costs name no Gateway plan", async () => {
+  const { costs, sources } = await import("../public/costs.js");
+  const ormi = costs.find(([approach]) => approach === "Ormi Subgraphs");
+  assert.equal(ormi[1], "$25-75/mo per subgraph");
+  const source = sources.find(
+    ([, url]) => url === "https://ormilabs.com/pricing",
+  );
+  assert.equal(
+    source[0],
+    "Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month",
+  );
+  for (const file of [
+    "../public/costs.js",
+    "../public/index.html",
+    "../README.md",
+  ]) {
+    const text = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /gateway/i);
   }
 });
