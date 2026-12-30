@@ -388,9 +388,7 @@ try {
     const paid = exactUsd(recording.spentAtoms);
     document.querySelector("#testril-fees").textContent = paid;
     document.querySelector("#method-amount").textContent = paid;
-    document.querySelector("#recorded-amount").textContent = paid;
     document.querySelector("#method-cost").hidden = false;
-    document.querySelector("#recorded-cost").hidden = false;
   }
 } catch {
   recordingFailed = true;

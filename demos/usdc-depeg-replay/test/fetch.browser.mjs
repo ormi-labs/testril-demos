@@ -36,14 +36,19 @@ async function expectCostsTable(page) {
     "Testril",
     "Ormi Subgraphs",
     "Dune",
-    "Archive RPC (Alchemy, QuickNode)",
+    "Archive RPC",
   ]);
   await expect(costs).toContainText(
-    "Before paying, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
+    "Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
   );
-  await expect(costs).toContainText(
-    "Runs with your wallet have a $0.25 spending cap.",
+  await expect(rows.nth(2).locator("td").first()).toHaveText(
+    "$85/mo (Analyst)",
   );
+  await expect(rows.nth(3).locator("td").first()).toHaveText(
+    "Alchemy $0.50/1M CUs (Pay-go); QuickNode $49/mo (Build)",
+  );
+  await expect(costs).not.toContainText("This recorded run paid");
+  await expect(costs).not.toContainText("Runs with your wallet");
   await expect(rows.nth(1).locator("td").first()).toHaveText(
     "$25-75/mo per subgraph",
   );
@@ -138,9 +143,6 @@ test("recording renders without a wallet, fits the viewport and keeps the page s
   );
   await expect(page.locator("#method")).toHaveText(
     "An agent did this with Testril. It took three queries and cost $0.012868 in total, with no API key, account, subscription or custom indexer.",
-  );
-  await expect(page.locator("#recorded-cost")).toHaveText(
-    "This recorded run paid $0.012868 in total for its quotes.",
   );
   await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
   await expect(page.locator("#headline")).toContainText("$0.8833");
@@ -400,7 +402,6 @@ test("the real recording shows its exact cost everywhere", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#testril-fees")).toHaveText("$0.012868");
   await expect(page.locator("#method-amount")).toHaveText("$0.012868");
-  await expect(page.locator("#recorded-amount")).toHaveText("$0.012868");
 });
 
 for (const [spentAtoms, shown] of [
@@ -419,7 +420,6 @@ for (const [spentAtoms, shown] of [
     await expect(page.locator("#testril-fees")).toHaveText(shown);
     await expect(page.locator("#cost-rows")).not.toContainText("est.");
     await expect(page.locator("#method-amount")).toHaveText(shown);
-    await expect(page.locator("#recorded-amount")).toHaveText(shown);
     await expect(page.locator("body")).not.toContainText("$X.XX");
   });
 }
@@ -432,7 +432,6 @@ for (const spentAtoms of [null, "abc", "-1", 1.5, 30200, { toString: null }]) {
     await page.goto("/");
     await expect(page.locator("#testril-fees")).toHaveText("Quoted per query");
     await expect(page.locator("#method-cost")).toBeHidden();
-    await expect(page.locator("#recorded-cost")).toBeHidden();
     await expect(page.locator("#method")).toHaveText(
       "An agent did this with Testril. It took three queries, with no API key, account, subscription or custom indexer.",
       { useInnerText: true },

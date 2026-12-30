@@ -15,13 +15,13 @@ export const costs = [
   ],
   [
     "Dune",
-    "$85/mo (Analyst), $75/mo billed annually",
+    "$85/mo (Analyst)",
     "Custom hourly SQL",
     "SQL over USDC and Chainlink data; credit use unknown",
   ],
   [
-    "Archive RPC (Alchemy, QuickNode)",
-    "Alchemy pay as you go, $0.50/1M CU; QuickNode $49/mo Build",
+    "Archive RPC",
+    "Alchemy $0.50/1M CUs (Pay-go); QuickNode $49/mo (Build)",
     "Hours + custom code",
     "Code for feed and logs; compute use unknown",
   ],
