@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>USDC Depeg Replay · Testril demos</title>
+    <title>Market Event Replay · Testril demos</title>
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="build/app.js"></script>
@@ -16,7 +16,8 @@
     </header>
     <main class="wrap">
       <section class="intro" aria-labelledby="demo-title">
-        <h1 id="demo-title">USDC Depeg Replay</h1>
+        <h1 id="demo-title">Market Event Replay</h1>
+        <p id="demo-subtitle">The USDC depeg, March 2023</p>
         <h2 id="question-title">What happened to USDC in March 2023?</h2>
         <p id="question">
           After Silicon Valley Bank failed, USDC lost its dollar peg for a few
@@ -60,7 +61,7 @@
         </p>
         <div id="live-controls" hidden>
           <section class="controls" aria-label="Run the replay">
-            <span id="cost">$0.25 spending cap</span>
+            <span id="cost" hidden></span>
             <button id="fetch" type="button" disabled>
               Run it with my wallet
             </button>
@@ -93,7 +94,7 @@
           </figure>
         </div>
 
-        <section class="costs" aria-labelledby="costs-title">
+        <section id="costs" class="costs" aria-labelledby="costs-title">
           <h2 id="costs-title">Costs</h2>
           <table aria-labelledby="costs-title">
             <thead>
@@ -112,7 +113,7 @@
           </p>
           <details id="cost-sources">
             <summary>Sources &amp; Assumptions</summary>
-            <p>
+            <p id="historical-cost-note" data-historical>
               Testril cost: the recorded run paid 12799 atoms for its three
               materialize calls and 69 atoms for its three reads, 12868 atoms in
               total.

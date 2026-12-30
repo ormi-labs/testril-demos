@@ -1,4 +1,6 @@
-# USDC Depeg Replay
+# Market Event Replay
+
+The USDC depeg, March 2023.
 
 Replay the Chainlink USDC/USD price beside hourly USDC burns and mints on
 Ethereum from 10–14 March 2023 UTC. The report shows the lowest price, peak net
@@ -39,18 +41,20 @@ The recorded run was made on Testril 0.20.2 and paid $0.012868 in total: 12799
 atoms for the three materialize calls and 69 atoms for the three reads. The page
 reads that amount from the recording's top-level `spentAtoms` field and shows it
 in the intro and the Testril fees cell. Without a valid `spentAtoms`, the
-intro cost sentence stays hidden.
+intro cost sentence stays hidden. On **Run with your Wallet** the Costs
+section stays hidden until the run finishes, then shows the amount that run
+paid; the recorded run's breakdown appears only on **Historical Run**.
 
 Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and
 it pays only that.
 
 ## Limits and recovery
 
-Each run has a **$0.25 spending cap** for service charges and a **$0.25 cap**
-on new deposits. The fixed deposit funds the charges. Unspent deposit stays
-in that run's escrow channel. There is no withdrawal control in the demo.
+Each run deposits funds into an escrow channel to pay the service charges.
+Unspent funds stay in that run's escrow channel. There is no withdrawal
+control in the demo.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
-The relay checks terms and caps independently: the signed voucher is cumulative
+The relay checks payment terms independently: the signed voucher is cumulative
 from zero and the fixed deposit uses a single ERC-3009 nonce per channel.
 
 Offers must be for Base USDC, payable to Testril's Safe, with the supported
@@ -67,7 +71,7 @@ attempt is unresolved.
 ## Replace the recording
 
 Configure the authorized payer and endpoint in the process environment and use
-the capped smoke command below. It writes `live-smoke-run.json` only for a run
+the smoke command below. It writes `live-smoke-run.json` only for a run
 with passing cross-checks. Review that export, then copy it over the recording
 and regenerate the bundle and ZIP. Move `live-smoke-payments.jsonl` outside the
 project directory before another smoke attempt, so an archived journal cannot
@@ -83,7 +87,7 @@ The recording keeps the same schema, so the page needs no other change, but
 the page copy, `public/costs.js` and the tests name the recorded numbers (cost,
 lowest price, totals); update them to match. Its `spentAtoms` and
 `metadata.kind` fields tell the page and tests whether a run is recorded. The smoke script refuses to start without the opt-in flag,
-`TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same capped client and
+`TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same client and
 retains unsigned payment intent in a separate local journal. `node test/record-fixture.mjs`
 regenerates the synthetic fixture recording, and refuses to overwrite a real
 one.
@@ -96,7 +100,7 @@ descriptor.
 
 | Code                        | Meaning                                                   | Detail fields               |
 | --------------------------- | --------------------------------------------------------- | --------------------------- |
-| `LIMIT_EXCEEDED`            | Quote or authorization exceeds the run limits             | None                        |
+| `LIMIT_EXCEEDED`            | Quote or authorization outside the accepted payment terms | None                        |
 | `INVALID_PAYMENT_TERMS`     | Unsupported quote, wallet chain, or authorization         | `field`                     |
 | `PAYMENT_UNCERTAIN`         | Settlement of a forwarded authorization is unverified     | `provider, operation`       |
 | `STATE_UNAVAILABLE`         | Browser payment journal could not be read or written      | None                        |
@@ -126,7 +130,7 @@ attempt.
 - `src/fetch.mjs` binds, checks coverage via materialization, follows jobs and
   reads the three datasets. `src/press.mjs` produces the export.
 - `src/payments.mjs`, `src/testril.mjs` and `src/wallet.mjs` validate offers,
-  construct capped authorizations and check settlement.
+  construct authorizations and check settlement.
 - `src/api.mjs` owns the asset allowlist and streamed MCP relay.
   `public/run-journal.js` owns the saved payment status.
 - `test/` contains the synthetic data, fake MCP and wallet peers, and unit

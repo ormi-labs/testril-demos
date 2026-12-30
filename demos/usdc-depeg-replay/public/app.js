@@ -192,6 +192,17 @@ let recordingFailed = false;
 let liveRun;
 let liveExport;
 
+let recordedFees;
+
+function renderCosts(live) {
+  const section = document.querySelector("#costs");
+  section.hidden = live && !liveRun;
+  document.querySelector("#testril-fees").textContent =
+    live && liveRun ? exactUsd(liveRun.spentAtoms) : recordedFees;
+  for (const historical of document.querySelectorAll("[data-historical]"))
+    historical.hidden = live;
+}
+
 function selectMode(next) {
   mode = next;
   const live = mode === "live";
@@ -210,6 +221,7 @@ function selectMode(next) {
     !run && (!live || !evidence.textContent);
   evidence.hidden = !live || !evidence.textContent;
   exportLink.hidden = !run;
+  renderCosts(live);
   exportLink.href = live && liveExport ? liveExport : recordingPath;
   if (run) renderRun(run);
   else {
@@ -308,8 +320,9 @@ async function runWithWallet() {
     liveRun = run;
     const seconds =
       (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
-    document.querySelector("#cost").textContent =
-      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · $0.25 spending cap`;
+    const cost = document.querySelector("#cost");
+    cost.textContent = `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s`;
+    cost.hidden = false;
     if (liveExport) URL.revokeObjectURL(liveExport);
     liveExport = URL.createObjectURL(
       new Blob([JSON.stringify({ ...run, payments }, null, 2)], {
@@ -363,14 +376,19 @@ for (const [approach, fees, effort, catchText] of costs) {
   row.firstChild.scope = "row";
   const feesCell = row.insertCell();
   feesCell.textContent = fees;
-  if (approach === "Testril") feesCell.id = "testril-fees";
+  if (approach === "Testril") {
+    feesCell.id = "testril-fees";
+    recordedFees = fees;
+  }
   for (const text of [effort, catchText]) row.insertCell().textContent = text;
 }
+const recordingUrl = "recordings/historical-run.json";
 for (const [label, url] of sources) {
   const link = element("a", label);
   link.href = url;
   const item = element("li");
   item.append(link, ` · checked ${asOf}`);
+  if (url === recordingUrl) item.dataset.historical = "";
   document.querySelector("#source-links").append(item);
 }
 
@@ -386,7 +404,7 @@ try {
     /^\d+$/.test(recording.spentAtoms)
   ) {
     const paid = exactUsd(recording.spentAtoms);
-    document.querySelector("#testril-fees").textContent = paid;
+    recordedFees = paid;
     document.querySelector("#method-amount").textContent = paid;
     document.querySelector("#method-cost").hidden = false;
   }
