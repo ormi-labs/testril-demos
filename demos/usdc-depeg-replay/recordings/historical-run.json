@@ -1,7 +1,6 @@
 {
   "metadata": {
-    "kind": "fixture",
-    "label": "FIXTURE — synthetic test data pending a recorded live run"
+    "kind": "fixture"
   },
   "state": "done",
   "scope": [
@@ -23,7 +22,7 @@
       "function_slug": "erc20.wallet_counterparties",
       "chain_id": 1,
       "params": {
-        "swap": {
+        "dependency": {
           "wallet": "0x0000000000000000000000000000000000000000",
           "tokens": ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"]
         },

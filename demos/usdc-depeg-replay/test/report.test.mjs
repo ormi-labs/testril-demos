@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { check, hours, shape } from "../src/report.mjs";
+import { binds, check, hours, shape } from "../src/report.mjs";
 import { fixture, fixtureFetched } from "./fixture.mjs";
 
 const rows = () => structuredClone(fixture());
@@ -69,4 +69,12 @@ test("check fails when a mint and burn row falls outside the replay hours", () =
     hour: "2023-03-15T00",
   });
   assert.throws(() => check(input), /outside the replay hours/);
+});
+
+test("the mints and burns bind uses `dependency`, not `swap`", () => {
+  const { params } = binds.find(
+    (bind) => bind.function_slug === "erc20.wallet_counterparties",
+  );
+  assert.deepEqual(Object.keys(params).sort(), ["by", "dependency"]);
+  assert.equal("swap" in params, false);
 });

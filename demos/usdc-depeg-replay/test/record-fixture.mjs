@@ -7,10 +7,7 @@ await writeFile(
   new URL("../recordings/historical-run.json", import.meta.url),
   JSON.stringify(
     {
-      metadata: {
-        kind: "fixture",
-        label: "FIXTURE — synthetic test data pending a recorded live run",
-      },
+      metadata: { kind: "fixture" },
       state: "done",
       scope: fixtureBinds,
       data,

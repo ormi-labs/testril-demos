@@ -167,6 +167,15 @@ export function fakeTestril({
   async function answer(tool, args, payment) {
     calls.push({ tool, args, paid: Boolean(payment) });
     if (tool === "bind") {
+      if (
+        args.function_slug === "erc20.wallet_counterparties" &&
+        "swap" in args.params
+      )
+        return {
+          outcome: "error",
+          kind: "invalid_params",
+          message: "`erc20.wallet_counterparties` takes no param `swap`",
+        };
       const id = `sha256:${args.function_slug}:${JSON.stringify(args.params)}`;
       bound.set(id, args);
       return { outcome: "success", bound_function_id: id };

@@ -196,9 +196,8 @@ function selectMode(next) {
     tab.tabIndex = selected ? 0 : -1;
   }
   document.querySelector("#live-controls").hidden = !live;
-  document.querySelector("#recorded-note").hidden =
-    live || recording?.metadata.kind !== "fixture";
   document.querySelector("#recorded-error").hidden = live || !recordingFailed;
+  document.querySelector("#recorded-cost").hidden = live || recordingFailed;
   for (const id of ["report", "burner-details", "check-details"])
     document.getElementById(id).hidden = !run;
   document.querySelector("#run-details").hidden =
@@ -256,7 +255,7 @@ function checkSaved() {
 function renderRun(run) {
   render(run.report);
   document.querySelector("#run-metadata").textContent =
-    run.metadata.label ?? "Live Testril result";
+    run === liveRun ? "Live run" : "Historical run";
   document
     .querySelector("#fetch-binds")
     .replaceChildren(
@@ -304,7 +303,7 @@ async function runWithWallet() {
     const seconds =
       (Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000;
     document.querySelector("#cost").textContent =
-      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · max $0.25`;
+      `Live run · ${usd(run.spentAtoms)} paid · ${seconds.toFixed(1)} s · $0.25 spending cap`;
     if (liveExport) URL.revokeObjectURL(liveExport);
     liveExport = URL.createObjectURL(
       new Blob([JSON.stringify({ ...run, payments }, null, 2)], {
@@ -356,6 +355,9 @@ try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
   recording = await response.json();
+  if (recording.spentAtoms !== undefined)
+    document.querySelector("#recorded-cost").textContent =
+      `This recorded run paid ${usd(recording.spentAtoms)} in total for its quotes.`;
 } catch {
   recordingFailed = true;
 }

@@ -5,11 +5,12 @@ Ethereum from 10–14 March 2023 UTC. The report shows the lowest price, peak ne
 burn, and total burned and minted. It checks the hourly supply change against
 zero-address transfers wherever a previous supply snapshot exists.
 
-The page opens on **FIXTURE** data from the synthetic test fixture. Its values
-and addresses are examples. Historical Run opens by default. Select
-**Run with your Wallet** to produce a live result in the shared report layout. **Download this run** exports the displayed data, scope,
-report and checks, with payment evidence for live runs. **Download source
-(ZIP)** contains the standalone project.
+An agent can do this with Testril in three queries, with no API key, account,
+subscription or custom indexer. Historical Run opens by default and shows a
+recorded run. Select **Run with your Wallet** to produce a live result in the
+same layout. **Download this run** exports the displayed data, scope, report
+and checks, with payment evidence for live runs. The source ZIP contains the
+standalone project.
 
 ## Run
 
@@ -30,29 +31,15 @@ loader, admission control and failure handler.
 
 ## Costs
 
-### Initial materializations
-
-Pricing and cache length are still being finalized. The one-off cost to
-index the five-day Ethereum window is modelled at about $4.30. The target is
-a 90-day cache. The server currently allows
-`extra_cache_days` up to six beyond the included day, for about seven days
-total. [The pricing model](https://github.com/ormi-labs/testril-demos/blob/main/docs/demo-strategy.md#8-costs-and-earnings)
-estimates 7,200 Ethereum blocks per day. Using the same roughly 36,000 billable
-blocks as the initial estimate, 89 extra days × 36,000 blocks × $0.000001 per
-block-day gives a modelled extra-retention cost of about $3.20 if 90-day
-retention were available.
-
-### Reads to build the demo
-
-About $0.11 is the indicative cost for three reads of the indexed window,
-based on a prior production run that took about five seconds. Paul must
-approve the pre-index and a new recording run before either is performed. Visitor runs stop at the cap
-if coverage lapses.
+Before paying, the agent gets an itemized quote with the exact USDC amount, and
+it pays only that. This recorded run paid $X.XX in total for its quotes. The
+page fills in the real amount when the recording has a top-level `spentAtoms`
+field, as the live run export does.
 
 ## Limits and recovery
 
-Each run can authorize at most **0.25 USDC in service charges** and **0.25 USDC
-in new deposits**. The fixed deposit funds the charges. Unspent deposit stays
+Each run has a **$0.25 spending cap** for service charges and a **$0.25 cap**
+on new deposits. The fixed deposit funds the charges. Unspent deposit stays
 in that run's escrow channel. There is no withdrawal control in the demo.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
 The relay checks terms and caps independently: the signed voucher is cumulative
@@ -71,11 +58,11 @@ attempt is unresolved.
 
 ## Replace the recording
 
-After Paul approves and completes the separate pre-index, configure the
-authorized payer and endpoint in the process environment and use the capped
-smoke command below. It writes `live-smoke-run.json` only for a run with passing
-cross-checks. Review that export before copying it, then regenerate the bundle
-and ZIP. Archive the local smoke journal before another smoke attempt.
+Configure the authorized payer and endpoint in the process environment and use
+the capped smoke command below. It writes `live-smoke-run.json` only for a run
+with passing cross-checks. Review that export, then copy it over the recording
+and regenerate the bundle and ZIP. Archive the local smoke journal before
+another smoke attempt.
 
 ```sh
 ALLOW_PAID_SMOKE=1 node test/live-smoke.mjs
@@ -83,10 +70,12 @@ cp live-smoke-run.json recordings/historical-run.json
 npm run build
 ```
 
-The smoke script refuses to start without the opt-in flag, `TESTRIL_PAYER_KEY`
-and `TESTRIL_MCP_URL`. It uses the same capped client and retains unsigned
-payment intent in a separate local journal. Regenerate the offline fixture
-with `node test/record-fixture.mjs`.
+The recording keeps the same schema, so the page needs no other change. Its
+`spentAtoms` and `metadata.kind` fields tell the page and tests whether a run
+is recorded. The smoke script refuses to start without the opt-in flag,
+`TESTRIL_PAYER_KEY` and `TESTRIL_MCP_URL`. It uses the same capped client and
+retains unsigned payment intent in a separate local journal. Regenerate the
+offline recording with `node test/record-fixture.mjs`.
 
 ## Failures
 

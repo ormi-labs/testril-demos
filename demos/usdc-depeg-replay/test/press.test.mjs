@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../src/server.mjs";
+import { fetchRows, newRun } from "../src/fetch.mjs";
 import { newPress, runPress } from "../src/press.mjs";
+import { describeFailure } from "../src/errors.mjs";
 import { fakeTestril } from "./fake-testril.mjs";
 import { fixtureNow, fixtureRows } from "./fixture.mjs";
 import { connectVisitor, visitorWallet } from "./visitor.mjs";
@@ -37,4 +39,37 @@ test("a press through the demo's relay ends in the shaped report, its passed cro
   assert.ok(BigInt(run.spentAtoms) > 0n);
   assert.deepEqual(wallet.signed, ["ReceiveWithAuthorization"]);
   assert.equal(fake.payments.length, fake.charges.length);
+});
+
+test("Testril rejects the retired `swap` parameter and accepts `dependency`", async (t) => {
+  const fake = fakeTestril({
+    rows: fixtureRows(),
+    indexed: newPress().binds.map((bind) => bind.function_slug),
+  });
+  t.after(() => fake.close());
+  const testril = await connectVisitor(await fake.listen());
+  t.after(() => testril.close());
+  const [, mintsBurns] = newPress().binds;
+  const { dependency, by } = mintsBurns.params;
+  const fetchOnly = (params) => {
+    const bind = { ...mintsBurns, params };
+    return fetchRows({
+      binds: [bind],
+      testril,
+      run: newRun([bind]),
+      pollMs: 1,
+    });
+  };
+
+  await fetchOnly({ dependency, by });
+  await assert.rejects(fetchOnly({ swap: dependency, by }), (error) => {
+    assert.deepEqual(describeFailure(error), {
+      code: "TESTRIL_BINDING_REJECTED",
+      details: {
+        functionSlug: "erc20.wallet_counterparties",
+        reason: "invalid_params",
+      },
+    });
+    return true;
+  });
 });

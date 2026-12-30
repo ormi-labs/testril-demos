@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createApp } from "../src/server.mjs";
 
 const built = existsSync(new URL("../public/build/app.js", import.meta.url));
@@ -23,12 +24,28 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /<h1 id="demo-title">USDC Depeg Replay<\/h1>/);
   assert.match(html, /src="build\/app\.js"/);
 
-  for (const label of ["About", "Costs"])
-    assert.match(
-      html,
-      new RegExp(`<details class="method">\\s*<summary>${label}</summary>`),
-    );
-  assert.doesNotMatch(html, /Spending limits/);
+  assert.match(html, /<h2 id="question-title">What happened to USDC/);
+  assert.match(
+    html,
+    /<section class="costs"[\s\S]*?<h2 id="costs-title">Costs/,
+  );
+  assert.match(html, /<details id="background">\s*<summary>Background</);
+  assert.match(html, /<details id="burner-details" hidden>/);
+  assert.match(html, /biggest burning addresses are\s+Circle's own addresses/);
+  assert.match(
+    html,
+    /<p id="chart-note" class="chart-note">\s*Top line: hourly/,
+  );
+  assert.match(
+    html,
+    /Before paying, the agent gets an itemized quote with the exact USDC\s+amount, and it pays only that\./,
+  );
+  assert.match(
+    html,
+    /This recorded run paid \$X\.XX in total for its quotes\./,
+  );
+  assert.match(html, /\$0\.25 spending cap/);
+  assert.doesNotMatch(html, /Spending limits|fixture/i);
 
   assert.match(html, /role="tablist" aria-label="Run mode"/);
   assert.match(
@@ -52,4 +69,20 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     assert.equal(bundle.status, 200);
     assert.ok((await bundle.text()).length > 0);
   }
+});
+
+test("the recording uses `dependency` and has no recorded cost until a real run drops in", async () => {
+  const recording = JSON.parse(
+    await readFile(
+      new URL("../recordings/historical-run.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const { params } = recording.scope.find(
+    (bind) => bind.function_slug === "erc20.wallet_counterparties",
+  );
+  assert.ok(params.dependency);
+  assert.equal("swap" in params, false);
+  assert.equal(recording.metadata.kind, "fixture");
+  assert.equal("spentAtoms" in recording, false);
 });
