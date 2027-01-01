@@ -56,6 +56,7 @@ export function wallet({ balances = {}, rejectSend = false } = {}) {
   return {
     sent,
     balances,
+    receipt: { status: "0x1" },
     async request({ method, params }) {
       if (["eth_accounts", "eth_requestAccounts"].includes(method))
         return [account.address];
@@ -82,7 +83,7 @@ export function wallet({ balances = {}, rejectSend = false } = {}) {
         } else throw new Error("Unexpected transaction");
         return `0x${String(sent.length).padStart(64, "0")}`;
       }
-      if (method === "eth_getTransactionReceipt") return { status: "0x1" };
+      if (method === "eth_getTransactionReceipt") return this.receipt;
       throw new Error("Unexpected wallet method");
     },
   };

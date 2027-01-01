@@ -171,6 +171,7 @@ async function installWallet(page, { rejectSend = false } = {}) {
         window.testBalances[key] = (window.testBalances[key] ?? 0n) + value;
       };
       window.testRevoked = 0;
+      window.testReceipt = { status: "0x1" };
       window.ethereum = {
         async request({ method, params }) {
           if (["eth_accounts", "eth_requestAccounts"].includes(method))
@@ -204,7 +205,7 @@ async function installWallet(page, { rejectSend = false } = {}) {
             } else throw new Error("Unexpected transaction");
             return `0x${"11".repeat(32)}`;
           }
-          if (method === "eth_getTransactionReceipt") return { status: "0x1" };
+          if (method === "eth_getTransactionReceipt") return window.testReceipt;
           throw new Error("Unexpected wallet request");
         },
       };
@@ -690,6 +691,146 @@ test("the wallet button toggles between Connect and Disconnect and disconnecting
   await expect(page.locator('[data-run-method="transactions"]')).toBeEnabled();
 });
 
+// Runs Nansen's pages from the temporary key; the fake chain holds 0.04 in it.
+async function runToLeftover(page) {
+  await installWallet(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Run with your Wallet" }).click();
+  await page.locator("#report-date").fill("2026-11-09");
+  await page.locator("#connect").click();
+  await page.getByRole("button", { name: "Run all transfers" }).click();
+  await completeRun(page, async () => {});
+  await expect(page.locator("#session-note")).toContainText("0.040000 USDC");
+}
+// The fake chain does not settle Nansen's pages; do what Base would.
+const settle = (page, left) =>
+  page.evaluate((left) => {
+    for (const key in window.testBalances)
+      if (window.testBalances[key] === 40000n)
+        window.testBalances[key] = BigInt(left);
+  }, left);
+
+test("a leftover balance that was spent after the run is corrected, not offered", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await settle(page, 0);
+  await expect(page.locator("#session-return")).toBeHidden({ timeout: 15_000 });
+  expect(await page.evaluate(() => window.testTransactions.length)).toBe(1);
+});
+
+test("a failed background balance read keeps the return button", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    window.testFailedReads = 0;
+    window.ethereum.request = (args) => {
+      if (
+        args.method === "eth_call" &&
+        args.params[0].data.startsWith("0x70a08231")
+      ) {
+        window.testFailedReads++;
+        return Promise.reject(new Error("RPC unavailable"));
+      }
+      return request.call(window.ethereum, args);
+    };
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.testFailedReads), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
+  await expect(page.locator("#session-return")).toBeVisible();
+  await expect(page.locator("#session-note")).toContainText("0.040000 USDC");
+});
+
+test("a background recheck never asks the wallet to switch networks", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    let chain = "0x1";
+    window.testSwitches = 0;
+    window.testChainChecks = 0;
+    window.ethereum.request = (args) => {
+      if (args.method === "eth_chainId") {
+        window.testChainChecks++;
+        return chain;
+      }
+      if (args.method === "wallet_switchEthereumChain") {
+        window.testSwitches++;
+        chain = "0x2105";
+        return null;
+      }
+      return request.call(window.ethereum, args);
+    };
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.testChainChecks), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.testSwitches)).toBe(0);
+  await expect(page.locator("#session-return")).toBeVisible();
+  await page.locator("#return-session").click();
+  await expect(page.locator("#notice")).toContainText(
+    "returned to your wallet",
+  );
+  expect(await page.evaluate(() => window.testSwitches)).toBe(1);
+});
+
+test("returning an already empty key sends nothing and does not claim success", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    for (const key in window.testBalances) window.testBalances[key] = 0n;
+  });
+  await page.locator("#return-session").click();
+  await expect(page.locator("#notice")).toHaveText(
+    "Nothing is left in the temporary key.",
+  );
+  await expect(page.locator("#notice a")).toHaveCount(0);
+  await expect(page.locator("#session-return")).toBeHidden();
+  expect(await page.evaluate(() => window.testTransactions.length)).toBe(1);
+});
+
+test("a reverted return shows failure with its transaction link and keeps the button", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    window.testReceipt = { status: "0x0" };
+  });
+  await page.locator("#return-session").click();
+  await expect(page.locator("#notice")).toContainText(
+    "The return transaction failed.",
+  );
+  await expect(page.locator("#notice")).not.toContainText("returned");
+  await expect(page.locator("#notice a")).toHaveAttribute(
+    "href",
+    `https://basescan.org/tx/0x${"11".repeat(32)}`,
+  );
+});
+
+test("a rejected return shows failure without a link", async ({ page }) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    window.ethereum.request = (args) =>
+      args.method === "eth_sendTransaction" && window.testTransactions.length
+        ? Promise.reject(new Error("User rejected the request."))
+        : request.call(window.ethereum, args);
+  });
+  await page.locator("#return-session").click();
+  await expect(page.locator("#notice")).toContainText("Could not return");
+  await expect(page.locator("#notice a")).toHaveCount(0);
+  await expect(page.locator("#session-return")).toBeVisible();
+});
+
 test("Nansen pages need one funding approval, then the unspent USDC is returned", async ({
   page,
 }) => {
@@ -725,18 +866,18 @@ test("Nansen pages need one funding approval, then the unspent USDC is returned"
   // The fake chain does not settle Nansen's pages; do what Base would: the
   // three pages cost 0.03 of the 0.04 funded. Reconnecting rechecks the key.
   await expect(page.locator("#session-note")).toContainText("0.040000 USDC");
-  await page.evaluate(() => {
-    for (const key in window.testBalances)
-      if (window.testBalances[key] === 40000n)
-        window.testBalances[key] = 10000n;
-  });
+  await settle(page, 10000n);
   await page.locator("#connect").click();
   await page.locator("#connect").click();
   await expect(page.locator("#session-note")).toContainText("0.010000 USDC");
   await page.locator("#return-session").click();
   await expect(page.locator("#session-return")).toBeHidden();
-  await expect(page.locator("#notice")).toHaveText(
-    "Unspent USDC returned to your wallet.",
+  await expect(page.locator("#notice")).toContainText(
+    "0.010000 USDC returned to your wallet.",
+  );
+  await expect(page.locator("#notice a")).toHaveAttribute(
+    "href",
+    `https://basescan.org/tx/0x${"11".repeat(32)}`,
   );
   expect(await page.evaluate(() => window.testTransactions.length)).toBe(2);
   const [download] = await Promise.all([

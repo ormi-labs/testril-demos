@@ -810,7 +810,9 @@ test("Nansen pages are paid from one funded temporary key and the rest is return
   );
   w.balances[saved.address.toLowerCase()] -= 620000n; // what Nansen settled
   assert.equal(w.balances[saved.address.toLowerCase()], 10000n);
-  assert.equal(await sweep(w, loadSession(storage), async () => {}), "10000");
+  const returned = await sweep(w, loadSession(storage), async () => {});
+  assert.equal(returned.value, "10000");
+  assert.match(returned.hash, /^0x[0-9a-f]{64}$/);
   assert.equal(w.balances[saved.address.toLowerCase()], 0n);
   assert.equal(w.balances[account.address.toLowerCase()], 380000n);
   assert.doesNotMatch(
@@ -878,7 +880,26 @@ test("a temporary key signs only USDC authorizations and funding checks the on-c
   assert.match(w.sent[0].data, /^0xa9059cbb/);
   const lost = wallet({ rejectSend: true });
   await assert.rejects(() => fund(lost, saved, "1", async () => {}));
-  assert.equal(await sweep(lost, newSession(account.address)), "0");
+  // Nothing left: no transaction is sent and no hash is returned.
+  assert.deepEqual(await sweep(w, newSession(account.address)), {
+    value: "0",
+    hash: null,
+  });
+  // A reverted return carries its hash; an unconfirmed one is marked pending.
+  const stuck = newSession(account.address);
+  const reverted = funded();
+  reverted.balances[stuck.address.toLowerCase()] = 5n;
+  reverted.receipt = { status: "0x0" };
+  await assert.rejects(
+    () => sweep(reverted, stuck, async () => {}),
+    (error) => /^0x[0-9a-f]{64}$/.test(error.hash) && !error.pending,
+  );
+  reverted.receipt = null;
+  reverted.balances[stuck.address.toLowerCase()] = 5n;
+  await assert.rejects(
+    () => sweep(reverted, stuck, async () => {}),
+    (error) => error.pending && /^0x[0-9a-f]{64}$/.test(error.hash),
+  );
 });
 
 test("a payment from an address the run did not name is not forwarded to Nansen", async (t) => {
