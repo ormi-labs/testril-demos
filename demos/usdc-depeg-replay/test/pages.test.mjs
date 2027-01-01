@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createApp } from "../src/server.mjs";
+import { prerender } from "../src/prerender.mjs";
 
 const built = existsSync(new URL("../public/build/app.js", import.meta.url));
 
@@ -17,7 +18,11 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(page.headers.get("content-type"), /^text\/html\b/);
   assert.match(
     page.headers.get("content-security-policy"),
-    /script-src 'self'/,
+    /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/,
+  );
+  assert.match(
+    page.headers.get("content-security-policy"),
+    /connect-src 'self' https:\/\/cloudflareinsights\.com;/,
   );
   const html = await page.text();
   assert.match(html, /<title>Market Event Replay · Testril demos<\/title>/);
@@ -33,7 +38,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     /<section id="costs" class="costs"[\s\S]*?<h2 id="costs-title">Costs/,
   );
   assert.match(html, /<details id="background">\s*<summary>Background</);
-  assert.match(html, /<details id="burner-details" hidden>/);
+  assert.match(html, /<details id="burner-details">/);
   assert.match(html, /biggest burning addresses are\s+Circle's own addresses/);
   assert.match(
     html,
@@ -58,7 +63,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
     html,
     /<th scope="col">Approach<\/th>\s*<th scope="col">Fees<\/th>\s*<th scope="col">Effort<\/th>\s*<th scope="col">Catch<\/th>/,
   );
-  assert.match(html, /<tbody id="cost-rows"><\/tbody>/);
+  assert.match(html, /<tbody id="cost-rows">\s*<!--static:costRows--><tr>/);
   assert.match(
     html,
     /<details id="cost-sources">\s*<summary>Sources &amp; Assumptions</,
@@ -145,4 +150,24 @@ test("Ormi costs name no Gateway plan", async () => {
     const text = await readFile(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(text, /gateway/i);
   }
+});
+
+test("the raw HTML carries the recorded run and is current", async () => {
+  const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
+  const html = await read("../public/index.html");
+  const recording = JSON.parse(await read("../recordings/historical-run.json"));
+  assert.equal(prerender(html, recording), html, "run npm run build");
+  assert.match(
+    html,
+    /and cost\s+<span id="method-amount"\s*><!--static:fees-->\$0\.013</,
+  );
+  assert.match(html, /<strong>\$0\.8833<\/strong><span>03-11 07:00<\/span>/);
+  assert.match(html, /<strong>\$6\.20B<\/strong>/);
+  assert.match(html, /<td>0x55fe…44b8<\/td><td>99\.7%<\/td>/);
+  assert.match(html, /Cross-check passed \(\d+\)/);
+  assert.match(
+    html,
+    /<th scope="row">Testril<\/th><td id="testril-fees">\$0\.013<\/td><td>Minutes, three MCP queries<\/td><td>None<\/td>/,
+  );
+  assert.doesNotMatch(html, /could not load|No API key or subscription/);
 });

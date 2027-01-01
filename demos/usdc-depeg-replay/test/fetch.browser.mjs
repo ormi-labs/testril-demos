@@ -41,6 +41,7 @@ async function expectCostsTable(page) {
   await expect(costs).toContainText(
     "Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
   );
+  await expect(rows.nth(0).locator("td").last()).toHaveText("None");
   await expect(rows.nth(2).locator("td").first()).toHaveText(
     "$85/mo (Analyst)",
   );

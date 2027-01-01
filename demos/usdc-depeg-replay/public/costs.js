@@ -1,12 +1,7 @@
 export const asOf = "30 Dec 2026";
 
 export const costs = [
-  [
-    "Testril",
-    "Quoted per query",
-    "Minutes, three MCP queries",
-    "No API key or subscription",
-  ],
+  ["Testril", "Quoted per query", "Minutes, three MCP queries", "None"],
   [
     "Ormi Subgraphs",
     "$25-75/mo per subgraph",

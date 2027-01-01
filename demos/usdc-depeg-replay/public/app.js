@@ -1,6 +1,7 @@
-import { asOf, costs, sources } from "./costs.js";
+import { costs } from "./costs.js";
 import { newPress, runPress } from "../src/press.mjs";
 import { connectTestril } from "../src/testril.mjs";
+import { shownUsd } from "../src/usd.mjs";
 import { connectWallet, runIdentity } from "../src/wallet.mjs";
 import {
   discardAttempt,
@@ -169,18 +170,6 @@ function render(report) {
     );
 }
 
-// Three decimals, but amounts under $0.001 keep their digits so a tiny paid
-// run never reads $0.000. The exact atoms stay in Sources and payment details.
-function shownUsd(atoms) {
-  const micro = BigInt(atoms);
-  const digits =
-    micro < 1000n
-      ? micro.toString().padStart(6, "0")
-      : (((micro + 500n) / 1000n) * 1000n).toString().padStart(6, "0");
-  const whole = digits.slice(0, -6) || "0";
-  return `$${whole}.${digits.slice(-6).replace(/(?<=\d\d)0+$/, "")}`;
-}
-
 const button = document.querySelector("#fetch");
 const discard = document.querySelector("#discard");
 const status = document.querySelector("#fetch-status");
@@ -196,7 +185,7 @@ let recordingFailed = false;
 let liveRun;
 let liveExport;
 
-let recordedFees;
+let recordedFees = costs[0][1];
 
 function renderCosts(live) {
   const section = document.querySelector("#costs");
@@ -374,28 +363,6 @@ discard.addEventListener("click", () =>
   }),
 );
 
-for (const [approach, fees, effort, catchText] of costs) {
-  const row = document.querySelector("#cost-rows").insertRow();
-  row.append(element("th", approach));
-  row.firstChild.scope = "row";
-  const feesCell = row.insertCell();
-  feesCell.textContent = fees;
-  if (approach === "Testril") {
-    feesCell.id = "testril-fees";
-    recordedFees = fees;
-  }
-  for (const text of [effort, catchText]) row.insertCell().textContent = text;
-}
-const recordingUrl = "recordings/historical-run.json";
-for (const [label, url] of sources) {
-  const link = element("a", label);
-  link.href = url;
-  const item = element("li");
-  item.append(link, ` · checked ${asOf}`);
-  if (url === recordingUrl) item.dataset.historical = "";
-  document.querySelector("#source-links").append(item);
-}
-
 try {
   const response = await fetch("recordings/historical-run.json");
   if (!response.ok) throw new Error();
@@ -410,10 +377,12 @@ try {
     const paid = shownUsd(recording.spentAtoms);
     recordedFees = paid;
     document.querySelector("#method-amount").textContent = paid;
-    document.querySelector("#method-cost").hidden = false;
-  }
+  } else document.querySelector("#method-cost").hidden = true;
 } catch {
   recordingFailed = true;
+  document.querySelector("#method-cost").hidden = true;
+  document.querySelector("#recorded-error").textContent =
+    "The recorded replay could not load.";
 }
 selectMode(mode);
 try {

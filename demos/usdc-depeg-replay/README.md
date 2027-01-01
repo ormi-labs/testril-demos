@@ -31,6 +31,15 @@ local server uses `PORT` (default `4180`) and `TESTRIL_MCP_URL` (default
 origin. Hosts can mount `createApi` from `src/api.mjs` with their own asset
 loader, admission control and failure handler.
 
+## Static page
+
+`npm run build` writes the recorded run's headline numbers, cross-check, burner
+table, Costs table and sources into `public/index.html` between
+`<!--static:…-->` markers, so the raw HTML carries the answer without
+JavaScript. `app.js` replaces the same regions with identical content. The
+build keeps the file current; commit it after changing the recording or
+`public/costs.js`.
+
 ## Costs
 
 The Costs table compares Testril with Ormi Subgraphs, Dune and an archive RPC
@@ -43,7 +52,7 @@ reads that amount from the recording's top-level `spentAtoms` field and shows it
 rounded to three decimals ($0.013) in the intro and the Testril fees cell.
 Amounts under $0.001 keep their digits, so a cheap run never shows $0.000. The
 exact atoms stay in Sources & Assumptions and the payment details. Without a valid `spentAtoms`, the
-intro cost sentence stays hidden. On **Run with your Wallet** the Costs
+intro cost sentence is hidden once the page loads. On **Run with your Wallet** the Costs
 section stays hidden until the run finishes, then shows the amount that run
 paid; the recorded run's breakdown appears only on **Historical Run**.
 
