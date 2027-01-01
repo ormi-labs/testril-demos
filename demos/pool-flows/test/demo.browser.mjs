@@ -719,6 +719,69 @@ test("a leftover balance that was spent after the run is corrected, not offered"
   expect(await page.evaluate(() => window.testTransactions.length)).toBe(1);
 });
 
+test("a failed background balance read keeps the return button", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    window.testFailedReads = 0;
+    window.ethereum.request = (args) => {
+      if (
+        args.method === "eth_call" &&
+        args.params[0].data.startsWith("0x70a08231")
+      ) {
+        window.testFailedReads++;
+        return Promise.reject(new Error("RPC unavailable"));
+      }
+      return request.call(window.ethereum, args);
+    };
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.testFailedReads), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
+  await expect(page.locator("#session-return")).toBeVisible();
+  await expect(page.locator("#session-note")).toContainText("0.040000 USDC");
+});
+
+test("a background recheck never asks the wallet to switch networks", async ({
+  page,
+}) => {
+  await runToLeftover(page);
+  await page.evaluate(() => {
+    const { request } = window.ethereum;
+    let chain = "0x1";
+    window.testSwitches = 0;
+    window.testChainChecks = 0;
+    window.ethereum.request = (args) => {
+      if (args.method === "eth_chainId") {
+        window.testChainChecks++;
+        return chain;
+      }
+      if (args.method === "wallet_switchEthereumChain") {
+        window.testSwitches++;
+        chain = "0x2105";
+        return null;
+      }
+      return request.call(window.ethereum, args);
+    };
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.testChainChecks), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.testSwitches)).toBe(0);
+  await expect(page.locator("#session-return")).toBeVisible();
+  await page.locator("#return-session").click();
+  await expect(page.locator("#notice")).toContainText(
+    "returned to your wallet",
+  );
+  expect(await page.evaluate(() => window.testSwitches)).toBe(1);
+});
+
 test("returning an already empty key sends nothing and does not claim success", async ({
   page,
 }) => {

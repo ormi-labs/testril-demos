@@ -619,29 +619,38 @@ function runSession() {
 }
 // Nansen settles its pages a few seconds after a run ends, so a balance read
 // right then can still include USDC that has already been spent. Recheck.
+// Rechecks run without a click: they keep the last shown state until a balance
+// is read, and never ask the wallet to switch networks.
 let unspentTimer;
-async function showUnspent(rechecks = [3000, 6000, 12000]) {
+async function showUnspent(rechecks = [3000, 6000, 12000], background = false) {
   clearTimeout(unspentTimer);
   const box = $("#session-return");
-  box.hidden = true;
+  if (!background) box.hidden = true;
   const saved = loadSession();
-  if (!saved || !payer || saved.owner.toLowerCase() !== payer.toLowerCase())
+  if (!saved || !payer || saved.owner.toLowerCase() !== payer.toLowerCase()) {
+    box.hidden = true;
     return;
+  }
   try {
-    await ensureBase(wallet);
+    if (!background) await ensureBase(wallet);
+    else if ((await wallet.request({ method: "eth_chainId" })) !== "0x2105")
+      throw new Error("Not on Base.");
     const left = await usdcBalance(wallet, saved.address);
-    if (left === 0n) return forgetSession();
+    if (left === 0n) {
+      box.hidden = true;
+      return forgetSession();
+    }
     $("#session-note").textContent =
       `${decimal(left.toString())} USDC is left in this browser's temporary payment key.`;
     box.hidden = false;
-    if (rechecks.length)
-      unspentTimer = setTimeout(
-        () => !busy && showUnspent(rechecks.slice(1)),
-        rechecks[0],
-      );
   } catch {
-    /* Ignore: the next run or connection checks again. */
+    /* Ignore: the next recheck, run or connection checks again. */
   }
+  if (rechecks.length && (background || !box.hidden))
+    unspentTimer = setTimeout(
+      () => !busy && showUnspent(rechecks.slice(1), true),
+      rechecks[0],
+    );
 }
 function announceReturn(message, hash) {
   const notice = $("#notice");
