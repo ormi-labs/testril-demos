@@ -20,6 +20,9 @@ export const same = (a, b) =>
   typeof b === "string" &&
   a.toLowerCase() === b.toLowerCase();
 
+const validWithdrawDelay = (seconds) =>
+  Number.isSafeInteger(seconds) && seconds > 0 && seconds < 2 ** 40;
+
 function terms(valid, field) {
   if (!valid) throw failure("INVALID_PAYMENT_TERMS", { field });
 }
@@ -40,7 +43,7 @@ export function validateOffer(offer, quotedAmount) {
   terms(
     address(extra?.receiverAuthorizer) &&
       !same(extra.receiverAuthorizer, "0x" + "0".repeat(40)) &&
-      extra.withdrawDelay === 3600,
+      validWithdrawDelay(extra.withdrawDelay),
     "channel",
   );
   terms(
@@ -131,7 +134,7 @@ export function validatePayment(payment) {
         payment.accepted.extra.receiverAuthorizer,
       ) &&
       same(config.token, asset) &&
-      config.withdrawDelay === 3600 &&
+      config.withdrawDelay === payment.accepted.extra.withdrawDelay &&
       bytes32(config.salt),
     "channel",
   );
@@ -192,7 +195,7 @@ export function paymentSession({ wallet, authorizer, salt, saveIntent }) {
         receiver: payTo,
         receiverAuthorizer: accepted.extra.receiverAuthorizer,
         token: asset,
-        withdrawDelay: 3600,
+        withdrawDelay: accepted.extra.withdrawDelay,
         salt,
       };
       const id = channelId(config);

@@ -103,8 +103,8 @@ totals against the limit and the deposit. The cost shown on Historical Run is
 645,467 atoms, as described under Recorded run.
 Unspent deposit stays
 in that run's escrow channel. Only the payer's own wallet can withdraw it, on
-Base in two transactions an hour apart (`initiateWithdraw`, then
-`finalizeWithdraw` after the 3600 s withdraw delay), paying a little ETH for
+Base in two transactions 48 hours apart (`initiateWithdraw`, then
+`finalizeWithdraw` after the 172800 s withdraw delay), paying a little ETH for
 gas. The demo has no withdrawal control.
 Each attempt uses a fresh channel and a temporary voucher signer in memory.
 The relay checks terms and limits independently: the signed voucher is cumulative

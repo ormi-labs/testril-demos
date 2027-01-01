@@ -97,7 +97,7 @@ export function challenge(scheme = "exact", amount = "10000", overrides = {}) {
             ? {
                 receiverAuthorizer:
                   "0x2222222222222222222222222222222222222222",
-                withdrawDelay: 3600,
+                withdrawDelay: 172800,
                 minDeposit: "10000",
               }
             : {}),

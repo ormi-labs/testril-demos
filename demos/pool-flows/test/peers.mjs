@@ -214,7 +214,7 @@ export async function peers({
             ? {
                 receiverAuthorizer:
                   "0x2222222222222222222222222222222222222222",
-                withdrawDelay: 3600,
+                withdrawDelay: 172800,
                 minDeposit: "10000",
               }
             : {}),

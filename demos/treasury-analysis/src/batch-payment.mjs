@@ -39,6 +39,8 @@ export const batchDomain = {
   chainId: 84532,
   verifyingContract: escrowAddress,
 };
+const validWithdrawDelay = (seconds) =>
+  Number.isSafeInteger(seconds) && seconds > 0 && seconds < 2 ** 40;
 const salt = () => `0x${randomBytes(32).toString("hex")}`;
 
 export function acceptedQuote(quote, config) {
@@ -52,7 +54,7 @@ export function acceptedQuote(quote, config) {
     !accepted ||
     !/^0x[0-9a-fA-F]{40}$/.test(accepted.payTo ?? "") ||
     !/^0x[0-9a-fA-F]{40}$/.test(accepted.extra?.receiverAuthorizer ?? "") ||
-    accepted.extra?.withdrawDelay !== 3600 ||
+    !validWithdrawDelay(accepted.extra?.withdrawDelay) ||
     accepted.extra?.name !== "USDC" ||
     accepted.extra?.version !== "2"
   )

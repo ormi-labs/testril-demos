@@ -15,7 +15,7 @@ const offer = {
   extra: {
     name: "USDC",
     version: "2",
-    withdrawDelay: 3600,
+    withdrawDelay: 172800,
     receiverAuthorizer: payTo,
   },
 };
@@ -42,6 +42,18 @@ for (const [field, value, code] of [
     { ...offer.extra, receiverAuthorizer: "wrong" },
     "INVALID_PAYMENT_TERMS",
   ],
+  ["extra", { ...offer.extra, withdrawDelay: 0 }, "INVALID_PAYMENT_TERMS"],
+  ["extra", { ...offer.extra, withdrawDelay: 1.5 }, "INVALID_PAYMENT_TERMS"],
+  [
+    "extra",
+    { ...offer.extra, withdrawDelay: 2 ** 40 },
+    "INVALID_PAYMENT_TERMS",
+  ],
+  [
+    "extra",
+    { ...offer.extra, withdrawDelay: "172800" },
+    "INVALID_PAYMENT_TERMS",
+  ],
 ]) {
   test(`an invalid ${field} offer does not sign or submit`, async () => {
     const { wallet, session, intents } = fixture();
@@ -53,6 +65,29 @@ for (const [field, value, code] of [
     assert.deepEqual(intents, []);
   });
 }
+
+test("a new channel opens with the withdraw delay the quote states", async () => {
+  for (const withdrawDelay of [900, 172800]) {
+    const { session } = fixture();
+    let submitted;
+    await session.pay(
+      quote({ ...offer, extra: { ...offer.extra, withdrawDelay } }),
+      "read",
+      async (payment) => {
+        submitted = payment;
+        return {
+          answer: { outcome: "success" },
+          receipt: {
+            success: true,
+            network,
+            payer: payment.payload.channelConfig.payer,
+          },
+        };
+      },
+    );
+    assert.equal(submitted.payload.channelConfig.withdrawDelay, withdrawDelay);
+  }
+});
 
 test("the cumulative cap blocks a second payment and intent precedes forwarding", async () => {
   const { wallet, session, intents } = fixture();

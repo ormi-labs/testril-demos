@@ -335,7 +335,7 @@ export async function livePeer(t, options = {}) {
             extra: {
               name: "USDC",
               version: "2",
-              withdrawDelay: 3600,
+              withdrawDelay: 172800,
               receiverAuthorizer: address("a"),
             },
           },
