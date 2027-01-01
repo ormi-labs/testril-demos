@@ -27,9 +27,12 @@
         <p id="method">
           An agent did this with Testril. It took three queries<span
             id="method-cost"
-            hidden
           >
-            and cost <span id="method-amount"></span> in total</span
+            and cost
+            <span id="method-amount"
+              ><!--static:fees-->$0.013<!--/static:fees--></span
+            >
+            in total</span
           >, with no API key, account, subscription or custom indexer.
         </p>
       </section>
@@ -56,9 +59,7 @@
         </button>
       </div>
       <div id="run-panel" role="tabpanel" aria-labelledby="recorded">
-        <p id="recorded-error" role="status" hidden>
-          The recorded replay could not load.
-        </p>
+        <p id="recorded-error" role="status" hidden></p>
         <div id="live-controls" hidden>
           <section class="controls" aria-label="Run the replay">
             <span id="cost" hidden></span>
@@ -71,7 +72,7 @@
             Discard this attempt
           </button>
         </div>
-        <div id="report" hidden>
+        <div id="report">
           <figure class="comparison" aria-labelledby="chart-title">
             <p id="chart-title" class="chart-title">
               10–14 Mar 2023 (UTC), hourly
@@ -80,9 +81,11 @@
               id="headline"
               class="metrics"
               aria-label="Headline numbers"
-            ></section>
+            >
+              <!--static:headline--><div><span class="label">LOWEST PRICE</span><strong>$0.8833</strong><span>03-11 07:00</span></div><div><span class="label">PEAK NET BURN</span><strong>+$739.45M</strong><span>03-14 20:00</span></div><div><span class="label">USDC BURNED</span><strong>$6.20B</strong></div><div><span class="label">USDC MINTED</span><strong>$1.67B</strong></div><!--/static:headline-->
+            </section>
             <div id="timeline" class="flow"></div>
-            <p id="chart-note" class="chart-note">
+            <p id="chart-note" class="chart-note" hidden>
               Top line: hourly Chainlink USDC/USD price. Bars below: hourly net
               USDC burned (above zero) or minted (below zero).
             </p>
@@ -105,7 +108,9 @@
                 <th scope="col">Catch</th>
               </tr>
             </thead>
-            <tbody id="cost-rows"></tbody>
+            <tbody id="cost-rows">
+              <!--static:costRows--><tr><th scope="row">Testril</th><td id="testril-fees">$0.013</td><td>Minutes, three MCP queries</td><td>None</td></tr><tr><th scope="row">Ormi Subgraphs</th><td>$25-75/mo per subgraph</td><td>Custom subgraph + sync</td><td>Needs feed and mint/burn indexing from Mar 2023</td></tr><tr><th scope="row">Dune</th><td>$85/mo (Analyst)</td><td>Custom hourly SQL</td><td>SQL over USDC and Chainlink data; credit use unknown</td></tr><tr><th scope="row">Archive RPC</th><td>Alchemy $0.50/1M CUs (Pay-go); QuickNode $49/mo (Build)</td><td>Hours + custom code</td><td>Code for feed and logs; compute use unknown</td></tr><!--/static:costRows-->
+            </tbody>
           </table>
           <p>
             Before paying Testril, the agent gets an itemized quote with the
@@ -118,11 +123,13 @@
               materialize calls and 69 atoms for its three reads, 12868 atoms in
               total.
             </p>
-            <ul id="source-links"></ul>
+            <ul id="source-links">
+              <!--static:sources--><li data-historical><a href="recordings/historical-run.json">Testril recorded run: 12799 + 69 = 12868 atoms = 0.012868 USDC</a> · checked 30 Dec 2026</li><li><a href="https://ormilabs.com/pricing">Ormi pricing: $25 on The Graph Network, $75 Production, per subgraph/month</a> · checked 30 Dec 2026</li><li><a href="https://dune.com/pricing">Dune pricing</a> · checked 30 Dec 2026</li><li><a href="https://docs.dune.com/resources/credits-billing/how-credits-work">How Dune credits work</a> · checked 30 Dec 2026</li><li><a href="https://www.alchemy.com/pricing">Alchemy pricing</a> · checked 30 Dec 2026</li><li><a href="https://docs.alchemy.com/reference/eth-getlogs">Alchemy log limits</a> · checked 30 Dec 2026</li><li><a href="https://www.quicknode.com/pricing">QuickNode pricing</a> · checked 30 Dec 2026</li><li><a href="https://www.quicknode.com/docs/ethereum/eth_getLogs">QuickNode log limits</a> · checked 30 Dec 2026</li><!--/static:sources-->
+            </ul>
           </details>
         </section>
 
-        <details id="burner-details" hidden>
+        <details id="burner-details">
           <summary>Biggest burning addresses</summary>
           <p>
             Only Circle's authorized minter addresses can burn USDC by sending
@@ -138,13 +145,19 @@
                   <th>USDC</th>
                 </tr>
               </thead>
-              <tbody id="burners"></tbody>
+              <tbody id="burners">
+                <!--static:burners--><tr><td>0x55fe…44b8</td><td>99.7%</td><td>$6,185,806,263.95</td></tr><tr><td>0x5b61…47d7</td><td>0.2%</td><td>$15,832,281.03</td></tr><tr><td>0x895f…3266</td><td>0.0%</td><td>$226.50</td></tr><tr><td>0x19a9…27d8</td><td>0.0%</td><td>$224.16</td></tr><!--/static:burners-->
+              </tbody>
             </table>
           </div>
         </details>
-        <details id="check-details" hidden>
-          <summary id="checks-summary">Cross-check</summary>
-          <ul id="checks"></ul>
+        <details id="check-details">
+          <summary id="checks-summary">
+            <!--static:checksSummary-->✓ Cross-check passed (3)<!--/static:checksSummary-->
+          </summary>
+          <ul id="checks">
+            <!--static:checks--><li>✓ USDC supply and the Chainlink answer are present for all 120 hours</li><li>✓ USDC supply change equals mints minus burns from the zero address's transfers in each of the 119 hours after the first</li><li>✓ The Chainlink USDC/USD answer stays between $0.80 and $1.02 in every hour</li><!--/static:checks-->
+          </ul>
         </details>
         <details id="run-details" hidden>
           <summary>Run details</summary>

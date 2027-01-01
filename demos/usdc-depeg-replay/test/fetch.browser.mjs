@@ -41,6 +41,7 @@ async function expectCostsTable(page) {
   await expect(costs).toContainText(
     "Before paying Testril, the agent gets an itemized quote with the exact USDC amount, and it pays only that.",
   );
+  await expect(rows.nth(0).locator("td").last()).toHaveText("None");
   await expect(rows.nth(2).locator("td").first()).toHaveText(
     "$85/mo (Analyst)",
   );
@@ -455,6 +456,27 @@ test("the real recording shows its cost to three decimals everywhere", async ({
   await page.goto("/");
   await expect(page.locator("#testril-fees")).toHaveText("$0.013");
   await expect(page.locator("#method-amount")).toHaveText("$0.013");
+});
+
+test("the script renders what the static page already shows", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/")).text();
+  const fromHtml = (name) =>
+    html.match(
+      new RegExp(`<!--static:${name}-->(.*?)<!--/static:${name}-->`),
+    )[1];
+  await page.goto("/");
+  await expect(page.locator("#chart-note")).toBeVisible();
+  expect(await page.locator("#headline").innerHTML()).toBe(
+    fromHtml("headline"),
+  );
+  expect(await page.locator("#burners").innerHTML()).toBe(fromHtml("burners"));
+  expect(await page.locator("#checks").innerHTML()).toBe(fromHtml("checks"));
+  expect(await page.locator("#checks-summary").textContent()).toBe(
+    fromHtml("checksSummary"),
+  );
 });
 
 for (const [spentAtoms, shown] of [

@@ -3,6 +3,7 @@ import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
+import { prerender } from "./prerender.mjs";
 
 const demo = "usdc-depeg-replay";
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -18,6 +19,12 @@ await build({
   outfile: resolve(root, "public/build/app.js"),
   logLevel: "warning",
 });
+
+const page = resolve(root, "public/index.html");
+const recording = JSON.parse(
+  await readFile(resolve(root, "recordings/historical-run.json"), "utf8"),
+);
+await writeFile(page, prerender(await readFile(page, "utf8"), recording));
 
 const files = {};
 async function collect(directory) {

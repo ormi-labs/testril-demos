@@ -5,3 +5,5 @@ public/source.zip
 test-results/
 playwright-report/
 recordings/historical-run.json
+# npm run build fills the static regions of this page
+public/index.html
