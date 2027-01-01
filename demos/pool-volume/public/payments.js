@@ -9,6 +9,8 @@ import { atoms, paymentNetwork, usdc } from "./model.js";
 export const escrow = "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003";
 export const collector = "0x4020806089470a89826cB9fB1f4059150b550004";
 const addressPattern = /^0x[0-9a-fA-F]{40}$/;
+const validWithdrawDelay = (seconds) =>
+  Number.isSafeInteger(seconds) && seconds > 0 && seconds < 2 ** 40;
 const same = (a, b) =>
   typeof a === "string" &&
   typeof b === "string" &&
@@ -81,7 +83,7 @@ export function selectOffer(challenge, provider) {
   if (
     accepted.scheme === "batch-settlement" &&
     (!addressPattern.test(accepted.extra.receiverAuthorizer) ||
-      accepted.extra.withdrawDelay !== 3600)
+      !validWithdrawDelay(accepted.extra.withdrawDelay))
   )
     throw new Error("Unsupported escrow terms.");
   return { ...accepted, maxTimeoutSeconds: accepted.maxTimeoutSeconds ?? 3600 };

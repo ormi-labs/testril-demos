@@ -118,7 +118,7 @@ function quote(amount, tool) {
           version: "2",
           minDeposit: "10000",
           receiverAuthorizer: "0x91b0959aee451c0001a05dc0bf5bfdc9f60f086b",
-          withdrawDelay: 3600,
+          withdrawDelay: 172800,
         },
       },
     ],
