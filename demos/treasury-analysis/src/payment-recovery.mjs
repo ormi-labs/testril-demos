@@ -42,12 +42,16 @@ export async function lookupPayment(config, mcp, entry) {
           sameAddress(
             c.channelConfig?.receiverAuthorizer,
             entry.accepted.extra?.receiverAuthorizer,
-          ))),
+          ) &&
+          (entry.accepted.extra?.withdrawDelay === undefined ||
+            c.channelConfig?.withdrawDelay ===
+              entry.accepted.extra.withdrawDelay))),
   );
   if (
     !candidates.length ||
     new Set(candidates.map((c) => c.channelConfig.receiver.toLowerCase()))
-      .size !== 1
+      .size !== 1 ||
+    new Set(candidates.map((c) => c.channelConfig.withdrawDelay)).size !== 1
   )
     throw unresolved();
   const channel = candidates[0];
