@@ -617,7 +617,11 @@ function runSession() {
     },
   });
 }
-async function showUnspent() {
+// Nansen settles its pages a few seconds after a run ends, so a balance read
+// right then can still include USDC that has already been spent. Recheck.
+let unspentTimer;
+async function showUnspent(rechecks = [3000, 6000, 12000]) {
+  clearTimeout(unspentTimer);
   const box = $("#session-return");
   box.hidden = true;
   const saved = loadSession();
@@ -630,9 +634,24 @@ async function showUnspent() {
     $("#session-note").textContent =
       `${decimal(left.toString())} USDC is left in this browser's temporary payment key.`;
     box.hidden = false;
+    if (rechecks.length)
+      unspentTimer = setTimeout(
+        () => !busy && showUnspent(rechecks.slice(1)),
+        rechecks[0],
+      );
   } catch {
     /* Ignore: the next run or connection checks again. */
   }
+}
+function announceReturn(message, hash) {
+  const notice = $("#notice");
+  notice.textContent = message;
+  if (!hash) return;
+  notice.append(" ");
+  const a = text(notice, "a", "View on Basescan ↗");
+  a.href = `https://basescan.org/tx/${hash}`;
+  a.target = "_blank";
+  a.rel = "noreferrer";
 }
 $("#return-session").addEventListener("click", async () => {
   const saved = loadSession();
@@ -640,15 +659,23 @@ $("#return-session").addEventListener("click", async () => {
   busy = true;
   render();
   try {
-    await sweep(wallet, saved);
-    $("#notice").textContent = "Unspent USDC returned to your wallet.";
-  } catch {
-    $("#notice").textContent =
-      "Could not return the USDC. Try again; the temporary key is still saved in this browser.";
+    const { value, hash } = await sweep(wallet, saved);
+    if (hash)
+      announceReturn(`${decimal(value)} USDC returned to your wallet.`, hash);
+    else announceReturn("Nothing is left in the temporary key.");
+  } catch (error) {
+    announceReturn(
+      error.pending
+        ? "Return sent but not confirmed yet. Check Basescan, then try again."
+        : error.hash
+          ? "The return transaction failed."
+          : "Could not return the USDC. Try again; the temporary key is still saved in this browser.",
+      error.hash,
+    );
   } finally {
     busy = false;
     render();
-    await showUnspent();
+    await showUnspent([]);
   }
 });
 function onAccounts(accounts) {

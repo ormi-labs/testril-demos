@@ -101,12 +101,16 @@ async function confirm(
       params: [hash],
     });
     if (receipt) {
-      if (receipt.status !== "0x1") throw new Error("The transaction failed.");
+      if (receipt.status !== "0x1")
+        throw Object.assign(new Error("The transaction failed."), { hash });
       return;
     }
     await sleep(2000);
   }
-  throw new Error("The transaction was not confirmed in time.");
+  throw Object.assign(new Error("The transaction was not confirmed in time."), {
+    hash,
+    pending: true,
+  });
 }
 
 // One wallet approval: a plain USDC transfer of the run's budget to the key.
@@ -134,12 +138,14 @@ export async function fund(wallet, saved, amount, sleep) {
   return hash;
 }
 
-// Returns what is left to the visitor. The key has no ETH for gas, so it signs
-// a transfer authorization and the visitor's wallet submits it.
+// Returns what is left to the visitor and the confirmed transaction hash, or
+// a zero value and no hash when nothing is left. The key has no ETH for gas,
+// so it signs a transfer authorization and the visitor's wallet submits it.
+// A failed or unconfirmed transaction throws an error carrying its `hash`.
 export async function sweep(wallet, saved, sleep) {
   const account = privateKeyToAccount(saved.privateKey);
   const value = await usdcBalance(wallet, account.address);
-  if (value === 0n) return "0";
+  if (value === 0n) return { value: "0", hash: null };
   await ensureBase(wallet);
   const authorization = {
     from: account.address,
@@ -186,7 +192,7 @@ export async function sweep(wallet, saved, sleep) {
     ],
   });
   await confirm(wallet, hash, sleep);
-  return value.toString();
+  return { value: value.toString(), hash };
 }
 
 // Pays a run's Nansen pages from the temporary key. `cover` is asked before
