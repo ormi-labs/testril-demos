@@ -6,10 +6,13 @@ const escape = (text) =>
 
 const recordingUrl = "recordings/historical-run.json";
 
-// Static copies of what app.js renders from the recorded run, so the raw HTML
-// carries the answer. app.js replaces each region with identical content.
+// Static copies of the recorded run, so the raw HTML carries the answer. app.js
+// re-renders headline, burners, checksSummary and checks identically; the Costs
+// rows and sources exist only here.
 export function regions(recording) {
   const { view, checks } = recording.report;
+  if (!/^\d+$/.test(recording.spentAtoms))
+    throw new Error("The recording needs a numeric spentAtoms.");
   const metric = (label, value, note) =>
     `<div><span class="label">${label}</span><strong>${escape(value)}</strong>${
       note ? `<span>${escape(note)}</span>` : ""
@@ -28,8 +31,12 @@ export function regions(recording) {
           `<tr><td>${escape(burner.address)}</td><td>${escape(burner.share)}</td><td>${escape(burner.amount)}</td></tr>`,
       )
       .join(""),
-    checksSummary: `✓ Cross-check passed (${checks.passed.length})`,
-    checks: checks.passed.map((text) => `<li>✓ ${escape(text)}</li>`).join(""),
+    checksSummary: checks.ok
+      ? `✓ Cross-check passed (${checks.passed.length})`
+      : "✗ Cross-check failed",
+    checks: checks.ok
+      ? checks.passed.map((text) => `<li>✓ ${escape(text)}</li>`).join("")
+      : `<li class="failed">✗ ${escape(checks.error)}</li>`,
     costRows: costs
       .map(([approach, fees, effort, catchText]) => {
         const feesCell =

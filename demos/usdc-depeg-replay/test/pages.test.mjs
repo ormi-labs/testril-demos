@@ -42,7 +42,7 @@ test("the page is served with its styles and CSP, and no secrets", async (t) => 
   assert.match(html, /biggest burning addresses are\s+Circle's own addresses/);
   assert.match(
     html,
-    /<p id="chart-note" class="chart-note">\s*Top line: hourly/,
+    /<p id="chart-note" class="chart-note" hidden>\s*Top line: hourly/,
   );
   assert.match(
     html,

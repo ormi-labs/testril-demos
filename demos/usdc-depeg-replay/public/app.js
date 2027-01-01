@@ -146,6 +146,7 @@ function render(report) {
     );
   timeline = view.timeline;
   document.querySelector("#report").hidden = false;
+  document.querySelector("#chart-note").hidden = false;
   draw();
   document.querySelector("#burners").replaceChildren(
     ...view.burners.map((burner) => {

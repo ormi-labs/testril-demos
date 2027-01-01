@@ -36,8 +36,10 @@ loader, admission control and failure handler.
 `npm run build` writes the recorded run's headline numbers, cross-check, burner
 table, Costs table and sources into `public/index.html` between
 `<!--static:…-->` markers, so the raw HTML carries the answer without
-JavaScript. `app.js` replaces the same regions with identical content. The
-build keeps the file current; commit it after changing the recording or
+JavaScript. `app.js` re-renders the headline numbers, cross-check and burner
+table with identical content (a browser test compares them). The Costs rows
+and source links are static only. The build fails if the recording has no valid
+`spentAtoms`; commit the regenerated file after changing the recording or
 `public/costs.js`.
 
 ## Costs

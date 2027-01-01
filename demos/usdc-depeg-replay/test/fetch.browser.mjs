@@ -458,6 +458,27 @@ test("the real recording shows its cost to three decimals everywhere", async ({
   await expect(page.locator("#method-amount")).toHaveText("$0.013");
 });
 
+test("the script renders what the static page already shows", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/")).text();
+  const fromHtml = (name) =>
+    html.match(
+      new RegExp(`<!--static:${name}-->(.*?)<!--/static:${name}-->`),
+    )[1];
+  await page.goto("/");
+  await expect(page.locator("#chart-note")).toBeVisible();
+  expect(await page.locator("#headline").innerHTML()).toBe(
+    fromHtml("headline"),
+  );
+  expect(await page.locator("#burners").innerHTML()).toBe(fromHtml("burners"));
+  expect(await page.locator("#checks").innerHTML()).toBe(fromHtml("checks"));
+  expect(await page.locator("#checks-summary").textContent()).toBe(
+    fromHtml("checksSummary"),
+  );
+});
+
 for (const [spentAtoms, shown] of [
   ["12868", "$0.013"],
   ["30200", "$0.03"],
