@@ -10,9 +10,8 @@ import {
   usdc,
 } from "../src/report.mjs";
 
-test("the committed counts reproduce the historical backtest's reported comparison", () => {
-  // Published values from /workspace/squeeze-backtest/stage0b/REPORT.md,
-  // Registered comparison and Coverage and target counts.
+test("the committed counts reproduce the Testril-recorded comparison", () => {
+  // Values recomputed from the paid Testril recording on 2 Jan 2027.
   const expected = [
     {
       episodes: 189,
@@ -21,15 +20,15 @@ test("the committed counts reproduce the historical backtest's reported comparis
       unresolved: 13,
       precision: "10.1",
       recall: "20.0",
-      base: "4.9",
-      lift: "2.04",
+      base: "4.8",
+      lift: "2.12",
       caught: 9,
       late: 6,
       alwaysOn: 0,
       median: 59,
       quietAlerts: 39,
-      quietMarketHours: 20479,
-      quietAlertsPerMarketMonth: "1.37",
+      quietMarketHours: 21439,
+      quietAlertsPerMarketMonth: "1.31",
     },
     {
       episodes: 187,
@@ -38,15 +37,15 @@ test("the committed counts reproduce the historical backtest's reported comparis
       unresolved: 14,
       precision: "25.7",
       recall: "37.8",
-      base: "4.9",
-      lift: "5.22",
+      base: "4.8",
+      lift: "5.40",
       caught: 17,
       late: 27,
       alwaysOn: 0,
       median: 18,
       quietAlerts: 33,
-      quietMarketHours: 20479,
-      quietAlertsPerMarketMonth: "1.16",
+      quietMarketHours: 21439,
+      quietAlertsPerMarketMonth: "1.11",
     },
   ];
   const { summary, windows } = recording;
@@ -87,7 +86,7 @@ test("the committed counts reproduce the historical backtest's reported comparis
     Object.keys(recording.conditions).filter(
       (key) => !recording.conditions[key],
     ),
-    ["recall", "lift", "precision", "controlRate"],
+    ["coverage", "recall", "lift", "precision", "controlRate"],
   );
   assert.equal(
     (
@@ -143,8 +142,8 @@ test("late first state leaves eligible hours missing and cannot re-arm the naive
   assert.equal(preCreation.summary["naive-0.95"].episodes, 1);
 });
 
-test("per-window counts match the historical backtest and add up to the totals", () => {
-  // Published values from stage0b/results/signal_metrics_by_window.csv (72 h).
+test("per-window counts match the Testril recording and add up to the totals", () => {
+  // Per-window counts from the paid Testril recording (72 h).
   const expected = {
     C2: [2, 0, 0, 36, 0, 25, 2],
     W4: [20, 6, 11, 80, 13, 69, 22],

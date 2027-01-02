@@ -3,9 +3,9 @@ export const asOf = "14 Dec 2026";
 export const costs = [
   [
     "Testril",
-    "≈ $1 cold / ≈ $0.10 cached (est.)",
+    "$39.52 recorded",
     "Minutes, one MCP query",
-    "Dynamic pricing estimate; live recording pending",
+    "Paid Testril run, 2 Jan 2027",
   ],
   [
     "Ormi Subgraphs",

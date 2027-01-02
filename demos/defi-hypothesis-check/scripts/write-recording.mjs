@@ -24,11 +24,20 @@ if (verificationRows) {
     matchesRecording(replay, recording),
     JSON.stringify(replay.summary),
   );
-  console.log(
-    "Historical backtest sample and flow replay matches the recording.",
-  );
+  console.log("Recorded sample and flow replay matches the recording.");
 }
-writeFileSync(
-  new URL("../recordings/historical-run.json", import.meta.url),
-  JSON.stringify(recording) + "\n",
-);
+const target = new URL("../recordings/historical-run.json", import.meta.url);
+try {
+  const existing = JSON.parse(readFileSync(target, "utf8"));
+  if (
+    existing.metadata?.kind === "testril" &&
+    recording.metadata?.kind !== "testril"
+  ) {
+    throw new Error(
+      "Refusing to overwrite the Testril recording with an earlier recording.",
+    );
+  }
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+writeFileSync(target, JSON.stringify(recording) + "\n");
