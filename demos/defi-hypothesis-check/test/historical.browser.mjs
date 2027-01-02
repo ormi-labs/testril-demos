@@ -6,9 +6,9 @@ import { asOf, sources } from "../public/alt-costs.js";
 const expectedRows = [
   [
     "Testril",
-    "≈ $1 cold / ≈ $0.10 cached (est.)",
+    "$39.52 recorded",
     "Minutes, one MCP query",
-    "Dynamic pricing estimate; live recording pending",
+    "Paid Testril run, 2 Jan 2027",
   ],
   [
     "Ormi Subgraphs",
@@ -206,7 +206,7 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   ).toBe(false);
   await expect(page.getByText("Quiet alerts per market-month")).toHaveCount(0);
   await expect(
-    page.getByText("Historical backtest.", { exact: true }),
+    page.getByText("Recorded from Testril.", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Curators predicted 20.0% of freezes"),
@@ -272,7 +272,7 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   for (const sentence of [
     "Curators predicted 20.0% of freezes (needed 30%).",
     "Alerts were right 10.1% vs 25.7%.",
-    "Quiet-market alerts: 1.37 vs 1.16 per market-month.",
+    "Quiet-market alerts: 1.31 vs 1.11 per market-month.",
     "W6 Dec 2026 crash 0 vs 3 of 4.",
     "45 freezes cluster in a few events. Aave was outside scope.",
     "Market-month: one market over 30 days.",
@@ -284,12 +284,13 @@ test("the study shows its intro, recorded results, and cost comparison", async (
   );
   await page.locator("summary", { hasText: "Sources & Assumptions" }).click();
   await expect(page.locator("details[open]")).toHaveCount(3);
-  await expect(page.locator("#cost-sources .scenarios tbody td")).toHaveText([
-    "≈ $1,033",
-    "≈ $1",
-    "≈ $1.78",
-    "≈ $0.10",
-  ]);
+  await expect(
+    page.getByText(
+      "Testril: $39.52 recorded on 2 Jan 2027. Other rows are published prices from 14 Dec 2026.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(page.locator("#cost-sources .scenarios")).toHaveCount(0);
   await expect(page.getByText(expectedWorkload, { exact: true })).toBeVisible();
   const disclosure = page.locator("#cost-sources");
   const links = await disclosure
@@ -356,8 +357,6 @@ test("the source link opens GitHub and the recorded run downloads from the page"
   const json = await readFile(await run.path());
   expect(json).toEqual(await readFile("recordings/historical-run.json"));
   const metadata = JSON.parse(json).metadata;
-  expect(metadata.kind).toBe("public-rpc");
-  expect(metadata.label).toBe(
-    "Computed from public-RPC data (historical backtest, 14 Dec 2026), pending a Testril-recorded run.",
-  );
+  expect(metadata.kind).toBe("testril");
+  expect(metadata.label).toBe("Recorded from Testril on 2 Jan 2027.");
 });
